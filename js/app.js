@@ -1,6 +1,6 @@
 import { state, registerRenderer } from './state/store.js';
 import { initAuthListener, loginMemberWithPin, loginAdminWithEmail, changeMyPin, logoutCurrentUser } from './services/auth.service.js';
-import { attachShowListeners, detachShowListeners, syncShowsToCloud, saveMyProfileToCloud, canEditShow, isYearMonthLocked, getVisiblePartnerText, cleanupMatchingHoldsForOfficialShow } from './services/show.service.js';
+import { attachShowListeners, detachShowListeners, syncShowsToCloud, saveMyProfileToCloud, canEditShow, isYearMonthLocked, getVisiblePartnerText, cleanupMatchingHoldsForOfficialShow, getActiveNonCancelledShows } from './services/show.service.js';
 import {
   attachFinanceListeners,
   detachFinanceListeners,
@@ -20,6 +20,7 @@ import { pushAdminConfigToCloud, logStudioActivity, applyColorsToAllShows, saveO
 import { getTodayISO, getMember, resolveDynamicLocationColor, playStudioSound, showToast, formatDayMonth, formatCompactMoneyPlain, buildVietQrUrl, escapeHtml } from './utils/helpers.js';
 import { exportShowToAppleCalendar } from './utils/export.js';
 import { initPullToRefresh } from './utils/pullToRefresh.js';
+import { getMatrixData } from './ui/matrix.ui.js';
 
 import { renderHeaderHtml, renderBottomNavHtml } from './ui/header.ui.js';
 import { renderShowsTabHtml, renderDetailModalHtml } from './ui/shows.ui.js';
@@ -37,7 +38,8 @@ import {
   renderHoldBellModalHtml,
   renderCrewManifestModalHtml,
   renderClientDebtBillModalHtml,
-  renderQuickExpenseModalHtml
+  renderQuickExpenseModalHtml,
+  renderDayShowsPickerModalHtml
 } from './ui/modals.ui.js';
 import { renderAdminPortalHtml } from './ui/admin.ui.js';
 
@@ -474,6 +476,7 @@ function scheduleLiveMarqueeAutoHide() {
     dismissLiveMarqueeNow();
   }, 15000);
 }
+
 function renderApp() {
   const root = document.getElementById('app');
   if (!root) return;
@@ -501,7 +504,7 @@ function renderApp() {
     return;
   }
 
-let main = '';
+  let main = '';
   if (state.activeTab === 'shows') main = renderShowsTabHtml();
   else if (state.activeTab === 'matrix' || state.activeTab === 'free_finder') {
     const isCrewView = state.activeTab === 'free_finder';
@@ -562,6 +565,7 @@ let main = '';
     ${renderCrewManifestModalHtml()}
     ${renderClientDebtBillModalHtml()}
     ${renderQuickExpenseModalHtml()}
+    ${renderDayShowsPickerModalHtml()}
     ${renderToastHtml()}
   `;
   applyCustomLogoToDom();
@@ -581,15 +585,41 @@ let main = '';
   }
 
   scheduleBroadcastAutoHide();
-    if (typeof scheduleLiveMarqueeAutoHide === 'function') {
-      scheduleLiveMarqueeAutoHide();
-    }
+  if (typeof scheduleLiveMarqueeAutoHide === 'function') {
+    scheduleLiveMarqueeAutoHide();
   }
+}
 
 registerRenderer(renderApp);
 
 window.state = state;
 window.appActions = {
+  closeDayShowsPicker() {
+    state.dayShowsPickerModal = null;
+    renderApp();
+  },
+  openDayShowsPicker(dateStr, memberId = '') {
+    const showsInDay = getActiveNonCancelledShows().filter(sh => {
+      if (!sh || !sh.startDate) return false;
+      const end = sh.endDate || sh.startDate;
+      if (!(sh.startDate <= dateStr && end >= dateStr)) return false;
+      if (memberId) return Array.isArray(sh.memberIds) && sh.memberIds.includes(memberId);
+      return true;
+    });
+
+    if (!showsInDay.length) return;
+    if (showsInDay.length === 1) {
+      this.openShowDetail(showsInDay[0].id);
+      return;
+    }
+
+    state.dayShowsPickerModal = {
+      dateStr,
+      memberId,
+      showIds: showsInDay.map(s => s.id)
+    };
+    renderApp();
+  },
   dismissLiveMarquee() {
     if (typeof dismissLiveMarqueeNow === 'function') {
       dismissLiveMarqueeNow();
@@ -603,7 +633,10 @@ window.appActions = {
   dismissBroadcast() {
     hideBroadcastBannerNow();
   },
-
+ openMatrixCell(day, memId) {
+    const dateStr = `${state.selectedYear}-${String(state.selectedMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    this.openDayShowsPicker(dateStr, memId);
+  },
   openQuickExpenseModal() {
     try {
       syncSharedExpenseListenersForActiveShows();
@@ -711,7 +744,7 @@ window.appActions = {
   async submitQuickExpense() {
     const q = state.quickExpenseModal;
     if (!q || q.isSubmitting) return;
-    if (!q.showId) return showToast('Không có show đang diễn ra để ghi!', 'error');
+    if (!q.showId) return showToast('Không có show gần đây để ghi!', 'error');
 
     const sh = findAnyCtpShow(q.showId);
     const drafts = Array.isArray(q.drafts) ? q.drafts : [];
@@ -1239,6 +1272,21 @@ window.appActions = {
 };
 
 window.ctpActions = {
+  async removeCustomShow(showId) {
+    if (!showId || !Array.isArray(state.ctpCustomShows)) return;
+    const idx = state.ctpCustomShows.findIndex(s => s && s.id === showId);
+    if (idx < 0) return;
+    if (!confirm('Xóa show tự note này khỏi bảng CTP?')) return;
+
+    state.ctpCustomShows.splice(idx, 1);
+    if (state.ctpItems?.[showId]) {
+      delete state.ctpItems[showId];
+    }
+    state.hasDirtyFinanceChanges = false;
+    await saveCtpState(true);
+    renderApp();
+    showToast('🗑️ Đã xóa show ngoài lịch!');
+  },
   async toggleHoldBilling(showId) {
     const sh = state.shows.find(s => s.id === showId);
     if (!sh) return;
@@ -1261,6 +1309,7 @@ window.ctpActions = {
     } else {
       state.ctpItems[id].tasks[k] = getDefaultRateForTask(k, findAnyCtpShow(id));
     }
+    state.hasDirtyFinanceChanges = true;
     saveCtpState();
     renderApp();
   },
@@ -1268,6 +1317,7 @@ window.ctpActions = {
     const num = parseFlexibleMoneyInput(el.value);
     if (!state.ctpItems[id]) state.ctpItems[id] = { tasks: {}, extras: [] };
     state.ctpItems[id].tasks[k] = num;
+    state.hasDirtyFinanceChanges = true;
     this._refreshLiveTotals(id);
     saveCtpState();
   },
@@ -1317,12 +1367,14 @@ window.ctpActions = {
 
     state.ctpEditingExtraKey = null;
     state._ctpEditingExtraMeta = null;
+    state.hasDirtyFinanceChanges = false;
     renderApp();
     try {
       await saveCtpState(true);
       showToast('✅ Đã lưu phát sinh!');
     } catch (err) {
       console.error('SAVE_CTP_EXTRA_ERR:', err);
+      state.hasDirtyFinanceChanges = true;
       showToast('❌ Lỗi lưu phát sinh: ' + (err?.message || err), 'error');
     }
   },
@@ -1333,6 +1385,7 @@ window.ctpActions = {
     state.ctpItems[id].extras.push({ id: newId, name: '', amount: 0, payerId: state.currentUserId });
     state.ctpEditingExtraKey = `${id}_${newId}`;
     state._ctpEditingExtraMeta = { shId: id, expId: newId };
+    state.hasDirtyFinanceChanges = true;
     renderApp();
     requestAnimationFrame(() => {
       const inp = document.getElementById(`ctp-extra-name-${id}_${newId}`);
@@ -1343,6 +1396,7 @@ window.ctpActions = {
     const myList = getMemberExtrasForShow(id, state.currentUserId);
     const target = expId ? myList.find(x => x.id === expId) : myList[idx];
     if (!target) return;
+    state.hasDirtyFinanceChanges = true;
 
     if (f === 'amount') {
       const val = parseFlexibleMoneyInput(el.value);
@@ -1366,6 +1420,7 @@ window.ctpActions = {
       }
     }
     state.ctpEditingExtraKey = null;
+    state.hasDirtyFinanceChanges = true;
     saveCtpState(true);
     renderApp();
   },
@@ -1447,6 +1502,7 @@ window.ctpActions = {
       isCustomCtp: true
     });
     state.ctpCustomShowModal = null;
+    state.hasDirtyFinanceChanges = false;
     saveCtpState(true);
     renderApp();
     showToast('✅ Đã thêm show ngoài lịch vào cuối danh sách!');
@@ -1480,12 +1536,14 @@ window.ctpActions = {
         }
       });
     });
+    if (count > 0) state.hasDirtyFinanceChanges = true;
     saveCtpState(true);
     renderApp();
     showToast(count > 0 ? `⚡ Đã tự điền ${count} nhiệm vụ theo vai trò!` : 'ℹ️ Không có nhiệm vụ mới nào cần điền thêm.');
   },
   saveNow() {
     state.ctpEditingExtraKey = null;
+    state.hasDirtyFinanceChanges = false;
     saveCtpState(true);
     renderApp();
     showToast('💾 Đã lưu CTP lên Cloud!');
@@ -1549,7 +1607,6 @@ window.ctpActions = {
     const cols = [52, 82, 185, 250, 171, tableW - 52 - 82 - 185 - 250 - 171];
     const headers = ['STT', 'NGÀY', 'SHOW', 'NHIỆM VỤ', 'PHÁT SINH', 'TỔNG'];
 
-    // Tính chiều cao từng hàng theo số dòng thực tế của NHIỆM VỤ & PHÁT SINH
     const measCanvas = document.createElement('canvas');
     const mCtx = measCanvas.getContext('2d');
     const rowMetrics = (bm.rows || []).map((r, i) => {
@@ -1605,7 +1662,6 @@ window.ctpActions = {
     drawRoundedRect(ctx, tableX, tableY, tableW, tableTotalH, 16);
     ctx.clip();
 
-    // Header
     ctx.fillStyle = '#107c41';
     ctx.fillRect(tableX, tableY, tableW, headerH);
     ctx.fillStyle = '#ffffff';
@@ -1633,7 +1689,6 @@ window.ctpActions = {
       cx += cols[idx];
     });
 
-    // Rows + đường kẻ ô dọc & ngang
     let ry = tableY + headerH;
     rowMetrics.forEach((rm, i) => {
       ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#f8fafc';
@@ -1700,7 +1755,6 @@ window.ctpActions = {
       ry += rm.h;
     });
 
-    // Footer tổng cộng
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(tableX, ry, tableW, footerH);
     ctx.fillStyle = '#fbbf24';
@@ -1771,7 +1825,7 @@ window.ctpActions = {
     }
 
     const fileName = `CTP_T${state.ctpMonth}_${state.selectedYear}.png`;
-    try {
+try {
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
       if (blob && isMobile && typeof File !== 'undefined' && navigator.canShare) {
@@ -1922,6 +1976,7 @@ window.ownerActions = {
     const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
     ensureOwnerFinRecord(id)[f] = n;
     el.value = n ? n.toLocaleString('vi-VN') : '';
+    state.hasDirtyFinanceChanges = true;
     saveOwnerFinanceState();
   },
   handleCrewSelfExpenseInput(id, el) {
@@ -1930,12 +1985,14 @@ window.ownerActions = {
     if (!r.crewMemberMeta[state.currentUserId]) r.crewMemberMeta[state.currentUserId] = { ctpStatus: 'unpaid', selfExpense: 0, selfExpenseNote: '' };
     r.crewMemberMeta[state.currentUserId].selfExpense = n;
     el.value = n ? n.toLocaleString('vi-VN') : '';
+    state.hasDirtyFinanceChanges = true;
     saveOwnerFinanceState();
   },
   handleCrewNoteInput(id, val) {
     const r = ensureOwnerFinRecord(id);
     if (!r.crewMemberMeta[state.currentUserId]) r.crewMemberMeta[state.currentUserId] = { ctpStatus: 'unpaid', selfExpense: 0, selfExpenseNote: '' };
     r.crewMemberMeta[state.currentUserId].selfExpenseNote = val;
+    state.hasDirtyFinanceChanges = true;
     saveOwnerFinanceState();
   },
   _recalcMemberCost(shId, mid) {
@@ -1955,6 +2012,7 @@ window.ownerActions = {
       rec.crewTasks[mid][taskKey] = getDefaultRateForTask(taskKey, sh);
     }
     this._recalcMemberCost(shId, mid);
+    state.hasDirtyFinanceChanges = true;
     saveOwnerFinanceState();
     renderApp();
   },
@@ -1964,6 +2022,7 @@ window.ownerActions = {
     if (!rec.crewTasks[mid]) rec.crewTasks[mid] = {};
     rec.crewTasks[mid][taskKey] = num;
     this._recalcMemberCost(shId, mid);
+    state.hasDirtyFinanceChanges = true;
     saveOwnerFinanceState();
   },
   toggleSyncedCtpTask(shId, taskKey) {
@@ -1976,6 +2035,7 @@ window.ownerActions = {
     } else {
       state.ctpItems[shId].tasks[taskKey] = getDefaultRateForTask(taskKey, sh);
     }
+    state.hasDirtyFinanceChanges = true;
     saveCtpState();
     renderApp();
   },
@@ -1984,9 +2044,10 @@ window.ownerActions = {
     if (!state.ctpItems[shId]) state.ctpItems[shId] = { tasks: {}, extras: [] };
     if (!state.ctpItems[shId].tasks) state.ctpItems[shId].tasks = {};
     state.ctpItems[shId].tasks[taskKey] = num;
+    state.hasDirtyFinanceChanges = true;
     saveCtpState();
   },
-startEditOwnerExpense(key, shId = '', expId = '') {
+  startEditOwnerExpense(key, shId = '', expId = '') {
     state.ownerEditingExpenseKey = key;
     if (shId) state._ownerEditingExpenseMeta = { shId, expId };
     renderApp();
@@ -2032,12 +2093,15 @@ startEditOwnerExpense(key, shId = '', expId = '') {
 
     state.ownerEditingExpenseKey = null;
     state._ownerEditingExpenseMeta = null;
+    state.hasDirtyFinanceChanges = false;
+    state.isTypingFinanceInput = false;
     renderApp();
     try {
       await saveOwnerFinanceState(true);
       showToast('✅ Đã lưu khoản chi!');
     } catch (err) {
       console.error('SAVE_OWNER_EXP_ERR:', err);
+      state.hasDirtyFinanceChanges = true;
       showToast('❌ Lỗi lưu khoản chi: ' + (err?.message || err), 'error');
     }
   },
@@ -2049,6 +2113,7 @@ startEditOwnerExpense(key, shId = '', expId = '') {
     rec.otherExpenses.push({ id: newId, name: '', amount: 0, payerId: state.currentUserId });
     state.ownerEditingExpenseKey = `${shId}_${newId}`;
     state._ownerEditingExpenseMeta = { shId, expId: newId };
+    state.hasDirtyFinanceChanges = true;
     renderApp();
     requestAnimationFrame(() => {
       const inp = document.getElementById(`debt-exp-name-${shId}_${newId}`);
@@ -2059,6 +2124,7 @@ startEditOwnerExpense(key, shId = '', expId = '') {
     const rec = ensureOwnerFinRecord(shId);
     const target = expId ? rec.otherExpenses.find(x => x && x.id === expId) : rec.otherExpenses[idx];
     if (!target) return;
+    state.hasDirtyFinanceChanges = true;
 
     if (field === 'amount') {
       const val = parseFlexibleMoneyInput(el.value);
@@ -2087,6 +2153,7 @@ startEditOwnerExpense(key, shId = '', expId = '') {
       rec.otherExpenses.splice(idx, 1);
     }
     state.ownerEditingExpenseKey = null;
+    state.hasDirtyFinanceChanges = true;
     saveOwnerFinanceState(true);
     renderApp();
   },
@@ -2101,6 +2168,8 @@ startEditOwnerExpense(key, shId = '', expId = '') {
     state._ownerEditingExpenseMeta = null;
     state.ctpEditingExtraKey = null;
     state._ctpEditingExtraMeta = null;
+    state.hasDirtyFinanceChanges = false;
+    state.isTypingFinanceInput = false;
     state.ownerExpandedShowId = null;
     renderApp();
     try {
@@ -2108,6 +2177,7 @@ startEditOwnerExpense(key, shId = '', expId = '') {
       showToast('💾 Đã lưu & đồng bộ thông tin Công nợ + CTP!');
     } catch (err) {
       console.error('SAVE_SHOW_FIN_ERR:', err);
+      state.hasDirtyFinanceChanges = true;
       showToast('❌ Lỗi đồng bộ Cloud: ' + (err?.message || err), 'error');
     }
   },
@@ -2917,3 +2987,47 @@ initAuthListener(
 if (window.appActions && typeof dismissLiveMarqueeNow === 'function') {
   window.appActions.dismissLiveMarquee = dismissLiveMarqueeNow;
 }
+
+(() => {
+  let lastY = window.scrollY || 0;
+  let ticking = false;
+
+  function setNavHidden(hidden) {
+    const nav = document.querySelector('nav.fixed.bottom-0');
+    if (!nav) return;
+    nav.classList.toggle('as-nav-hidden-landscape', Boolean(hidden));
+  }
+
+  function onScrollOrTouch() {
+    const isLandscapeLow = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
+    if (!isLandscapeLow) {
+      setNavHidden(false);
+      lastY = window.scrollY || 0;
+      return;
+    }
+
+    const currentY = window.scrollY || document.documentElement.scrollTop || 0;
+    const delta = currentY - lastY;
+
+    if (currentY <= 8) {
+      setNavHidden(false);
+    } else if (delta > 6) {
+      setNavHidden(true);
+    } else if (delta < -6) {
+      setNavHidden(false);
+    }
+    lastY = currentY;
+  }
+
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      window.requestAnimationFrame(() => {
+        onScrollOrTouch();
+        ticking = false;
+      });
+      ticking = true;
+    }
+  }, { passive: true });
+
+  window.addEventListener('resize', () => setNavHidden(false), { passive: true });
+})();
