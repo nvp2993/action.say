@@ -1180,3 +1180,62 @@ export function renderQuickExpenseModalHtml() {
     </div>
   `;
 }
+
+export function renderDayShowsPickerModalHtml() {
+  const pm = state.dayShowsPickerModal;
+  if (!pm) return '';
+
+  const showsList = (pm.showIds || [])
+    .map(id => (state.shows || []).find(s => s && s.id === id))
+    .filter(Boolean);
+
+  const mem = pm.memberId ? getMember(pm.memberId) : null;
+  const dateLabel = formatDayMonth(pm.dateStr || '');
+
+  return `
+    <div onclick="appActions.closeDayShowsPicker()" class="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div onclick="event.stopPropagation()" class="w-full max-w-xs bg-white rounded-2xl p-3.5 space-y-2.5 text-xs shadow-xl border border-slate-200/90">
+        <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
+          <div class="min-w-0">
+            <div class="font-black text-xs text-slate-900 uppercase tracking-tight">📅 SHOW NGÀY ${escapeHtml(dateLabel)}</div>
+            <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">
+              ${mem ? `Nhân sự: <b class="text-slate-700">${escapeHtml(mem.name)}</b> • ` : ''}Chọn show
+            </div>
+          </div>
+          <button type="button" onclick="appActions.closeDayShowsPicker()" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-500 text-[11px] flex items-center justify-center shrink-0">✕</button>
+        </div>
+
+        <div class="space-y-1.5 max-h-[55dvh] overflow-y-auto custom-scroll">
+          ${showsList.map((sh, idx) => {
+            const partner = getVisiblePartnerText(sh);
+            const owner = getMember(sh.ownerId);
+            const dotColor = sh.isHold ? '#f59e0b' : (sh.color || '#3b82f6');
+            return `
+              <button
+                type="button"
+                onclick="appActions.closeDayShowsPicker(); appActions.openShowDetail('${escapeHtml(sh.id)}')"
+                class="w-full text-left px-3 py-2 rounded-xl bg-slate-50/80 hover:bg-slate-100/90 border border-slate-200/80 hover:border-slate-400 transition space-y-1"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span style="background-color:${dotColor};" class="w-2 h-2 rounded-full shrink-0 border border-black/15"></span>
+                    <span class="font-extrabold text-[11.5px] text-slate-900 truncate">${idx + 1}. ${escapeHtml(sh.location || 'Show')}</span>
+                  </div>
+                  ${sh.isHold
+                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-black text-[9px] shrink-0">HOLD</span>`
+                    : `<span class="font-mono font-bold text-[9.5px] text-slate-400 shrink-0">#${sh.stt || ''}</span>`
+                  }
+                </div>
+                ${partner ? `<div class="text-[10.5px] font-medium text-slate-600 truncate pl-3.5">${escapeHtml(partner)}</div>` : ''}
+                <div class="text-[10px] text-slate-400 flex items-center justify-between gap-2 pl-3.5">
+                  <span>${escapeHtml(formatDayMonth(sh.startDate))}${sh.endDate && sh.endDate !== sh.startDate ? ' → ' + escapeHtml(formatDayMonth(sh.endDate)) : ''}</span>
+                  <span>Chủ: <b class="text-slate-600 font-semibold">${escapeHtml(owner.name)}</b></span>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
