@@ -44,6 +44,13 @@ import { renderAdminPortalHtml } from './ui/admin.ui.js';
 const DEFAULT_STUDIO_LOGO = './assets/logo.png';
 const FALLBACK_LOGO_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
 
+function addDaysToIso(isoStr, daysToAdd = 1) {
+  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return String(isoStr || '');
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Number(daysToAdd || 0));
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
 function getTomorrowISO() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -596,6 +603,7 @@ window.appActions = {
   dismissBroadcast() {
     hideBroadcastBannerNow();
   },
+
   openQuickExpenseModal() {
     try {
       syncSharedExpenseListenersForActiveShows();
@@ -606,11 +614,12 @@ window.appActions = {
     const d = new Date();
     const todayIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const uid = state.currentUserId;
-    const activeShows = (state.shows || []).filter(sh =>
-      sh && !sh.isCancelled && !sh.isHold && sh.startDate &&
-      sh.startDate <= todayIso && (sh.endDate || sh.startDate) >= todayIso &&
-      (sh.ownerId === uid || (Array.isArray(sh.memberIds) && sh.memberIds.includes(uid)))
-    );
+    const activeShows = (state.shows || []).filter(sh => {
+      if (!sh || sh.isCancelled || sh.isHold || !sh.startDate) return false;
+      const graceEndIso = addDaysToIso(sh.endDate || sh.startDate, 1);
+      return sh.startDate <= todayIso && graceEndIso >= todayIso &&
+        (sh.ownerId === uid || (Array.isArray(sh.memberIds) && sh.memberIds.includes(uid)));
+    });
 
     const firstShow = activeShows[0] || null;
     const defaultPayer = firstShow && (firstShow.memberIds || []).includes(uid)
