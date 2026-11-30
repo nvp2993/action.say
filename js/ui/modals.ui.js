@@ -960,6 +960,13 @@ export function renderClientDebtBillModalHtml() {
   `;
 }
 
+function addDaysToIso(isoStr, daysToAdd = 1) {
+  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return String(isoStr || '');
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Number(daysToAdd || 0));
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
 function getActiveShowsInPeriodForUser() {
   const uid = state.currentUserId;
   if (!uid) return [];
@@ -968,8 +975,8 @@ function getActiveShowsInPeriodForUser() {
 
   return (state.shows || []).filter(sh => {
     if (!sh || sh.isCancelled || sh.isHold || !sh.startDate) return false;
-    const endIso = sh.endDate || sh.startDate;
-    const isRunningNow = sh.startDate <= todayIso && endIso >= todayIso;
+    const graceEndIso = addDaysToIso(sh.endDate || sh.startDate, 1);
+    const isRunningNow = sh.startDate <= todayIso && graceEndIso >= todayIso;
     if (!isRunningNow) return false;
     return sh.ownerId === uid || (Array.isArray(sh.memberIds) && sh.memberIds.includes(uid));
   });
@@ -993,11 +1000,12 @@ export function renderQuickExpenseModalHtml() {
   const todayIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const uid = state.currentUserId;
 
-  const activeShows = (state.shows || []).filter(sh =>
-    sh && !sh.isCancelled && !sh.isHold && sh.startDate &&
-    sh.startDate <= todayIso && (sh.endDate || sh.startDate) >= todayIso &&
-    (sh.ownerId === uid || (Array.isArray(sh.memberIds) && sh.memberIds.includes(uid)))
-  );
+  const activeShows = (state.shows || []).filter(sh => {
+    if (!sh || sh.isCancelled || sh.isHold || !sh.startDate) return false;
+    const graceEndIso = addDaysToIso(sh.endDate || sh.startDate, 1);
+    return sh.startDate <= todayIso && graceEndIso >= todayIso &&
+      (sh.ownerId === uid || (Array.isArray(sh.memberIds) && sh.memberIds.includes(uid)));
+  });
 
   const selectedShow = activeShows.find(s => s.id === q.showId) || activeShows[0] || null;
   const activeShowId = selectedShow?.id || '';
@@ -1032,13 +1040,13 @@ export function renderQuickExpenseModalHtml() {
           <!-- 1. Chọn Show dạng Dropdown -->
           <div class="p-2.5 rounded-2xl bg-[#f8fafc] border border-slate-200/80 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[9.5px] font-black text-slate-500 uppercase tracking-wider">Show đang diễn ra</span>
+              <span class="text-[9.5px] font-black text-slate-500 uppercase tracking-wider">Show gần đây</span>
               <span class="text-[9.5px] font-mono font-bold text-slate-400">${activeShows.length} show</span>
             </div>
 
             ${activeShows.length === 0 ? `
               <div class="p-2.5 rounded-xl bg-white border border-dashed border-slate-200 text-center text-[11px] text-slate-500">
-                Hôm nay không có show nào đang chạy.
+                Không có show nào gần đây.
               </div>
             ` : `
               <select
@@ -1049,7 +1057,7 @@ export function renderQuickExpenseModalHtml() {
                   const partner = getVisiblePartnerText(sh);
                   const dateShort = formatDayMonth(sh.startDate);
                   const ownerName = getMember(sh.ownerId)?.name || '';
-                  const label = `[${dateShort}] ${sh.location}${partner ? ` (${partner})` : ''}${ownerName ? ` • Chủ: ${ownerName}` : ''}`;
+                  const label = `[${dateShort}] ${sh.location}${partner ? ` (${partner})` : ''}${ownerName ? ` - Sếp: ${ownerName}` : ''}`;
                   return `<option value="${escapeHtml(sh.id)}" ${sh.id === activeShowId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
                 }).join('')}
               </select>
