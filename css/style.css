@@ -1072,9 +1072,11 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
 /* ================= 11. TỐI ƯU MÀN DỌC ĐIỆN THOẠI (CTP + CÔNG NỢ + BOTTOM NAV) ================= */
 @media (orientation: portrait) and (max-width: 767px) {
   html, body, #app {
+    height: 100vh !important;
     height: 100dvh !important;
-    min-height: 100dvh !important;
-    padding-bottom: 0 !important;
+    min-height: -webkit-fill-available !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .as-ctp-header-shell {
@@ -1133,14 +1135,20 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16) !important;
   }
 
-  /* 4 ô thống kê CTP & Công nợ gọn chiều cao */
+  /* Đồng bộ 4 ô thống kê CTP & Công nợ: phẳng sạch, không viền màu bên trái */
   #ctp-shows-scroll-list .as-stat-card,
   .as-debt-stat-card {
+    border-left-width: 1px !important;
+    border-left-color: #e2e8f0 !important;
     padding-top: 5px !important;
     padding-bottom: 5px !important;
-    padding-left: 9px !important;
-    padding-right: 9px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
     border-radius: 12px !important;
+  }
+  #ctp-shows-scroll-list .as-stat-card:first-child,
+  .as-debt-stat-card:first-child {
+    border-left-color: #0f172a !important;
   }
   #ctp-shows-scroll-list .as-stat-card > span:first-child,
   .as-debt-stat-card > span:first-child {
@@ -1206,12 +1214,19 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     gap: 5px !important;
   }
 
-  /* Nút LỤM (TỔNG HỢP BILL) gọn gàng */
+  /* Nút LỤM (TỔNG HỢP BILL) gọn gàng, đặt ngay trên bottom nav */
   .as-ctp-bottom-bar {
-    position: relative !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
     z-index: 35 !important;
-    padding: 5px 10px max(8px, env(safe-area-inset-bottom, 0px)) 10px !important;
+    padding: 5px 10px !important;
     gap: 6px !important;
+    transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  body:has(nav.as-nav-hidden) .as-ctp-bottom-bar {
+    bottom: env(safe-area-inset-bottom, 0px) !important;
   }
   .as-ctp-bottom-bar button {
     padding: 7px 10px !important;
@@ -1220,7 +1235,7 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     line-height: 1.15 !important;
   }
 
-  /* Bottom Nav cố định safe-area iPhone 13 Pro & ẩn sạch cả nền khi cuộn */
+  /* Bottom Nav sát mép dưới vạch Home iPhone, không cộng dồn khoảng trắng */
   nav.fixed.bottom-0,
   nav {
     position: fixed !important;
@@ -1229,20 +1244,30 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     bottom: 0 !important;
     z-index: 40 !important;
     margin: 0 !important;
-    padding-top: 6px !important;
-    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
-    background-color: rgba(255, 255, 255, 0.96) !important;
+    padding-top: 5px !important;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    background-color: rgba(255, 255, 255, 0.97) !important;
     backdrop-filter: blur(12px) !important;
     -webkit-backdrop-filter: blur(12px) !important;
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease !important;
     will-change: transform !important;
+  }
+  /* Nếu bên trong nav có div đệm safe-area riêng của HTML gốc thì ép về 0 để khỏi cộng dồn */
+  nav > div[class*="safe-area"],
+  nav > div[class*="h-"] {
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 }
 
 @media (max-width: 960px) {
   nav.as-nav-hidden,
   nav.as-nav-hidden-landscape {
-    transform: translate3d(0, calc(100% + 24px), 0) !important;
+    transform: translate3d(0, calc(100% + 40px), 0) !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
