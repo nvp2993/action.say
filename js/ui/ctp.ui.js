@@ -221,7 +221,7 @@ export function renderCtpTabHtml() {
               <span class="text-[10px] font-mono font-bold text-slate-400 tabular-nums">${filteredShows.length} show</span>
             </div>
             <select onchange="ctpActions.setOwner(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-900">
-              <option value="all">Tất cả Sếp</option>
+              <option value="all">Tất cả Chủ show</option>
               ${state.members.filter(m => m.id !== uid).map(m => `<option value="${m.id}" ${state.ctpOwnerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
             </select>
           </div>
@@ -609,20 +609,21 @@ export function renderCtpBillModalHtml() {
 
 if (typeof window !== 'undefined' && !window.__asLandscapeScrollBound) {
   window.__asLandscapeScrollBound = true;
-  const lastScrollMap = new WeakMap();
-  let lastWindowScrollY = 0;
+  const lastScrollTopMap = new WeakMap();
+  let navHiddenState = false;
 
   function isPhoneViewport() {
     return window.innerWidth <= 960 && Math.min(window.innerWidth, window.innerHeight) <= 600;
   }
 
   function setNavHidden(hide) {
-    const navs = document.querySelectorAll('nav');
-    if (!navs.length) return;
-    const shouldHide = isPhoneViewport() && Boolean(hide);
-    navs.forEach(nav => {
-      nav.classList.toggle('as-nav-hidden', shouldHide);
-      nav.classList.toggle('as-nav-hidden-landscape', shouldHide);
+    const nextState = isPhoneViewport() && Boolean(hide);
+    if (nextState === navHiddenState) return;
+    navHiddenState = nextState;
+
+    document.querySelectorAll('nav').forEach(nav => {
+      nav.classList.toggle('as-nav-hidden', nextState);
+      nav.classList.toggle('as-nav-hidden-landscape', nextState);
     });
   }
 
@@ -631,41 +632,38 @@ if (typeof window !== 'undefined' && !window.__asLandscapeScrollBound) {
       setNavHidden(false);
       return;
     }
+    if (!el || typeof el.scrollTop !== 'number') return;
 
-    if (el && typeof el.scrollTop === 'number') {
-      const st = el.scrollTop;
-      const prev = lastScrollMap.get(el) ?? 0;
-      const delta = st - prev;
-      lastScrollMap.set(el, st);
-
-      if (st <= 6) {
-        setNavHidden(false);
-      } else if (delta > 5) {
-        setNavHidden(true);
-      } else if (delta < -5) {
-        setNavHidden(false);
-      }
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (maxScroll <= 16) {
+      setNavHidden(false);
       return;
     }
 
-    const wy = window.scrollY || window.pageYOffset || 0;
-    const wDelta = wy - lastWindowScrollY;
-    lastWindowScrollY = wy;
-    if (wy <= 6) {
+    const st = Math.max(0, Math.min(el.scrollTop, maxScroll));
+    const prev = lastScrollTopMap.get(el) ?? st;
+    const delta = st - prev;
+    lastScrollTopMap.set(el, st);
+
+    if (st <= 10) {
       setNavHidden(false);
-    } else if (wDelta > 5) {
+    } else if (delta > 10) {
       setNavHidden(true);
-    } else if (wDelta < -5) {
+    } else if (delta < -10) {
       setNavHidden(false);
     }
   };
 
   document.addEventListener('scroll', (e) => {
     const target = e.target;
-    if (target && target !== document && typeof target.scrollTop === 'number' && !target.closest?.('.fixed.inset-0')) {
+    if (
+      target &&
+      target !== document &&
+      typeof target.scrollTop === 'number' &&
+      target.scrollHeight > target.clientHeight + 20 &&
+      !target.closest?.('.fixed.inset-0')
+    ) {
       window.asHandleLandscapeScroll(target);
-    } else if (target === document) {
-      window.asHandleLandscapeScroll(null);
     }
   }, { capture: true, passive: true });
 
