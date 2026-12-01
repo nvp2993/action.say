@@ -146,7 +146,7 @@ export function renderCtpTabHtml() {
       wrapCls: 'bg-slate-900 border-slate-900 text-white',
       labelCls: 'text-slate-300',
       valCls: 'text-amber-300',
-      accentCls: 'border-l-2 border-l-amber-400'
+      accentCls: ''
     },
     {
       id: 'ctp-extra-total-display',
@@ -155,7 +155,7 @@ export function renderCtpTabHtml() {
       wrapCls: 'bg-white border-slate-200/90 text-slate-900',
       labelCls: 'text-slate-400',
       valCls: 'text-indigo-700',
-      accentCls: 'border-l-2 border-l-indigo-500'
+      accentCls: ''
     },
     {
       id: 'ctp-unpaid-total-display',
@@ -164,7 +164,7 @@ export function renderCtpTabHtml() {
       wrapCls: 'bg-white border-slate-200/90 text-slate-900',
       labelCls: 'text-slate-400',
       valCls: 'text-amber-700',
-      accentCls: 'border-l-2 border-l-amber-500'
+      accentCls: ''
     },
     {
       id: 'ctp-settled-total-display',
@@ -173,7 +173,7 @@ export function renderCtpTabHtml() {
       wrapCls: 'bg-white border-slate-200/90 text-slate-900',
       labelCls: 'text-slate-400',
       valCls: 'text-emerald-700',
-      accentCls: 'border-l-2 border-l-emerald-500'
+      accentCls: ''
     }
   ];
 
