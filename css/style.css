@@ -1069,12 +1069,18 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
   }
 }
 
-/* ================= 11. TỐI ƯU MÀN DỌC ĐIỆN THOẠI (CTP + CÔNG NỢ + BOTTOM NAV) ================= */
+/* ================= 11. TỐI ƯU MÀN DỌC ĐIỆN THOẠI (CTP + CÔNG NỢ + BOTTOM NAV FULL ĐÁY) ================= */
 @media (orientation: portrait) and (max-width: 767px) {
-  html, body, #app {
-    height: 100vh !important;
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background-color: #f4f5f7 !important;
+  }
+  #app {
     height: 100dvh !important;
-    min-height: -webkit-fill-available !important;
+    min-height: 100dvh !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -1202,8 +1208,11 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     font-size: 10px !important;
     line-height: 1.15 !important;
   }
+
+  /* Đệm đáy danh sách để nội dung cuộn xuống tận cùng không bị che */
   #owner-debt-scroll-list {
     padding-top: 5px !important;
+    padding-bottom: 84px !important;
   }
   #owner-debt-scroll-list .as-debt-content-inner {
     gap: 6px !important;
@@ -1213,20 +1222,27 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     padding-bottom: 2px !important;
     gap: 5px !important;
   }
+  #ctp-shows-scroll-list {
+    padding-bottom: 124px !important;
+  }
 
-  /* Nút LỤM (TỔNG HỢP BILL) gọn gàng, đặt ngay trên bottom nav */
+  /* Thanh LỤM BILL: nền trắng đục đặc 100%, nằm ngay trên bottom nav và hạ sát đáy khi nav ẩn */
   .as-ctp-bottom-bar {
     position: fixed !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: calc(50px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(48px + max(16px, env(safe-area-inset-bottom, 16px))) !important;
     z-index: 35 !important;
-    padding: 5px 10px !important;
+    padding: 6px 10px !important;
     gap: 6px !important;
-    transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    background-color: #f8fafc !important;
+    border-top: 1px solid #e2e8f0 !important;
+    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06) !important;
+    transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding-bottom 0.22s ease !important;
   }
   body:has(nav.as-nav-hidden) .as-ctp-bottom-bar {
-    bottom: env(safe-area-inset-bottom, 0px) !important;
+    bottom: 0 !important;
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 14px)) !important;
   }
   .as-ctp-bottom-bar button {
     padding: 7px 10px !important;
@@ -1235,7 +1251,7 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     line-height: 1.15 !important;
   }
 
-  /* Bottom Nav sát mép dưới vạch Home iPhone, không cộng dồn khoảng trắng */
+  /* Bottom Nav: nền trắng phủ sát cạnh dưới màn hình (ôm trọn vạch Home iPhone 13 Pro) */
   nav.fixed.bottom-0,
   nav {
     position: fixed !important;
@@ -1244,30 +1260,23 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     bottom: 0 !important;
     z-index: 40 !important;
     margin: 0 !important;
-    padding-top: 5px !important;
-    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-top: 6px !important;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 16px)) !important;
     height: auto !important;
     min-height: 0 !important;
-    background-color: rgba(255, 255, 255, 0.97) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    max-height: none !important;
+    background-color: #ffffff !important;
+    border-top: 1px solid #e2e8f0 !important;
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.04) !important;
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease !important;
     will-change: transform !important;
-  }
-  /* Nếu bên trong nav có div đệm safe-area riêng của HTML gốc thì ép về 0 để khỏi cộng dồn */
-  nav > div[class*="safe-area"],
-  nav > div[class*="h-"] {
-    height: 0 !important;
-    min-height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
   }
 }
 
 @media (max-width: 960px) {
   nav.as-nav-hidden,
   nav.as-nav-hidden-landscape {
-    transform: translate3d(0, calc(100% + 40px), 0) !important;
+    transform: translate3d(0, 110%, 0) !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
