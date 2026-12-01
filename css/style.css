@@ -1071,6 +1071,12 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
 
 /* ================= 11. TỐI ƯU MÀN DỌC ĐIỆN THOẠI (CTP + CÔNG NỢ + BOTTOM NAV) ================= */
 @media (orientation: portrait) and (max-width: 767px) {
+  html, body, #app {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    padding-bottom: 0 !important;
+  }
+
   .as-ctp-header-shell {
     padding-top: 6px !important;
     padding-bottom: 6px !important;
@@ -1165,12 +1171,6 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     font-size: 11px !important;
     line-height: 1.2 !important;
   }
-  .as-debt-top-send-btn {
-    padding: 4px 10px !important;
-    font-size: 10px !important;
-    line-height: 1.15 !important;
-    border-radius: 9999px !important;
-  }
   .as-debt-portrait-seg .as-ios-seg-bar {
     margin: 0 !important;
     padding: 2px !important;
@@ -1208,7 +1208,9 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
 
   /* Nút LỤM (TỔNG HỢP BILL) gọn gàng */
   .as-ctp-bottom-bar {
-    padding: 5px 10px !important;
+    position: relative !important;
+    z-index: 35 !important;
+    padding: 5px 10px max(8px, env(safe-area-inset-bottom, 0px)) 10px !important;
     gap: 6px !important;
   }
   .as-ctp-bottom-bar button {
@@ -1217,18 +1219,32 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
     font-size: 10px !important;
     line-height: 1.15 !important;
   }
+
+  /* Bottom Nav cố định safe-area iPhone 13 Pro & ẩn sạch cả nền khi cuộn */
+  nav.fixed.bottom-0,
+  nav {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 40 !important;
+    margin: 0 !important;
+    padding-top: 6px !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    background-color: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease !important;
+    will-change: transform !important;
+  }
 }
 
 @media (max-width: 960px) {
-  nav.fixed.bottom-0,
-  nav {
-    transition: transform 0.22s ease, opacity 0.18s ease !important;
-    will-change: transform !important;
-  }
   nav.as-nav-hidden,
   nav.as-nav-hidden-landscape {
-    transform: translate3d(0, 115%, 0) !important;
+    transform: translate3d(0, calc(100% + 24px), 0) !important;
     opacity: 0 !important;
+    visibility: hidden !important;
     pointer-events: none !important;
   }
 }
