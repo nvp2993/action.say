@@ -1,4 +1,5 @@
 import { state, registerRenderer } from './state/store.js';
+import { OWNER_STATUS_OPTIONS } from './config/constants.js';
 import { initAuthListener, loginMemberWithPin, loginAdminWithEmail, changeMyPin, logoutCurrentUser } from './services/auth.service.js';
 import { attachShowListeners, detachShowListeners, syncShowsToCloud, saveMyProfileToCloud, canEditShow, isYearMonthLocked, getVisiblePartnerText, cleanupMatchingHoldsForOfficialShow, getActiveNonCancelledShows } from './services/show.service.js';
 import {
@@ -1972,12 +1973,40 @@ window.ownerActions = {
     saveOwnerFinanceState();
     renderApp();
   },
-  handleMoneyInput(id, f, el) {
+handleMoneyInput(id, f, el) {
     const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
-    ensureOwnerFinRecord(id)[f] = n;
+    const rec = ensureOwnerFinRecord(id);
+    rec[f] = n;
     el.value = n ? n.toLocaleString('vi-VN') : '';
     state.hasDirtyFinanceChanges = true;
+
+    let statusChanged = false;
+    if (f === 'depositPaid') {
+      const depositOpt = OWNER_STATUS_OPTIONS.find(s => /cọc/i.test(s.label));
+      const unpaidOpt = OWNER_STATUS_OPTIONS.find(s => s.id !== 'settled' && s.id !== depositOpt?.id);
+
+      if (n > 0 && rec.status !== 'settled' && depositOpt && rec.status !== depositOpt.id) {
+        rec.status = depositOpt.id;
+        statusChanged = true;
+      } else if (n === 0 && depositOpt && rec.status === depositOpt.id && unpaidOpt) {
+        rec.status = unpaidOpt.id;
+        statusChanged = true;
+      }
+    }
+
     saveOwnerFinanceState();
+
+    if (statusChanged) {
+      renderApp();
+      requestAnimationFrame(() => {
+        const nextInp = document.querySelector(`#debt-show-card-${CSS.escape(id)} input[oninput*="'depositPaid'"]`);
+        if (nextInp) {
+          nextInp.focus();
+          const len = nextInp.value.length;
+          nextInp.setSelectionRange?.(len, len);
+        }
+      });
+    }
   },
   handleCrewSelfExpenseInput(id, el) {
     const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
