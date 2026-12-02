@@ -641,11 +641,11 @@ export function renderDebtTabHtml() {
                                       />
                                     </div>
                                   </div>
-                                  ${missingClient > 0 ? `
-                                    <div class="flex justify-end px-1">
-                                      <span class="font-mono tabular-nums text-[9.5px] font-bold text-rose-600">Khách còn thiếu: ${missingClient.toLocaleString('vi-VN')}đ</span>
-                                    </div>
-                                  ` : ''}
+                                    ${m.rec.status !== 'settled' && missingClient > 0 ? `
+                                      <div class="flex justify-end px-1">
+                                        <span class="font-mono tabular-nums text-[9.5px] font-bold text-rose-600">Khách còn thiếu: ${missingClient.toLocaleString('vi-VN')}đ</span>
+                                      </div>
+                                    ` : ''}
                                 </div>
 
                                 <div class="space-y-1.5">
