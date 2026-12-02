@@ -307,11 +307,20 @@ tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; col
 /* ================= 9. MÀN HÌNH NGANG ĐIỆN THOẠI (GIỮ NGUYÊN 100% MÀN DỌC & DESKTOP) ================= */
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 960px) {
   html, body {
+    height: 100% !important;
+    min-height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: hidden !important;
     background-color: #f4f5f7 !important;
   }
   #app {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    overflow: hidden !important;
     padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
     padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
     box-sizing: border-box !important;
