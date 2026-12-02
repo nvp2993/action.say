@@ -1251,14 +1251,14 @@ html, body {
     padding-bottom: 124px !important;
   }
 
-/* Thanh LỤM BILL hạ theo chiều cao mới của Bottom Nav */
+/* Thanh LỤM BILL: nâng chiều cao nút thoáng và cân đối hơn */
   .as-ctp-bottom-bar {
     position: fixed !important;
     left: 0 !important;
     right: 0 !important;
-    bottom: 52px !important;
+    bottom: 60px !important;
     z-index: 35 !important;
-    padding: 6px 10px !important;
+    padding: 7px 10px !important;
     gap: 6px !important;
     background-color: #f8fafc !important;
     border-top: 1px solid #e2e8f0 !important;
@@ -1267,18 +1267,19 @@ html, body {
   }
   body:has(nav.as-nav-hidden) .as-ctp-bottom-bar {
     bottom: 0 !important;
-    padding-bottom: 10px !important;
+    padding-bottom: 16px !important;
   }
   .as-ctp-bottom-bar button {
-    padding: 7px 10px !important;
-    border-radius: 11px !important;
-    font-size: 10px !important;
-    line-height: 1.15 !important;
+    padding: 11px 14px !important;
+    min-height: 40px !important;
+    border-radius: 12px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
   }
-/* Bottom Nav: bám thẳng cạnh dưới vật lý của #app (100vh), sát vạch Home */
+/* Bottom Nav: giữ sát đáy, trả lại độ dày chuẩn cho nút NỔ SHOW */
   nav.fixed.bottom-0,
   nav {
-    position: absolute !important;
+    position: fixed !important;
     left: 0 !important;
     right: 0 !important;
     bottom: 0 !important;
@@ -1302,10 +1303,17 @@ html, body {
     margin-bottom: 0 !important;
     min-height: 0 !important;
     height: auto !important;
+    align-items: center !important;
   }
-  nav button {
+  nav button:not([data-action="open-add-show"]) {
     padding-top: 2px !important;
     padding-bottom: 2px !important;
+    margin-bottom: 0 !important;
+  }
+  nav button[data-action="open-add-show"] {
+    padding: 9px 18px !important;
+    min-height: 36px !important;
+    border-radius: 9999px !important;
     margin-bottom: 0 !important;
   }
 }
