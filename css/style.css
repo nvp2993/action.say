@@ -1326,4 +1326,12 @@ html, body {
     visibility: hidden !important;
     pointer-events: none !important;
   }
+  /* ================= 12. KHÓA KHUNG CUỘN CHO PC / TABLET ================= */
+@media (min-width: 961px), (min-width: 768px) and (min-height: 561px) {
+  html, body, #app {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+}
 }
