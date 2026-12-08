@@ -78,7 +78,6 @@ export function syncSharedExpenseListenersForActiveShows() {
       if (!state.isTypingFinanceInput && (state.activeTab === 'ctp' || state.activeTab === 'owner_stats' || state.quickExpenseModal)) {
         triggerRender();
       }
-      }
     });
     sharedShowUnsubs.set(showId, unsub);
   });
