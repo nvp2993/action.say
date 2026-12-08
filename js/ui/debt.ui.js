@@ -620,14 +620,16 @@ export function renderDebtTabHtml() {
                                   <div class="grid grid-cols-2 gap-1.5">
                                     <div class="h-8 px-2.5 bg-[#f8fafc] border border-slate-200/90 focus-within:border-slate-900 focus-within:bg-white rounded-xl flex items-center justify-between gap-1.5 min-w-0">
                                       <span class="text-[10px] font-extrabold text-slate-500 shrink-0">Báo giá</span>
-                                      <input
-                                        type="tel"
-                                        inputmode="numeric"
-                                        value="${m.clientPrice ? m.clientPrice.toLocaleString('vi-VN') : ''}"
-                                        oninput="ownerActions.handleMoneyInput('${sh.id}', 'clientPrice', this)"
-                                        placeholder="0"
-                                        class="flex-1 min-w-0 bg-transparent font-mono font-black tabular-nums text-slate-900 text-right text-[11.5px] focus:outline-none"
-                                      />
+                                    <input
+                                      type="tel"
+                                      inputmode="numeric"
+                                      value="${m.clientPrice ? m.clientPrice.toLocaleString('vi-VN') : ''}"
+                                      onfocus="state.isTypingFinanceInput = true;"
+                                      oninput="ownerActions.handleMoneyInput('${sh.id}', 'clientPrice', this)"
+                                      onblur="ownerActions.finishMoneyInput('${sh.id}', 'clientPrice', this)"
+                                      placeholder="0"
+                                      class="flex-1 min-w-0 bg-transparent font-mono font-black tabular-nums text-slate-900 text-right text-[11.5px] focus:outline-none"
+                                    />
                                     </div>
                                     <div class="h-8 px-2.5 bg-[#f8fafc] border border-slate-200/90 focus-within:border-slate-900 focus-within:bg-white rounded-xl flex items-center justify-between gap-1.5 min-w-0">
                                       <span class="text-[10px] font-extrabold text-slate-500 shrink-0">Đã cọc</span>
@@ -635,7 +637,9 @@ export function renderDebtTabHtml() {
                                         type="tel"
                                         inputmode="numeric"
                                         value="${m.depositPaid ? m.depositPaid.toLocaleString('vi-VN') : ''}"
+                                        onfocus="state.isTypingFinanceInput = true;"
                                         oninput="ownerActions.handleMoneyInput('${sh.id}', 'depositPaid', this)"
+                                        onblur="ownerActions.finishMoneyInput('${sh.id}', 'depositPaid', this)"
                                         placeholder="0"
                                         class="flex-1 min-w-0 bg-transparent font-mono font-black tabular-nums text-emerald-700 text-right text-[11.5px] focus:outline-none"
                                       />
@@ -716,9 +720,9 @@ export function renderDebtTabHtml() {
                                                           type="text"
                                                           inputmode="decimal"
                                                           value="${formatCompactMoneyPlain(tVal)}"
-                                                          onfocus="this.value='${Number(tVal || 0) || ''}';this.select();"
+                                                          onfocus="state.isTypingFinanceInput=true;this.value='${Number(tVal || 0) || ''}';this.select();"
                                                           oninput="ownerActions.handleOwnerCrewTaskInput('${sh.id}', '${mid}', '${tk}', this)"
-                                                          onblur="const n=Number(state.ownerFinanceMap?.['${sh.id}']?.crewTasks?.['${mid}']?.['${tk}']||0);this.value=formatCompactMoneyPlain(n);"
+                                                          onblur="ownerActions.finishOwnerCrewTaskInput('${sh.id}', '${mid}', '${tk}', this)"
                                                           class="flex-1 min-w-0 bg-transparent text-right font-mono font-extrabold tabular-nums text-[10px] text-slate-900 focus:outline-none"
                                                         />
                                                       ` : ''}
@@ -917,9 +921,9 @@ export function renderDebtTabHtml() {
                                               type="text"
                                               inputmode="decimal"
                                               value="${formatCompactMoneyPlain(tVal)}"
-                                              onfocus="this.value='${Number(tVal || 0) || ''}';this.select();"
+                                              onfocus="state.isTypingFinanceInput=true;this.value='${Number(tVal || 0) || ''}';this.select();"
                                               oninput="ownerActions.handleSyncedCtpTaskInput('${sh.id}', '${tk}', this)"
-                                              onblur="const n=Number(state.ctpItems?.['${sh.id}']?.tasks?.['${tk}']||0);this.value=formatCompactMoneyPlain(n);"
+                                              onblur="ownerActions.finishSyncedCtpTaskInput('${sh.id}', '${tk}', this)"
                                               class="flex-1 min-w-0 bg-transparent text-right font-mono font-extrabold tabular-nums text-[10px] text-slate-900 focus:outline-none"
                                             />
                                           ` : ''}
