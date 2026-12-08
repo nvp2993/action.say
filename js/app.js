@@ -1315,10 +1315,20 @@ window.ctpActions = {
     renderApp();
   },
   handleTaskPriceInput(id, k, el) {
+    state.isTypingFinanceInput = true;
     const num = parseFlexibleMoneyInput(el.value);
     if (!state.ctpItems[id]) state.ctpItems[id] = { tasks: {}, extras: [] };
     state.ctpItems[id].tasks[k] = num;
     state.hasDirtyFinanceChanges = true;
+    this._refreshLiveTotals(id);
+  },
+  finishTaskPriceInput(id, k, el) {
+    const num = parseFlexibleMoneyInput(el.value);
+    if (!state.ctpItems[id]) state.ctpItems[id] = { tasks: {}, extras: [] };
+    state.ctpItems[id].tasks[k] = num;
+    el.value = formatCompactMoneyPlain(num);
+    state.hasDirtyFinanceChanges = true;
+    state.isTypingFinanceInput = false;
     this._refreshLiveTotals(id);
     saveCtpState();
   },
@@ -1974,39 +1984,33 @@ window.ownerActions = {
     renderApp();
   },
 handleMoneyInput(id, f, el) {
+    state.isTypingFinanceInput = true;
+    const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
+    const rec = ensureOwnerFinRecord(id);
+    rec[f] = n;
+    el.value = n ? n.toLocaleString('vi-VN') : '';
+    state.hasDirtyFinanceChanges = true;
+  },
+  finishMoneyInput(id, f, el) {
     const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
     const rec = ensureOwnerFinRecord(id);
     rec[f] = n;
     el.value = n ? n.toLocaleString('vi-VN') : '';
     state.hasDirtyFinanceChanges = true;
 
-    let statusChanged = false;
     if (f === 'depositPaid') {
       const depositOpt = OWNER_STATUS_OPTIONS.find(s => /cọc/i.test(s.label));
       const unpaidOpt = OWNER_STATUS_OPTIONS.find(s => s.id !== 'settled' && s.id !== depositOpt?.id);
-
-      if (n > 0 && rec.status !== 'settled' && depositOpt && rec.status !== depositOpt.id) {
+      if (n > 0 && rec.status !== 'settled' && depositOpt) {
         rec.status = depositOpt.id;
-        statusChanged = true;
       } else if (n === 0 && depositOpt && rec.status === depositOpt.id && unpaidOpt) {
         rec.status = unpaidOpt.id;
-        statusChanged = true;
       }
     }
 
+    state.isTypingFinanceInput = false;
     saveOwnerFinanceState();
-
-    if (statusChanged) {
-      renderApp();
-      requestAnimationFrame(() => {
-        const nextInp = document.querySelector(`#debt-show-card-${CSS.escape(id)} input[oninput*="'depositPaid'"]`);
-        if (nextInp) {
-          nextInp.focus();
-          const len = nextInp.value.length;
-          nextInp.setSelectionRange?.(len, len);
-        }
-      });
-    }
+    renderApp();
   },
   handleCrewSelfExpenseInput(id, el) {
     const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
