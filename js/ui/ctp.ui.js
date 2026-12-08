@@ -382,9 +382,9 @@ export function renderCtpTabHtml() {
                                           type="text"
                                           inputmode="decimal"
                                           value="${formatCompactMoneyPlain(val)}"
-                                          onfocus="this.value='${Number(val || 0) || ''}';this.select();"
+                                          onfocus="state.isTypingFinanceInput=true;this.value='${Number(val || 0) || ''}';this.select();"
                                           oninput="ctpActions.handleTaskPriceInput('${sh.id}', '${t.key}', this)"
-                                          onblur="const n=Number(state.ctpItems?.['${sh.id}']?.tasks?.['${t.key}']||0);this.value=formatCompactMoneyPlain(n);"
+                                          onblur="ctpActions.finishTaskPriceInput('${sh.id}', '${t.key}', this)"
                                           class="flex-1 min-w-0 bg-transparent text-right font-mono font-extrabold tabular-nums text-[10px] text-slate-900 focus:outline-none"
                                         />
                                       ` : ''}
