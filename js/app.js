@@ -2050,13 +2050,25 @@ handleMoneyInput(id, f, el) {
     renderApp();
   },
   handleOwnerCrewTaskInput(shId, mid, taskKey, el) {
+    state.isTypingFinanceInput = true;
     const num = parseFlexibleMoneyInput(el.value);
     const rec = ensureOwnerFinRecord(shId);
     if (!rec.crewTasks[mid]) rec.crewTasks[mid] = {};
     rec.crewTasks[mid][taskKey] = num;
     this._recalcMemberCost(shId, mid);
     state.hasDirtyFinanceChanges = true;
+  },
+  finishOwnerCrewTaskInput(shId, mid, taskKey, el) {
+    const num = parseFlexibleMoneyInput(el.value);
+    const rec = ensureOwnerFinRecord(shId);
+    if (!rec.crewTasks[mid]) rec.crewTasks[mid] = {};
+    rec.crewTasks[mid][taskKey] = num;
+    this._recalcMemberCost(shId, mid);
+    el.value = formatCompactMoneyPlain(num);
+    state.hasDirtyFinanceChanges = true;
+    state.isTypingFinanceInput = false;
     saveOwnerFinanceState();
+    renderApp();
   },
   toggleSyncedCtpTask(shId, taskKey) {
     const sh = findAnyCtpShow(shId);
@@ -2073,12 +2085,23 @@ handleMoneyInput(id, f, el) {
     renderApp();
   },
   handleSyncedCtpTaskInput(shId, taskKey, el) {
+    state.isTypingFinanceInput = true;
     const num = parseFlexibleMoneyInput(el.value);
     if (!state.ctpItems[shId]) state.ctpItems[shId] = { tasks: {}, extras: [] };
     if (!state.ctpItems[shId].tasks) state.ctpItems[shId].tasks = {};
     state.ctpItems[shId].tasks[taskKey] = num;
     state.hasDirtyFinanceChanges = true;
+  },
+  finishSyncedCtpTaskInput(shId, taskKey, el) {
+    const num = parseFlexibleMoneyInput(el.value);
+    if (!state.ctpItems[shId]) state.ctpItems[shId] = { tasks: {}, extras: [] };
+    if (!state.ctpItems[shId].tasks) state.ctpItems[shId].tasks = {};
+    state.ctpItems[shId].tasks[taskKey] = num;
+    el.value = formatCompactMoneyPlain(num);
+    state.hasDirtyFinanceChanges = true;
+    state.isTypingFinanceInput = false;
     saveCtpState();
+    renderApp();
   },
   startEditOwnerExpense(key, shId = '', expId = '') {
     state.ownerEditingExpenseKey = key;
