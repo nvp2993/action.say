@@ -1,6 +1,6 @@
 import { state } from '../state/store.js';
 import { ROLE_OPTIONS } from '../config/constants.js';
-import { escapeHtml, getMember, formatDayMonth, buildVietQrUrl, getBankName, formatCompactMoneyPlain } from '../utils/helpers.js';
+import { escapeHtml, getMember, formatDayMonth, buildVietQrUrl, getBankName, formatCompactMoneyPlain, expandContiguousDates, formatShowDatesSmart } from '../utils/helpers.js';
 import { getBusyMembersMap, getVisiblePartnerText } from '../services/show.service.js';
 import { getCombinedCtpShows, ensureOwnerFinRecord, calculateOwnerShowMetrics } from '../services/finance.service.js';
 
@@ -65,6 +65,56 @@ function renderModalShellHtml({
             ${footerHtml}
           </div>
         ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderSplitMiniCalendarHtml(f) {
+  const cursor = f.splitPickerCursor || f.startDate || new Date().toISOString().slice(0, 10);
+  const [y, m] = cursor.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const firstDow = new Date(y, m - 1, 1).getDay();
+  const leadingBlanks = firstDow === 0 ? 6 : firstDow - 1;
+  const pickedSet = new Set(Array.isArray(f.activeDates) ? f.activeDates : []);
+  const sortedDates = Array.from(pickedSet).sort();
+
+  const cells = [];
+  for (let i = 0; i < leadingBlanks; i++) cells.push(`<span class="h-7"></span>`);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isSelected = pickedSet.has(iso);
+    cells.push(`
+      <button
+        type="button"
+        onclick="appActions.toggleSplitDateInForm('${iso}')"
+        class="h-7 rounded-[4px] text-[11px] font-semibold transition cursor-pointer flex items-center justify-center ${
+          isSelected
+            ? 'bg-[#22252f] text-white font-bold ring-1 ring-[#38cab3]'
+            : 'bg-white hover:bg-[#f1f4f9] text-[#22252f] border border-[#eaedf1]'
+        }"
+      >${d}</button>
+    `);
+  }
+
+  return `
+    <div class="p-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] space-y-2">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="appActions.shiftSplitCalendarMonth(-1)" class="w-6 h-6 rounded-[4px] bg-white border border-[#dce2ea] text-xs font-bold text-[#22252f] cursor-pointer">‹</button>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-[#22252f]">Tháng ${m} / ${y}</span>
+        <button type="button" onclick="appActions.shiftSplitCalendarMonth(1)" class="w-6 h-6 rounded-[4px] bg-white border border-[#dce2ea] text-xs font-bold text-[#22252f] cursor-pointer">›</button>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center text-[9.5px] font-bold text-slate-400">
+        <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span class="text-rose-500">CN</span>
+      </div>
+      <div class="grid grid-cols-7 gap-1">${cells.join('')}</div>
+      <div class="pt-1.5 border-t border-[#eaedf1] flex flex-wrap items-center gap-1">
+        <span class="text-[10px] font-bold text-slate-500 mr-1">Đã chọn (${sortedDates.length} ngày):</span>
+        ${sortedDates.map(iso => `
+          <button type="button" onclick="appActions.toggleSplitDateInForm('${iso}')" class="h-5 px-1.5 rounded-[4px] bg-[#38cab3]/15 border border-[#38cab3]/40 text-[#0f766e] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer">
+            <span>${escapeHtml(formatDayMonth(iso))}</span><span class="text-[9px] opacity-75">✕</span>
+          </button>
+        `).join('')}
       </div>
     </div>
   `;
@@ -180,8 +230,15 @@ export function renderFormModalHtml() {
   const f = state.formModal;
   if (!f) return '';
   const isEdit = f.mode === 'edit';
-  const busyMap = f.startDate && f.endDate ? getBusyMembersMap(f.startDate, f.endDate, isEdit ? f.showId : null) : {};
+  const isSplit = f.dateMode === 'split';
+  const activeDates = isSplit
+    ? Array.from(new Set(f.activeDates || [])).sort()
+    : expandContiguousDates(f.startDate, f.endDate || f.startDate);
+  const busyMap = activeDates.length
+    ? getBusyMembersMap(activeDates[0], activeDates[activeDates.length - 1], isEdit ? f.showId : null, activeDates)
+    : {};
   const stripLeadingEmoji = (txt) => String(txt || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  const headerSubtitle = formatShowDatesSmart({ startDate: f.startDate, endDate: f.endDate, activeDates });
 
   const bodyHtml = `
     ${f.error ? `
@@ -218,34 +275,32 @@ export function renderFormModalHtml() {
       />
     </div>
 
-    <div class="grid grid-cols-2 gap-2">
-      <div class="space-y-1 min-w-0">
-        <label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Từ ngày</label>
-        <input
-          type="date"
-          value="${escapeHtml(f.startDate || '')}"
-          onchange="appActions.updateFormField('startDate', this.value)"
-          class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#22252f] text-[11px] font-semibold text-[#22252f] focus:outline-none"
-        />
+    <div class="space-y-2 pt-1.5 border-t border-[#eaedf1]">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-bold uppercase tracking-wide text-[#22252f]">Lịch chạy (${activeDates.length} ngày)</span>
+        <div class="inline-flex p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#dce2ea]">
+          <button type="button" onclick="appActions.setFormDateMode('range')" class="h-5 px-2 rounded-[4px] text-[10px] font-bold transition cursor-pointer ${!isSplit ? 'bg-[#22252f] text-white' : 'text-slate-600'}">Liên tục</button>
+          <button type="button" onclick="appActions.setFormDateMode('split')" class="h-5 px-2 rounded-[4px] text-[10px] font-bold transition cursor-pointer ${isSplit ? 'bg-[#38cab3] text-[#22252f]' : 'text-slate-600'}">Cách ngày</button>
+        </div>
       </div>
-      <div class="space-y-1 min-w-0">
-        <label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Đến ngày</label>
-        <input
-          type="date"
-          min="${escapeHtml(f.startDate || '')}"
-          value="${escapeHtml(f.endDate || f.startDate || '')}"
-          onchange="appActions.updateFormField('endDate', this.value)"
-          class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#22252f] text-[11px] font-semibold text-[#22252f] focus:outline-none"
-        />
-      </div>
+
+      ${isSplit ? renderSplitMiniCalendarHtml(f) : `
+        <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-1 min-w-0">
+            <label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Từ ngày</label>
+            <input type="date" value="${escapeHtml(f.startDate || '')}" onchange="appActions.updateFormField('startDate', this.value)" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#22252f] text-[11px] font-semibold text-[#22252f] focus:outline-none" />
+          </div>
+          <div class="space-y-1 min-w-0">
+            <label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Đến ngày</label>
+            <input type="date" min="${escapeHtml(f.startDate || '')}" value="${escapeHtml(f.endDate || f.startDate || '')}" onchange="appActions.updateFormField('endDate', this.value)" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#22252f] text-[11px] font-semibold text-[#22252f] focus:outline-none" />
+          </div>
+        </div>
+      `}
     </div>
 
     <div class="space-y-1">
       <label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Chủ show</label>
-      <select
-        onchange="appActions.updateFormField('ownerId', this.value)"
-        class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#22252f] text-[11px] font-semibold text-[#22252f] focus:outline-none"
-      >
+      <select onchange="appActions.updateFormField('ownerId', this.value)" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#22252f] text-[11px] font-semibold text-[#22252f] focus:outline-none">
         ${(state.members || []).map(m => `<option value="${escapeHtml(m.id)}" ${f.ownerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
       </select>
     </div>
@@ -262,14 +317,7 @@ export function renderFormModalHtml() {
       <div class="flex flex-wrap gap-1">
         ${(state.members || []).map(m => {
           const picked = (f.memberIds || []).includes(m.id);
-          return `
-            <button
-              type="button"
-              onclick="appActions.toggleFormMember('${escapeHtml(m.id)}')"
-              style="${picked ? `background:${m.bg || '#22252f'};color:${m.text || '#ffffff'};` : ''}"
-              class="h-6 px-2 rounded-[5px] text-[10px] font-bold uppercase border transition cursor-pointer ${picked ? 'border-black/15 shadow-2xs' : 'bg-white text-[#22252f] border-[#dce2ea] hover:bg-slate-100'}"
-            >${escapeHtml(m.name)}</button>
-          `;
+          return `<button type="button" onclick="appActions.toggleFormMember('${escapeHtml(m.id)}')" style="${picked ? `background:${m.bg || '#22252f'};color:${m.text || '#ffffff'};` : ''}" class="h-6 px-2 rounded-[5px] text-[10px] font-bold uppercase border transition cursor-pointer ${picked ? 'border-black/15 shadow-2xs' : 'bg-white text-[#22252f] border-[#dce2ea] hover:bg-slate-100'}">${escapeHtml(m.name)}</button>`;
         }).join('')}
       </div>
 
@@ -293,13 +341,7 @@ export function renderFormModalHtml() {
                     const roleId = typeof r === 'string' ? r : r.id;
                     const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
                     const active = curRoles.includes(roleId);
-                    return `
-                      <button
-                        type="button"
-                        onclick="appActions.toggleMemberRole('${escapeHtml(mid)}', '${escapeHtml(roleId)}')"
-                        class="h-6 px-2 rounded-[4px] text-[10px] font-semibold border cursor-pointer transition ${active ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-[#f8f9fa] text-slate-600 border-[#eaedf1] hover:bg-slate-100'}"
-                      >${escapeHtml(roleLabel)}</button>
-                    `;
+                    return `<button type="button" onclick="appActions.toggleMemberRole('${escapeHtml(mid)}', '${escapeHtml(roleId)}')" class="h-6 px-2 rounded-[4px] text-[10px] font-semibold border cursor-pointer transition ${active ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-[#f8f9fa] text-slate-600 border-[#eaedf1] hover:bg-slate-100'}">${escapeHtml(roleLabel)}</button>`;
                   }).join('')}
                 </div>
               </div>
@@ -312,22 +354,14 @@ export function renderFormModalHtml() {
     <div class="p-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] space-y-2">
       <div class="flex items-center justify-between">
         <span class="text-[10px] font-bold uppercase tracking-wide text-[#22252f]">Nhân sự ngoài / CTV</span>
-        <button type="button" onclick="appActions.addExternalCrewDraft()" class="h-6 px-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[10px] font-semibold text-[#22252f] inline-flex items-center gap-1 cursor-pointer">
-          ${M_SVG.plus}<span>Thêm CTV</span>
-        </button>
+        <button type="button" onclick="appActions.addExternalCrewDraft()" class="h-6 px-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[10px] font-semibold text-[#22252f] inline-flex items-center gap-1 cursor-pointer">${M_SVG.plus}<span>Thêm CTV</span></button>
       </div>
       ${(f.externalCrew || []).map((ext, idx) => {
         const extRoles = Array.isArray(ext?.roles) ? ext.roles : [];
         return `
           <div class="p-2 rounded-[5px] bg-white border border-[#dce2ea] space-y-1.5">
             <div class="flex items-center gap-1.5">
-              <input
-                type="text"
-                value="${escapeHtml(ext?.name || '')}"
-                oninput="appActions.updateExternalCrewName(${idx}, this.value)"
-                placeholder="Tên CTV / freelancer..."
-                class="flex-1 min-w-0 h-7 px-2 rounded-[4px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold focus:outline-none focus:border-[#22252f]"
-              />
+              <input type="text" value="${escapeHtml(ext?.name || '')}" oninput="appActions.updateExternalCrewName(${idx}, this.value)" placeholder="Tên CTV / freelancer..." class="flex-1 min-w-0 h-7 px-2 rounded-[4px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold focus:outline-none focus:border-[#22252f]" />
               <button type="button" onclick="appActions.removeExternalCrewDraft(${idx})" class="h-7 px-2 rounded-[4px] bg-[#fff5f5] text-[#dc2626] text-[10.5px] font-bold cursor-pointer">✕</button>
             </div>
             <div class="flex flex-wrap gap-1">
@@ -335,13 +369,7 @@ export function renderFormModalHtml() {
                 const roleId = typeof r === 'string' ? r : r.id;
                 const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
                 const active = extRoles.includes(roleId);
-                return `
-                  <button
-                    type="button"
-                    onclick="appActions.toggleExternalCrewRole(${idx}, '${escapeHtml(roleId)}')"
-                    class="h-6 px-2 rounded-[4px] text-[10px] font-semibold border cursor-pointer transition ${active ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-[#f8f9fa] text-slate-600 border-[#eaedf1]'}"
-                  >${escapeHtml(roleLabel)}</button>
-                `;
+                return `<button type="button" onclick="appActions.toggleExternalCrewRole(${idx}, '${escapeHtml(roleId)}')" class="h-6 px-2 rounded-[4px] text-[10px] font-semibold border cursor-pointer transition ${active ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-[#f8f9fa] text-slate-600 border-[#eaedf1]'}">${escapeHtml(roleLabel)}</button>`;
               }).join('')}
             </div>
           </div>
@@ -364,7 +392,7 @@ export function renderFormModalHtml() {
     headerHtml: renderModalHeaderHtml({
       badge: isEdit ? 'CHỈNH SỬA' : 'NỔ SHOW',
       title: isEdit ? `Sửa show: ${f.location || ''}` : 'Tạo show mới',
-      subtitle: `${escapeHtml(formatDayMonth(f.startDate))}${f.endDate && f.endDate !== f.startDate ? ` → ${escapeHtml(formatDayMonth(f.endDate))}` : ''}`,
+      subtitle: `${escapeHtml(headerSubtitle)} (${activeDates.length} ngày)`,
       onClose: 'appActions.closeFormModal()'
     }),
     bodyHtml,
@@ -386,38 +414,38 @@ export function renderCrewPassModalHtml() {
   const bodyHtml = state.isEditingCrewProfile ? `
     <div class="space-y-2">
       <div class="space-y-1">
-        <label class="text-[10px] font-bold uppercase text-slate-500">Họ và tên (in trên bill / CCCD)</label>
+        <label class="block text-[10px] font-bold uppercase text-slate-500">Họ và tên (in trên bill / CCCD)</label>
         <input id="prof-fullname" type="text" value="${escapeHtml(prof.fullName || fullName)}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase text-slate-500">Số CCCD</label>
+          <label class="block text-[10px] font-bold uppercase text-slate-500">Số CCCD</label>
           <input id="prof-cccd" type="text" value="${escapeHtml(prof.cccd || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
         </div>
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase text-slate-500">Ngày sinh</label>
+          <label class="block text-[10px] font-bold uppercase text-slate-500">Ngày sinh</label>
           <input id="prof-dob" type="text" value="${escapeHtml(prof.dob || '')}" placeholder="DD/MM/YYYY" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase text-slate-500">Số điện thoại</label>
+          <label class="block text-[10px] font-bold uppercase text-slate-500">Số điện thoại</label>
           <input id="prof-phone" type="text" value="${escapeHtml(prof.phone || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
         </div>
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase text-slate-500">Vị trí / Chức danh</label>
+          <label class="block text-[10px] font-bold uppercase text-slate-500">Vị trí / Chức danh</label>
           <input id="prof-title" type="text" value="${escapeHtml(prof.title || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase text-slate-500">Ngân hàng (BIN)</label>
+          <label class="block text-[10px] font-bold uppercase text-slate-500">Ngân hàng (BIN)</label>
           <select id="prof-bank-bin" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
             ${[['970436','Vietcombank'],['970415','VietinBank'],['970418','BIDV'],['970407','Techcombank'],['970422','MB Bank'],['970416','ACB'],['970432','VPBank'],['970423','TPBank'],['970403','Sacombank'],['970441','VIB']].map(([bin, bName]) => `<option value="${bin}" ${(prof.bankBin || '970436') === bin ? 'selected' : ''}>${bName}</option>`).join('')}
           </select>
         </div>
         <div class="space-y-1">
-          <label class="text-[10px] font-bold uppercase text-slate-500">Số tài khoản</label>
+          <label class="block text-[10px] font-bold uppercase text-slate-500">Số tài khoản</label>
           <input id="prof-bank-acc" type="text" value="${escapeHtml(prof.bankAcc || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
         </div>
       </div>
@@ -491,25 +519,25 @@ export function renderCtpCustomShowModalHtml() {
 
   const bodyHtml = `
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Địa điểm / Tên Show *</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Địa điểm / Tên Show *</label>
       <input id="ctp-ext-loc" type="text" value="${escapeHtml(m.location || '')}" placeholder="VD: Quay lẻ Sài Gòn..." class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold focus:outline-none focus:border-[#38cab3]" />
     </div>
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Ghi chú / Đối tác</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Ghi chú / Đối tác</label>
       <input id="ctp-ext-partner" type="text" value="${escapeHtml(m.partner || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] focus:outline-none focus:border-[#38cab3]" />
     </div>
     <div class="grid grid-cols-2 gap-2">
       <div class="space-y-1">
-        <label class="text-[10px] font-bold uppercase text-slate-500">Từ ngày</label>
+        <label class="block text-[10px] font-bold uppercase text-slate-500">Từ ngày</label>
         <input id="ctp-ext-start" type="date" value="${escapeHtml(m.startDate || '')}" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
       </div>
       <div class="space-y-1">
-        <label class="text-[10px] font-bold uppercase text-slate-500">Đến ngày</label>
+        <label class="block text-[10px] font-bold uppercase text-slate-500">Đến ngày</label>
         <input id="ctp-ext-end" type="date" value="${escapeHtml(m.endDate || m.startDate || '')}" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
       </div>
     </div>
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Chủ show</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Chủ show</label>
       <select id="ctp-ext-owner" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
         ${(state.members || []).map(mem => `<option value="${escapeHtml(mem.id)}" ${m.ownerId === mem.id ? 'selected' : ''}>${escapeHtml(mem.name)}</option>`).join('')}
       </select>
@@ -541,22 +569,22 @@ export function renderHoldComposerModalHtml() {
   const bodyHtml = `
     <div class="grid grid-cols-2 gap-2">
       <div class="space-y-1">
-        <label class="text-[10px] font-bold uppercase text-slate-500">Từ ngày</label>
+        <label class="block text-[10px] font-bold uppercase text-slate-500">Từ ngày</label>
         <input id="hold-start-date" type="date" value="${escapeHtml(hm.startDate || '')}" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
       </div>
       <div class="space-y-1">
-        <label class="text-[10px] font-bold uppercase text-slate-500">Đến ngày</label>
+        <label class="block text-[10px] font-bold uppercase text-slate-500">Đến ngày</label>
         <input id="hold-end-date" type="date" value="${escapeHtml(hm.endDate || hm.startDate || '')}" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
       </div>
     </div>
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Chủ show</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Chủ show</label>
       <select id="hold-owner-id" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
         ${(state.members || []).map(m => `<option value="${escapeHtml(m.id)}" ${hm.ownerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
       </select>
     </div>
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Nhân sự giữ chỗ</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Nhân sự giữ chỗ</label>
       <div class="flex flex-wrap gap-1 p-2 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1]">
         ${(state.members || []).map(m => {
           const picked = selectedIds.includes(m.id);
@@ -565,7 +593,7 @@ export function renderHoldComposerModalHtml() {
       </div>
     </div>
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Ghi chú giữ lịch</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Ghi chú giữ lịch</label>
       <input id="hold-note-inp" type="text" value="${escapeHtml(hm.note || '')}" placeholder="VD: Đang chốt lịch quay Đà Lạt..." class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] focus:outline-none focus:border-[#38cab3]" />
     </div>
   `;
@@ -575,7 +603,8 @@ export function renderHoldComposerModalHtml() {
     headerHtml: renderModalHeaderHtml({
       badge: 'GIỮ LỊCH',
       title: 'Tạo lịch giữ chỗ tạm',
-      onClose: 'holdBellActions.closeHoldComposer()'
+      onClose: 'holdBellActions.closeHoldComposer()',
+      tone: 'amber'
     }),
     bodyHtml,
     footerHtml: `
@@ -606,7 +635,7 @@ export function renderHoldBellModalHtml() {
       <div class="p-2.5 rounded-[5px] bg-[#fffbeb] border border-[#f7b731]/50 flex items-start justify-between gap-2">
         <div class="min-w-0">
           <div class="font-bold text-[11.5px] text-[#22252f] truncate">${escapeHtml(String(h.location || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim() || h.location)}</div>
-          <div class="text-[10.5px] text-slate-600 mt-0.5">${escapeHtml(formatDayMonth(h.startDate))}${h.endDate && h.endDate !== h.startDate ? ` → ${escapeHtml(formatDayMonth(h.endDate))}` : ''} • Chủ: <b>${escapeHtml(owner.name)}</b></div>
+          <div class="text-[10.5px] text-slate-600 mt-0.5">${escapeHtml(formatShowDatesSmart(h))} • Chủ: <b>${escapeHtml(owner.name)}</b></div>
           ${crewNames ? `<div class="text-[10px] text-[#b46905] font-semibold mt-0.5 truncate">NS: ${escapeHtml(crewNames)}</div>` : ''}
         </div>
         <button type="button" onclick="holdBellActions.releaseHold('${escapeHtml(h.id)}')" class="h-6 px-2 rounded-[4px] bg-white hover:bg-[#fff5f5] border border-[#dce2ea] text-[10px] font-bold text-[#dc2626] shrink-0 cursor-pointer">Gỡ</button>
@@ -620,7 +649,8 @@ export function renderHoldBellModalHtml() {
     headerHtml: renderModalHeaderHtml({
       badge: 'THÔNG BÁO',
       title: `Lịch giữ chỗ (${activeHolds.length})`,
-      onClose: 'holdBellActions.closeBellDrawer()'
+      onClose: 'holdBellActions.closeBellDrawer()',
+      tone: 'amber'
     }),
     bodyHtml,
     footerHtml: `
@@ -653,7 +683,7 @@ export function renderCrewManifestModalHtml() {
   const draftVal = typeof state.crewManifestDraft === 'string' ? state.crewManifestDraft : defaultText;
 
   const bodyHtml = `
-    <div class="text-[10.5px] text-slate-500">Show: <b class="text-[#22252f]">${escapeHtml(sh.location)}</b> (${escapeHtml(formatDayMonth(sh.startDate))})</div>
+    <div class="text-[10.5px] text-slate-500">Show: <b class="text-[#22252f]">${escapeHtml(sh.location)}</b> (${escapeHtml(formatShowDatesSmart(sh))})</div>
     <textarea
       id="crew-manifest-textarea"
       rows="7"
@@ -737,7 +767,7 @@ export function renderClientDebtBillModalHtml() {
     headerHtml: renderModalHeaderHtml({
       badge: 'CÔNG NỢ KHÁCH',
       title: `Bảng công nợ (${dbm.periodLabel || ''})`,
-      subtitle: `Phụ trách: <b class="text-[#22252f]">${escapeHtml(dbm.ownerName || '')}</b>`,
+      subtitle: `Phụ trách: <b class="text-white">${escapeHtml(dbm.ownerName || '')}</b>`,
       onClose: 'ownerActions.closeClientDebtBill()'
     }),
     bodyHtml,
@@ -777,14 +807,14 @@ export function renderQuickExpenseModalHtml() {
     </div>
   ` : `
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Chọn show</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Chọn show</label>
       <select onchange="appActions.selectQuickExpenseShow(this.value)" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
-        ${activeShows.map(sh => `<option value="${escapeHtml(sh.id)}" ${q.showId === sh.id ? 'selected' : ''}>${escapeHtml(sh.location)} (${escapeHtml(formatDayMonth(sh.startDate))})</option>`).join('')}
+        ${activeShows.map(sh => `<option value="${escapeHtml(sh.id)}" ${q.showId === sh.id ? 'selected' : ''}>${escapeHtml(sh.location)} (${escapeHtml(formatShowDatesSmart(sh))})</option>`).join('')}
       </select>
     </div>
 
     <div class="space-y-1">
-      <label class="text-[10px] font-bold uppercase text-slate-500">Người chi</label>
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Người chi</label>
       <select onchange="appActions.selectQuickExpensePayer(this.value)" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
         ${(state.members || []).map(m => `<option value="${escapeHtml(m.id)}" ${(q.payerId || uid) === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
       </select>
@@ -825,7 +855,8 @@ export function renderQuickExpenseModalHtml() {
     headerHtml: renderModalHeaderHtml({
       badge: 'PHÁT SINH',
       title: 'Note chi phí phát sinh',
-      onClose: 'appActions.closeQuickExpenseModal()'
+      onClose: 'appActions.closeQuickExpenseModal()',
+      tone: 'amber'
     }),
     bodyHtml,
     footerHtml: `
@@ -859,7 +890,7 @@ export function renderDayShowsPickerModalHtml() {
       >
         <div class="min-w-0">
           <div class="font-bold text-[11.5px] text-[#22252f] truncate">${escapeHtml(sh.location)}</div>
-          <div class="text-[10.5px] text-slate-500 truncate">${escapeHtml(formatDayMonth(sh.startDate))}${sh.endDate && sh.endDate !== sh.startDate ? ` → ${escapeHtml(formatDayMonth(sh.endDate))}` : ''}${partner ? ` • ${escapeHtml(partner)}` : ''}</div>
+          <div class="text-[10.5px] text-slate-500 truncate">${escapeHtml(formatShowDatesSmart(sh))}${partner ? ` • ${escapeHtml(partner)}` : ''}</div>
         </div>
         <span class="text-[10.5px] font-bold text-[#1d8f7d] shrink-0">Xem →</span>
       </button>
