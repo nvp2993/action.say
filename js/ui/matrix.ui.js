@@ -2,6 +2,11 @@ import { state } from '../state/store.js';
 import { escapeHtml, getSortedMembers } from '../utils/helpers.js';
 import { getActiveNonCancelledShows } from '../services/show.service.js';
 
+const M_SVG = {
+  expand: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`,
+  collapse: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
+};
+
 export function getMatrixData() {
   const daysInMonth = new Date(state.selectedYear, state.selectedMonth, 0).getDate();
   const matrix = {};
@@ -33,45 +38,53 @@ export function renderMatrixTabHtml() {
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa] tabular-nums">
-      <style>
-        .as-header-center-switcher { display: none !important; }
-      </style>
-
-      <div class="bg-white px-2 py-1.5 border-b border-[#eaedf1] flex items-center gap-1.5 shrink-0 min-w-0">
-        <div class="inline-flex p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1] shrink-0">
+      <div class="bg-white px-2 py-1.5 border-b border-[#eaedf1] shrink-0 space-y-1.5">
+        <!-- DÒNG 1: FULL 1 DÒNG CHO 2 TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH -->
+        <div class="grid grid-cols-2 gap-1.5 p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1]">
           <button
             type="button"
             onclick="appActions.setTab('matrix')"
-            class="h-6 px-2 rounded-[4px] text-[10.5px] font-bold whitespace-nowrap transition cursor-pointer bg-[#38cab3] text-white"
+            style="border-radius: 5px !important;"
+            class="h-6 px-2.5 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap transition cursor-pointer bg-[#38cab3] text-white text-center"
           >Bảng công tác</button>
           <button
             type="button"
             onclick="appActions.setTab('free_finder')"
-            class="h-6 px-2 rounded-[4px] text-[10.5px] font-semibold whitespace-nowrap transition cursor-pointer text-[#22252f] hover:bg-white/70"
+            style="border-radius: 5px !important;"
+            class="h-6 px-2.5 text-[10.5px] font-semibold uppercase tracking-wide whitespace-nowrap transition cursor-pointer text-[#22252f] hover:bg-white/80 text-center"
           >Nhân sự rảnh</button>
         </div>
 
-        <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
+        <!-- DÒNG 2: 2026 | 2027 + CÁC THÁNG T1..T12 + CUỐI DÒNG ICON ĐỘ RỘNG CỘT -->
+        <div class="flex items-center gap-1.5 min-w-0">
+          <div class="flex items-center gap-1 shrink-0">
+            ${yearsList.map(y => {
+              const actY = Number(state.selectedYear) === Number(y);
+              return `<button type="button" onclick="appActions.setYear(${Number(y)})" style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-bold shrink-0 cursor-pointer transition ${actY ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3] hover:bg-slate-100'}">${Number(y)}</button>`;
+            }).join('')}
+          </div>
 
-        <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-          ${yearsList.map(y => {
-            const actY = Number(state.selectedYear) === Number(y);
-            return `<button type="button" onclick="appActions.setYear(${Number(y)})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-bold shrink-0 cursor-pointer transition ${actY ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3]'}">${Number(y)}</button>`;
-          }).join('')}
-          <span class="h-3.5 w-[1px] bg-[#dce2ea] mx-0.5 shrink-0"></span>
-          ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
-            const actM = Number(state.selectedMonth) === m;
-            return `<button type="button" onclick="appActions.setMonth(${m})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold shrink-0 cursor-pointer transition ${actM ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
-          }).join('')}
+          <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
+
+          <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+            ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
+              const actM = Number(state.selectedMonth) === m;
+              return `<button type="button" onclick="appActions.setMonth(${m})" style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${actM ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
+            }).join('')}
+          </div>
+
+          <button
+            type="button"
+            onclick="appActions.toggleCompactMatrix()"
+            title="${compact ? 'Mở rộng cột' : 'Thu gọn cột'}"
+            aria-label="${compact ? 'Mở rộng cột' : 'Thu gọn cột'}"
+            style="border-radius: 5px !important;"
+            class="w-6 h-6 shrink-0 inline-flex items-center justify-center transition cursor-pointer ${compact ? 'bg-[#38cab3] text-white border border-[#38cab3]' : 'bg-[#f1f4f9] hover:bg-slate-200 text-[#22252f] border border-[#dce2ea]'}"
+          >${compact ? M_SVG.expand : M_SVG.collapse}</button>
         </div>
-
-        <button
-          type="button"
-          onclick="appActions.toggleCompactMatrix()"
-          class="h-6 px-2 rounded-[5px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] text-[#22252f] text-[10px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition"
-        >${compact ? 'Rộng cột' : 'Thu gọn'}</button>
       </div>
 
+      <!-- BẢNG CÔNG TÁC (VUỐT NGANG & DỌC MƯỢT TRÊN IPHONE 13 PRO) -->
       <div
         onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
         style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
