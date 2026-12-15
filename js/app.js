@@ -18,6 +18,7 @@ import {
   getMemberExtrasForShow
 } from './services/finance.service.js';
 import { pushAdminConfigToCloud, logStudioActivity, applyColorsToAllShows, saveOfficialLegalName, exportFullJsonBackup } from './services/admin.service.js';
+import { getTodayISO, getMember, resolveDynamicLocationColor, playStudioSound, showToast, formatDayMonth, formatCompactMoneyPlain, buildVietQrUrl, escapeHtml, expandContiguousDates, isContiguousIsoList, getShowActiveDates } from './utils/helpers.js';
 import { getTodayISO, getMember, resolveDynamicLocationColor, playStudioSound, showToast, formatDayMonth, formatCompactMoneyPlain, buildVietQrUrl, escapeHtml } from './utils/helpers.js';
 import { exportShowToAppleCalendar } from './utils/export.js';
 import { initPullToRefresh } from './utils/pullToRefresh.js';
@@ -66,8 +67,7 @@ function getTomorrowISO() {
 function getTomorrowShowsList() {
   const tomorrowIso = getTomorrowISO();
   return (state.shows || []).filter(s =>
-    s && !s.isCancelled && !s.isHold &&
-    s.startDate && s.startDate <= tomorrowIso && (s.endDate || s.startDate) >= tomorrowIso
+    s && !s.isCancelled && !s.isHold && getShowActiveDates(s).includes(tomorrowIso)
   );
 }
 
@@ -566,9 +566,7 @@ window.appActions = {
   },
   openDayShowsPicker(dateStr, memberId = '') {
     const showsInDay = getActiveNonCancelledShows().filter(sh => {
-      if (!sh || !sh.startDate) return false;
-      const end = sh.endDate || sh.startDate;
-      if (!(sh.startDate <= dateStr && end >= dateStr)) return false;
+      if (!sh || !getShowActiveDates(sh).includes(dateStr)) return false;
       if (memberId) return Array.isArray(sh.memberIds) && sh.memberIds.includes(memberId);
       return true;
     });
