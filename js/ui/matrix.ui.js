@@ -1,5 +1,5 @@
 import { state } from '../state/store.js';
-import { escapeHtml, getSortedMembers, getShowActiveDates } from '../utils/helpers.js';
+import { escapeHtml, getSortedMembers, getMemberShowDates } from '../utils/helpers.js';
 import { getActiveNonCancelledShows } from '../services/show.service.js';
 
 const M_SVG = {
@@ -15,13 +15,13 @@ export function getMatrixData() {
     state.members.forEach(m => { matrix[d][m.id] = []; });
   }
   getActiveNonCancelledShows().forEach(sh => {
-    getShowActiveDates(sh).forEach(iso => {
-      const [y, m, day] = String(iso).split('-').map(Number);
-      if (y === state.selectedYear && m === state.selectedMonth && matrix[day]) {
-        (sh.memberIds || []).forEach(mid => {
-          if (matrix[day][mid]) matrix[day][mid].push(sh);
-        });
-      }
+    (sh.memberIds || []).forEach(mid => {
+      getMemberShowDates(sh, mid).forEach(iso => {
+        const [y, m, day] = String(iso).split('-').map(Number);
+        if (y === state.selectedYear && m === state.selectedMonth && matrix[day]?.[mid]) {
+          matrix[day][mid].push(sh);
+        }
+      });
     });
   });
   return { daysInMonth, matrix };
@@ -35,25 +35,23 @@ export function renderMatrixTabHtml() {
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa] tabular-nums">
-      <div class="bg-white px-2 py-1.5 border-b border-[#eaedf1] shrink-0 space-y-1.5">
-        <!-- DÒNG 1: FULL 1 DÒNG CHO 2 TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH -->
-        <div class="grid grid-cols-2 gap-1.5 p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1]">
+      <div class="bg-white px-2 sm:px-2.5 py-1.5 border-b border-[#eaedf1] shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+        <div class="grid grid-cols-2 sm:inline-flex gap-1 p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1] w-full sm:w-auto shrink-0">
           <button
             type="button"
             onclick="appActions.setTab('matrix')"
             style="border-radius: 5px !important;"
-            class="h-6 px-2.5 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap transition cursor-pointer bg-[#38cab3] text-white text-center"
+            class="h-6 px-3 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap transition cursor-pointer bg-[#38cab3] text-white text-center"
           >Bảng công tác</button>
           <button
             type="button"
             onclick="appActions.setTab('free_finder')"
             style="border-radius: 5px !important;"
-            class="h-6 px-2.5 text-[10.5px] font-semibold uppercase tracking-wide whitespace-nowrap transition cursor-pointer text-[#22252f] hover:bg-white/80 text-center"
+            class="h-6 px-3 text-[10.5px] font-semibold uppercase tracking-wide whitespace-nowrap transition cursor-pointer text-[#22252f] hover:bg-white/80 text-center"
           >Nhân sự rảnh</button>
         </div>
 
-        <!-- DÒNG 2: 2026 | 2027 + CÁC THÁNG T1..T12 + CUỐI DÒNG ICON ĐỘ RỘNG CỘT -->
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="flex items-center gap-1.5 min-w-0 sm:flex-1 sm:justify-end">
           <div class="flex items-center gap-1 shrink-0">
             ${yearsList.map(y => {
               const actY = Number(state.selectedYear) === Number(y);
@@ -63,7 +61,7 @@ export function renderMatrixTabHtml() {
 
           <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
 
-          <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+          <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="flex items-center gap-1 min-w-0 flex-1 sm:flex-initial overflow-x-auto no-scrollbar">
             ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
               const actM = Number(state.selectedMonth) === m;
               return `<button type="button" onclick="appActions.setMonth(${m})" style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${actM ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
@@ -81,7 +79,6 @@ export function renderMatrixTabHtml() {
         </div>
       </div>
 
-      <!-- BẢNG CÔNG TÁC (VUỐT NGANG & DỌC MƯỢT TRÊN IPHONE 13 PRO) -->
       <div
         onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
         style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
