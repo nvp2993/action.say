@@ -916,32 +916,77 @@ window.appActions = {
   openAddModal(date = null, memId = null) {
     if (state.readonlyMaintenanceMode && !state.isAdminMode) return showToast('🛡️ Hệ thống đang khóa bảo trì!', 'error');
     const d = date || getTodayISO();
-    state.formModal = { mode: 'add', showId: null, location: '', partner: '', hidePartner: false, startDate: d, endDate: d, memberIds: [memId || state.currentUserId], roles: {}, externalCrew: [], ownerId: state.currentUserId, creatorId: state.currentUserId, error: '' };
+    state.formModal = {
+      mode: 'add', showId: null, location: '', partner: '', hidePartner: false,
+      dateMode: 'range', startDate: d, endDate: d, activeDates: [d], splitPickerCursor: d,
+      memberIds: [memId || state.currentUserId], roles: {}, externalCrew: [],
+      ownerId: state.currentUserId, creatorId: state.currentUserId, error: ''
+    };
     renderApp();
   },
   openEditModal(id) {
     const sh = state.shows.find(s => s.id === id);
     if (!sh || !canEditShow(sh)) return showToast('Không có quyền sửa show này!', 'error');
     state.detailShowId = null;
+    const existingDates = getShowActiveDates(sh);
+    const isSplit = !isContiguousIsoList(existingDates);
     state.formModal = {
-      mode: 'edit',
-      showId: sh.id,
-      stt: sh.stt,
-      location: sh.location,
-      partner: sh.partner || '',
-      hidePartner: !!sh.hidePartner,
-      startDate: sh.startDate,
-      endDate: sh.endDate,
+      mode: 'edit', showId: sh.id, stt: sh.stt, location: sh.location,
+      partner: sh.partner || '', hidePartner: !!sh.hidePartner,
+      dateMode: isSplit ? 'split' : 'range',
+      startDate: existingDates[0] || sh.startDate,
+      endDate: existingDates[existingDates.length - 1] || sh.endDate,
+      activeDates: existingDates,
+      splitPickerCursor: existingDates[existingDates.length - 1] || sh.startDate,
       memberIds: [...(sh.memberIds || [])],
       roles: JSON.parse(JSON.stringify(sh.roles || {})),
       externalCrew: (sh.externalCrew || []).map((p, i) => ({
         name: p?.name || `NS ${i + 1}`,
         roles: Array.isArray(p?.roles) ? [...p.roles] : []
       })),
-      ownerId: sh.ownerId,
-      creatorId: sh.creatorId || sh.ownerId,
-      error: ''
+      ownerId: sh.ownerId, creatorId: sh.creatorId || sh.ownerId, error: ''
     };
+    renderApp();
+  },
+  setFormDateMode(mode) {
+    const f = state.formModal;
+    if (!f) return;
+    f.dateMode = mode === 'split' ? 'split' : 'range';
+    if (f.dateMode === 'split') {
+      if (!Array.isArray(f.activeDates) || !f.activeDates.length) {
+        f.activeDates = expandContiguousDates(f.startDate, f.endDate || f.startDate);
+      }
+      f.splitPickerCursor = f.activeDates[f.activeDates.length - 1] || f.startDate || getTodayISO();
+    } else {
+      const sorted = Array.from(new Set(f.activeDates || [])).sort();
+      if (sorted.length) { f.startDate = sorted[0]; f.endDate = sorted[sorted.length - 1]; }
+    }
+    renderApp();
+  },
+  toggleSplitDateInForm(isoStr) {
+    const f = state.formModal;
+    if (!f || !isoStr) return;
+    const set = new Set(Array.isArray(f.activeDates) ? f.activeDates : []);
+    if (set.has(isoStr)) {
+      if (set.size <= 1) return showToast('Show phải có ít nhất 1 ngày chạy!', 'error');
+      set.delete(isoStr);
+    } else {
+      set.add(isoStr);
+    }
+    const sorted = Array.from(set).sort();
+    f.activeDates = sorted;
+    f.startDate = sorted[0];
+    f.endDate = sorted[sorted.length - 1];
+    f.splitPickerCursor = isoStr;
+    renderApp();
+  },
+  shiftSplitCalendarMonth(delta) {
+    const f = state.formModal;
+    if (!f) return;
+    const base = f.splitPickerCursor || f.startDate || getTodayISO();
+    const [y, m] = base.split('-').map(Number);
+    const dt = new Date(y, (m - 1) + Number(delta || 0), 1);
+    f.splitPickerCursor = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-01`;
     renderApp();
   },
   closeFormModal() { state.formModal = null; renderApp(); },
@@ -1026,9 +1071,17 @@ window.appActions = {
     f.location = loc;
     f.error = '';
 
-    const dateStr = String(f.startDate || '').trim();
-    if (dateStr) {
-      const [y, m] = dateStr.split('-').map(Number);
+    const finalDates = f.dateMode === 'split'
+      ? Array.from(new Set((f.activeDates || []).filter(Boolean))).sort()
+      : expandContiguousDates(f.startDate, f.endDate || f.startDate);
+
+    if (!finalDates.length) {
+      f.error = 'Vui lòng chọn ít nhất 1 ngày chạy show!';
+      return renderApp();
+    }
+
+    for (const dIso of finalDates) {
+      const [y, m] = dIso.split('-').map(Number);
       if (y && m && isYearMonthLocked(y, m)) {
         return showToast(`🔒 Tháng ${m}/${y} đã khóa sổ!`, 'error');
       }
@@ -1044,19 +1097,24 @@ window.appActions = {
     try {
       let savedShow = null;
       const isEdit = f.mode === 'edit';
+      const payload = {
+        ...f,
+        location: loc,
+        startDate: finalDates[0],
+        endDate: finalDates[finalDates.length - 1],
+        activeDates: finalDates,
+        isHold: false,
+        externalCrew: cleanExt,
+        color: resolveDynamicLocationColor(loc, f.partner),
+        updatedAt: Date.now()
+      };
+      delete payload.splitPickerCursor;
+      delete payload._prevStartDate;
 
       if (isEdit) {
         state.shows = state.shows.map(s => {
           if (s.id !== f.showId) return s;
-          savedShow = {
-            ...s,
-            ...f,
-            location: loc,
-            isHold: false,
-            externalCrew: cleanExt,
-            color: resolveDynamicLocationColor(loc, f.partner),
-            updatedAt: Date.now()
-          };
+          savedShow = { ...s, ...payload };
           return savedShow;
         });
       } else {
@@ -1064,14 +1122,9 @@ window.appActions = {
         savedShow = {
           id: 'sh_' + Date.now(),
           stt: nextStt,
-          ...f,
-          location: loc,
-          isHold: false,
-          externalCrew: cleanExt,
+          ...payload,
           postStatus: 'pending',
-          color: resolveDynamicLocationColor(loc, f.partner),
-          createdAt: Date.now(),
-          updatedAt: Date.now()
+          createdAt: Date.now()
         };
         state.shows.push(savedShow);
         playStudioSound('noshow');
@@ -1085,8 +1138,8 @@ window.appActions = {
 
       renderApp();
       showToast(removedHolds > 0
-        ? `✅ Đã lưu show & tự dọn ${removedHolds} lịch giữ chỗ trùng ngày!`
-        : '✅ Đã lưu & đồng bộ Cloud!');
+        ? `✅ Đã lưu show (${finalDates.length} ngày) & tự dọn ${removedHolds} lịch giữ chỗ trùng ngày!`
+        : `✅ Đã lưu show (${finalDates.length} ngày) & đồng bộ Cloud!`);
     } catch (err) {
       console.error('SAVE_SHOW_ERROR:', err);
       f.error = 'Lỗi lưu show: ' + (err?.message || err);
