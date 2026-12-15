@@ -1335,29 +1335,6 @@ html, body {
   font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-/* Cân chỉnh cỡ chữ chuẩn tỷ lệ Nowa Admin */
-.as-admin-portal .text-[10px],
-.as-admin-portal .text-\[10\.5px\] {
-  font-size: 11px !important;
-}
-.as-admin-portal .text-[11px],
-.as-admin-portal .text-\[11\.5px\] {
-  font-size: 12px !important;
-}
-.as-admin-portal .text-xs,
-.as-admin-portal .text-\[12\.5px\] {
-  font-size: 13px !important;
-  line-height: 1.45 !important;
-}
-.as-admin-portal .text-sm {
-  font-size: 14.5px !important;
-  line-height: 1.45 !important;
-}
-.as-admin-portal .text-base {
-  font-size: 16.5px !important;
-}
-.as-admin-portal .text-lg {
-  font-size: 20px !important;
-}
+.as-admin-portal {
   letter-spacing: -0.01em;
 }
