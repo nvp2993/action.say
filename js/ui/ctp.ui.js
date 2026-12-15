@@ -4,6 +4,16 @@ import { getVisiblePartnerText } from '../services/show.service.js';
 import { getCombinedCtpShows, getDefaultRateForTask, getMemberExtrasForShow, ensureOwnerFinRecord } from '../services/finance.service.js';
 import { renderUnifiedDateBarHtml } from './header.ui.js';
 
+const CTP_SVG = {
+  briefcase: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
+  bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
+  save: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`,
+  receipt: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>`,
+  empty: `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></svg>`,
+  qr: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>`,
+  camera: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`
+};
+
 function shouldCountShowMoney(sh) {
   return !sh?.isHold || Boolean(sh?.countHoldForBilling);
 }
@@ -96,9 +106,9 @@ function formatShowDateRange(sh, days) {
 
 function getEyeIconSvg(isHidden) {
   if (isHidden) {
-    return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="m1 1 22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>`;
+    return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="m1 1 22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>`;
   }
-  return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 }
 
 export function renderCtpTabHtml() {
@@ -143,37 +153,33 @@ export function renderCtpTabHtml() {
       id: 'ctp-grand-total-display',
       label: 'TỔNG BILL CTP',
       val: fmtMoney(grandTotal),
-      wrapCls: 'bg-slate-900 border-slate-900 text-white',
+      wrapCls: 'bg-[#22252f] border-[#22252f] text-white',
       labelCls: 'text-slate-300',
-      valCls: 'text-amber-300',
-      accentCls: ''
+      valCls: 'text-[#f7b731]'
     },
     {
       id: 'ctp-extra-total-display',
       label: 'CHI PHÍ PHÁT SINH',
       val: fmtMoney(totalExtraCost),
-      wrapCls: 'bg-white border-slate-200/90 text-slate-900',
+      wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]',
       labelCls: 'text-slate-400',
-      valCls: 'text-indigo-700',
-      accentCls: ''
+      valCls: 'text-[#22252f]'
     },
     {
       id: 'ctp-unpaid-total-display',
       label: 'CTP CHƯA NHẬN',
       val: fmtMoney(unpaidCtpSum),
-      wrapCls: 'bg-white border-slate-200/90 text-slate-900',
+      wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]',
       labelCls: 'text-slate-400',
-      valCls: 'text-amber-700',
-      accentCls: ''
+      valCls: 'text-[#b46905]'
     },
     {
       id: 'ctp-settled-total-display',
       label: 'CTP ĐÃ NHẬN',
       val: fmtMoney(settledCtpSum),
-      wrapCls: 'bg-white border-slate-200/90 text-slate-900',
+      wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]',
       labelCls: 'text-slate-400',
-      valCls: 'text-emerald-700',
-      accentCls: ''
+      valCls: 'text-[#1d8f7d]'
     }
   ];
 
@@ -183,28 +189,32 @@ export function renderCtpTabHtml() {
     : '';
 
   return `
-    <div class="flex-1 flex flex-col min-h-0 bg-[#f1f5f9] text-xs">
-      <div class="as-ctp-header-shell bg-[#f8fafc] px-3 py-1.5 sm:py-2.5 border-b border-slate-200/90 shrink-0 space-y-1.5 sm:space-y-2">
+    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa] text-xs tabular-nums">
+      <div class="as-ctp-header-shell bg-white px-2.5 sm:px-3 py-1.5 sm:py-2 border-b border-[#eaedf1] shrink-0 space-y-1.5">
         <div class="as-ctp-top-bar flex items-center justify-between gap-2">
-          <span class="as-ctp-title font-black text-xs text-slate-900 uppercase tracking-tight truncate shrink-0">💼 CTP (${escapeHtml(curMem.name)})</span>
+          <div class="flex items-center gap-1.5 min-w-0 shrink-0 text-[#22252f]">
+            <span class="w-[3px] h-3.5 rounded-full bg-[#38cab3] shrink-0"></span>
+            ${CTP_SVG.briefcase}
+            <span class="as-ctp-title font-bold text-xs uppercase tracking-tight truncate">CTP (${escapeHtml(curMem.name)})</span>
+          </div>
 
-          <div class="as-ctp-inline-controls flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0 justify-end">
+          <div class="as-ctp-inline-controls flex items-center gap-1.5 flex-1 min-w-0 justify-end">
             <div class="as-ctp-inline-datebar hidden min-w-0 flex-1">
               ${renderUnifiedDateBarHtml('ctp')}
             </div>
 
             <div class="as-ctp-inline-boss flex lg:hidden items-center shrink-0">
-              <select onchange="ctpActions.setOwner(this.value)" class="h-6 px-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-full text-[10px] font-bold shadow-2xs focus:outline-none focus:border-slate-400 transition">
+              <select onchange="ctpActions.setOwner(this.value)" class="h-6 px-2 bg-white hover:bg-[#f8f9fa] text-[#22252f] border border-[#dce2ea] rounded-[5px] text-[10.5px] font-semibold focus:outline-none focus:border-[#38cab3] transition">
                 <option value="all">Tất cả Chủ show</option>
                 ${state.members.filter(m => m.id !== uid).map(m => `<option value="${m.id}" ${state.ctpOwnerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
               </select>
             </div>
 
-            <button type="button" onclick="appActions.toggleHideMoneyMode()" title="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" aria-label="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" class="as-hide-money-btn w-6 h-6 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 rounded-full bg-slate-200/80 hover:bg-slate-200 text-[10px] font-extrabold text-slate-700 transition inline-flex items-center justify-center gap-1 shrink-0">
+            <button type="button" onclick="appActions.toggleHideMoneyMode()" title="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" aria-label="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" class="as-hide-money-btn h-6 px-2 rounded-[5px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] text-[10.5px] font-semibold text-[#22252f] transition inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer">
               ${getEyeIconSvg(hide)}
               <span class="as-hide-money-label hidden sm:inline">${hide ? 'Hiện tiền' : 'Ẩn tiền'}</span>
             </button>
-            <span class="as-ctp-year-label hidden sm:inline text-[10px] font-bold text-slate-400 shrink-0">Năm ${state.selectedYear}</span>
+            <span class="as-ctp-year-label hidden sm:inline text-[10.5px] font-semibold text-slate-400 shrink-0">Năm ${state.selectedYear}</span>
           </div>
         </div>
 
@@ -213,85 +223,85 @@ export function renderCtpTabHtml() {
         </div>
       </div>
 
-      <div class="as-ctp-body-grid flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[336px_minmax(0,1fr)]">
-        <aside class="hidden lg:flex flex-col gap-3 p-3.5 bg-[#f8fafc] border-r border-slate-200/90 overflow-y-auto custom-scroll">
-          <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-2">
+      <div class="as-ctp-body-grid flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <aside class="hidden lg:flex flex-col gap-2.5 p-3 bg-[#f8f9fa] border-r border-[#eaedf1] overflow-y-auto custom-scroll">
+          <div class="p-3 rounded-[6px] bg-white border border-[#eaedf1] space-y-2">
             <div class="flex items-center justify-between">
-              <label class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Sếp</label>
-              <span class="text-[10px] font-mono font-bold text-slate-400 tabular-nums">${filteredShows.length} show</span>
+              <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chủ show</label>
+              <span class="text-[10.5px] font-bold text-slate-500">${filteredShows.length} show</span>
             </div>
-            <select onchange="ctpActions.setOwner(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-900">
+            <select onchange="ctpActions.setOwner(this.value)" class="w-full h-8 px-2.5 bg-[#f8f9fa] border border-[#dce2ea] rounded-[5px] text-xs font-semibold text-[#22252f] focus:outline-none focus:border-[#38cab3] focus:bg-white">
               <option value="all">Tất cả Chủ show</option>
               ${state.members.filter(m => m.id !== uid).map(m => `<option value="${m.id}" ${state.ctpOwnerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
             </select>
           </div>
 
-          <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-2">
-            <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Thao tác</div>
-            <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="w-full py-2.5 px-3 rounded-xl border border-dashed border-slate-300 hover:border-slate-400 bg-slate-50 text-slate-800 font-extrabold text-[11px] text-left transition">
+          <div class="p-3 rounded-[6px] bg-white border border-[#eaedf1] space-y-2">
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Thao tác</div>
+            <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="w-full py-2 px-2.5 rounded-[5px] border border-dashed border-[#cbd5e1] hover:border-[#38cab3] bg-[#f8f9fa] text-[#22252f] font-semibold text-[11px] text-left transition cursor-pointer">
               + Tự note thêm show ngoài lịch
             </button>
             ${filteredShows.length > 0 ? `
-              <button type="button" onclick="ctpActions.autoFillFromRoles()" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200/80 font-extrabold text-[11px] text-left transition">
-                ⚡ Tự điền CTP theo vai trò đã gắn
+              <button type="button" onclick="ctpActions.autoFillFromRoles()" class="w-full py-2 px-2.5 rounded-[5px] bg-[#fffbeb] hover:bg-[#fef3c7] text-[#b46905] border border-[#f7b731]/40 font-semibold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer">
+                ${CTP_SVG.bolt}<span>Tự điền CTP theo vai trò đã gắn</span>
               </button>
             ` : ''}
           </div>
 
-          <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-2">
-            <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Kiểm tra tháng T${state.ctpMonth}</div>
+          <div class="p-3 rounded-[6px] bg-white border border-[#eaedf1] space-y-2">
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Kiểm tra tháng T${state.ctpMonth}</div>
             <div class="space-y-1.5 text-[11px]">
-              <div class="flex items-center justify-between px-2.5 py-2 rounded-xl ${missingTaskShows.length > 0 ? 'bg-rose-50 border border-rose-200 text-rose-800' : 'bg-slate-50 border border-slate-200/70 text-slate-700'}">
-                <span class="font-bold">Chưa nhập nhiệm vụ</span>
+              <div class="flex items-center justify-between px-2.5 py-1.5 rounded-[5px] ${missingTaskShows.length > 0 ? 'bg-[#fff5f5] border border-[#f34343]/30 text-[#dc2626]' : 'bg-[#f8f9fa] border border-[#eaedf1] text-slate-700'}">
+                <span class="font-semibold">Chưa nhập nhiệm vụ</span>
                 ${missingTaskShows.length > 0 ? `
-                  <button type="button" onclick="${jumpToFirstMissingJs}" class="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-mono font-black text-[10px]">
+                  <button type="button" onclick="${jumpToFirstMissingJs}" class="px-2 py-0.5 rounded-[4px] bg-[#f34343] text-white font-bold text-[10px] cursor-pointer">
                     ${missingTaskShows.length} show →
                   </button>
-                ` : `<span class="font-mono font-black text-[10.5px] text-emerald-700">0 ✓</span>`}
+                ` : `<span class="font-bold text-[10.5px] text-[#1d8f7d]">0</span>`}
               </div>
-              <div class="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-700">
-                <span class="font-bold">Lịch giữ chỗ</span>
-                <span class="font-mono font-black text-[10.5px] text-amber-700 tabular-nums">${holdShowsCount} show</span>
+              <div class="flex items-center justify-between px-2.5 py-1.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] text-slate-700">
+                <span class="font-semibold">Lịch giữ chỗ</span>
+                <span class="font-bold text-[10.5px] text-[#b46905]">${holdShowsCount} show</span>
               </div>
             </div>
           </div>
 
-          <div class="space-y-2 pt-0.5">
+          <div class="space-y-1.5 pt-0.5">
             ${hasDirty ? `
-              <button type="button" onclick="ctpActions.saveNow()" class="w-full py-3 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-black text-xs transition">
-                💾 LƯU CTP LÊN CLOUD
+              <button type="button" onclick="ctpActions.saveNow()" class="w-full py-2 px-3 rounded-[5px] bg-[#22252f] hover:bg-slate-800 text-[#f7b731] font-bold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+                ${CTP_SVG.save}<span>LƯU CTP LÊN CLOUD</span>
               </button>
             ` : ''}
-            <button type="button" onclick="ctpActions.generateBill()" class="w-full py-3.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase shadow-xs transition">
-              🔥 LỤM (TỔNG HỢP BILL)
+            <button type="button" onclick="ctpActions.generateBill()" class="w-full py-2.5 px-3 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold text-xs uppercase inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+              ${CTP_SVG.receipt}<span>LỤM (TỔNG HỢP BILL)</span>
             </button>
           </div>
         </aside>
 
-        <div id="ctp-shows-scroll-list" onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" class="flex-1 min-h-0 overflow-y-auto custom-scroll px-2.5 sm:px-4 pb-4">
+        <div id="ctp-shows-scroll-list" onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll px-2.5 sm:px-4 pb-4">
           <div class="as-ctp-content-inner max-w-6xl mx-auto space-y-2 sm:space-y-3">
             <div class="as-landscape-sidebar-col">
-              <div onclick="appActions.toggleHideMoneyMode()" class="as-landscape-strip sm:sticky sm:top-0 z-20 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 bg-[#f1f5f9] sm:-mx-4 sm:px-4 pt-1.5 sm:pt-3 pb-1 sm:pb-2.5 sm:border-b sm:border-slate-200/80 cursor-pointer">
+              <div onclick="appActions.toggleHideMoneyMode()" class="as-landscape-strip sm:sticky sm:top-0 z-20 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 bg-[#f8f9fa] sm:-mx-4 sm:px-4 pt-2 sm:pt-2.5 pb-1.5 sm:pb-2 border-b border-[#eaedf1] cursor-pointer">
                 ${ctpStatCards.map(c => `
-                  <div class="as-stat-card px-2.5 sm:px-3.5 py-1 sm:py-2 rounded-xl sm:rounded-2xl border shadow-2xs transition ${c.wrapCls} ${c.accentCls}">
-                    <span class="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-wider block truncate ${c.labelCls}">${c.label}</span>
-                    <span id="${c.id}" class="font-black font-mono tabular-nums text-[11.5px] sm:text-sm mt-0.5 block ${c.valCls}">${c.val}</span>
+                  <div class="as-stat-card px-2.5 sm:px-3 py-1.5 rounded-[6px] border transition ${c.wrapCls}">
+                    <span class="text-[9.5px] font-bold uppercase tracking-wider block truncate ${c.labelCls}">${c.label}</span>
+                    <span id="${c.id}" class="font-bold text-xs sm:text-sm mt-0.5 block ${c.valCls}">${c.val}</span>
                   </div>
                 `).join('')}
               </div>
 
               <div class="as-landscape-side-actions hidden">
-                ${hasDirty ? `<button type="button" onclick="ctpActions.saveNow()" class="w-full py-1.5 px-2 rounded-xl bg-slate-900 text-amber-300 font-black text-[10px]">💾 LƯU CTP</button>` : ''}
-                <button type="button" onclick="ctpActions.generateBill()" class="w-full py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] uppercase shadow-xs">🔥 LỤM BILL</button>
+                ${hasDirty ? `<button type="button" onclick="ctpActions.saveNow()" class="w-full py-1.5 px-2 rounded-[5px] bg-[#22252f] text-[#f7b731] font-bold text-[10px] inline-flex items-center justify-center gap-1">${CTP_SVG.save}<span>LƯU CTP</span></button>` : ''}
+                <button type="button" onclick="ctpActions.generateBill()" class="w-full py-1.5 px-2 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold text-[10px] uppercase inline-flex items-center justify-center gap-1">${CTP_SVG.receipt}<span>LỤM BILL</span></button>
               </div>
             </div>
 
             <div class="as-ctp-main-col min-w-0 space-y-2 sm:space-y-3">
               ${filteredShows.length === 0 ? `
-                <div class="text-center py-12 bg-white rounded-3xl border border-slate-200 mx-auto max-w-sm space-y-3 p-4">
-                  <div class="text-3xl">📭</div>
-                  <div class="text-slate-800 font-bold text-xs">Chưa có show nào trong tháng T${state.ctpMonth}</div>
-                  <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="px-4 py-2.5 bg-indigo-600 text-white rounded-full text-xs font-extrabold">Tự note thêm show ngoài</button>
+                <div class="text-center py-10 bg-white rounded-[6px] border border-[#eaedf1] mx-auto max-w-sm space-y-2.5 p-4">
+                  <div class="w-10 h-10 mx-auto rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] text-slate-400 flex items-center justify-center">${CTP_SVG.empty}</div>
+                  <div class="text-[#22252f] font-bold text-xs">Chưa có show nào trong tháng T${state.ctpMonth}</div>
+                  <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="px-3.5 py-1.5 bg-[#38cab3] hover:bg-[#2eb8a2] text-white rounded-[5px] text-xs font-semibold transition cursor-pointer">Tự note thêm show ngoài</button>
                 </div>
               ` : `
                 <div class="as-ctp-cards-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3 items-stretch">
@@ -316,42 +326,46 @@ export function renderCtpTabHtml() {
                     }));
                     const hasEditingRow = myExtras.some((ex, exIdx) => state.ctpEditingExtraKey === `${sh.id}_${ex.id || exIdx}`);
 
+                    const cardWrapCls = sh.isHold
+                      ? 'bg-[#fffbeb] border border-[#f7b731] border-l-[3px] border-l-[#f7b731]'
+                      : 'bg-white border border-[#eaedf1] hover:border-[#dce2ea]';
+
                     return `
-                      <article id="ctp-show-card-${escapeHtml(sh.id)}" ${sh.isHold ? 'style="background: repeating-linear-gradient(-45deg, #fffbeb, #fffbeb 10px, #fef3c7 10px, #fef3c7 20px); border: 1.5px dashed #f59e0b;"' : ''} class="${sh.isHold ? '' : 'bg-white border border-slate-200/90 hover:border-slate-300'} rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-2xs flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0 transition-colors">
-                        <div class="space-y-2 sm:space-y-3">
-                          <div class="flex items-start justify-between gap-2 min-h-[48px] sm:min-h-[54px] -mx-1 -mt-1 sm:-mx-1.5 sm:-mt-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl ${sh.isHold ? 'bg-white/65 border-b border-amber-200/80' : 'bg-[#f8fafc] border-b border-slate-200/70'}">
+                      <article id="ctp-show-card-${escapeHtml(sh.id)}" class="${cardWrapCls} rounded-[6px] p-3 flex flex-col justify-between gap-2.5 min-w-0 transition-colors">
+                        <div class="space-y-2.5">
+                          <div class="flex items-start justify-between gap-2 min-h-[46px] -mx-1 -mt-1 px-2.5 py-2 rounded-[5px] ${sh.isHold ? 'bg-[#fef3c7]/70 border-b border-[#f7b731]/40' : 'bg-[#f8f9fa] border-b border-[#eaedf1]'}">
                             <div class="min-w-0 flex-1">
                               <div class="flex items-center gap-1.5 text-[10.5px] text-slate-500">
-                                <span class="font-mono font-bold text-indigo-600 tabular-nums shrink-0">${dateLabel}</span>
+                                <span class="font-bold text-[#1d8f7d] shrink-0">${dateLabel}</span>
                                 <span>•</span>
-                                <span class="font-semibold text-slate-600 tabular-nums shrink-0">${days}n</span>
+                                <span class="font-semibold text-slate-600 shrink-0">${days}n</span>
                                 <span>•</span>
-                                <span class="truncate">Sếp: <b class="text-slate-800">${escapeHtml(owner.name)}</b></span>
+                                <span class="truncate">Sếp: <b class="text-[#22252f]">${escapeHtml(owner.name)}</b></span>
                               </div>
                               <div class="flex items-center gap-1.5 mt-1 min-w-0">
-                                <h4 class="font-black text-slate-900 text-sm truncate" title="${escapeHtml(displayLocation)}${partnerText ? ` (${escapeHtml(partnerText)})` : ''}">
-                                  ${escapeHtml(displayLocation)}${partnerText ? ` <span class="text-slate-500 font-semibold text-xs">(${escapeHtml(partnerText)})</span>` : ''}
+                                <h4 class="font-bold text-[#22252f] text-xs sm:text-[13px] truncate" title="${escapeHtml(displayLocation)}${partnerText ? ` (${escapeHtml(partnerText)})` : ''}">
+                                  ${escapeHtml(displayLocation)}${partnerText ? ` <span class="text-slate-500 font-normal text-[11px]">(${escapeHtml(partnerText)})</span>` : ''}
                                 </h4>
-                              ${isCustomShow ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200/80 text-[9px] font-black uppercase shrink-0">Show ngoài</span><button type="button" onclick="ctpActions.removeCustomShow('${escapeHtml(sh.id)}')" title="Xóa show ngoài lịch" class="w-5 h-5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-[10px] flex items-center justify-center shrink-0 transition">✕</button>` : ''}
+                                ${isCustomShow ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#f7b731]/20 text-[#b46905] border border-[#f7b731]/40 text-[9.5px] font-bold uppercase shrink-0">Show ngoài</span><button type="button" onclick="ctpActions.removeCustomShow('${escapeHtml(sh.id)}')" title="Xóa show ngoài lịch" class="w-5 h-5 rounded-[4px] bg-[#fff5f5] hover:bg-rose-100 text-[#dc2626] font-bold text-[10px] flex items-center justify-center shrink-0 transition cursor-pointer">✕</button>` : ''}
                               </div>
                             </div>
                             <div class="text-right shrink-0">
-                              <span class="text-[9px] font-black uppercase tracking-wider text-slate-500 block">${sh.isHold && !sh.countHoldForBilling ? 'Tạm giữ' : 'TỔNG SHOW'}</span>
-                              <span id="ctp-show-total-${sh.id}" class="text-[15px] font-black font-mono tabular-nums tracking-tight ${isCounted ? 'text-slate-950' : 'text-slate-400'}">${subTotal.toLocaleString('vi-VN')}đ</span>
+                              <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">${sh.isHold && !sh.countHoldForBilling ? 'Tạm giữ' : 'TỔNG SHOW'}</span>
+                              <span id="ctp-show-total-${sh.id}" class="text-sm font-bold tracking-tight ${isCounted ? 'text-[#22252f]' : 'text-slate-400'}">${subTotal.toLocaleString('vi-VN')}đ</span>
                             </div>
                           </div>
 
                           ${sh.isHold ? `
-                            <div onclick="ctpActions.toggleHoldBilling('${sh.id}')" class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border cursor-pointer transition select-none ${
+                            <div onclick="ctpActions.toggleHoldBilling('${sh.id}')" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[5px] border cursor-pointer transition select-none ${
                               sh.countHoldForBilling
-                                ? 'bg-emerald-50/95 border-emerald-300 text-emerald-900'
-                                : 'bg-white/90 border-amber-300/80 text-amber-900 hover:bg-white'
+                                ? 'bg-[#38cab3]/12 border-[#38cab3]/40 text-[#1d8f7d]'
+                                : 'bg-white border-[#f7b731]/50 text-[#b46905] hover:bg-[#fef3c7]/50'
                             }">
-                              <span class="text-[10.5px] font-extrabold truncate">
-                                ${sh.countHoldForBilling ? '💰 Đang tính tiền lịch giữ' : '💵 Tính tiền lịch giữ (0đ)'}
+                              <span class="text-[10.5px] font-bold truncate">
+                                ${sh.countHoldForBilling ? 'Đang tính tiền lịch giữ' : 'Tính tiền lịch giữ (0đ)'}
                               </span>
-                              <div class="w-8 h-4.5 rounded-full p-0.5 transition-colors shrink-0 ${sh.countHoldForBilling ? 'bg-emerald-500' : 'bg-slate-300'}">
-                                <div class="w-3.5 h-3.5 rounded-full bg-white shadow-sm transition-transform ${sh.countHoldForBilling ? 'translate-x-3.5' : 'translate-x-0'}"></div>
+                              <div class="w-8 h-4 rounded-full p-0.5 transition-colors shrink-0 ${sh.countHoldForBilling ? 'bg-[#38cab3]' : 'bg-slate-300'}">
+                                <div class="w-3 h-3 rounded-full bg-white transition-transform ${sh.countHoldForBilling ? 'translate-x-4' : 'translate-x-0'}"></div>
                               </div>
                             </div>
                           ` : ''}
@@ -359,23 +373,23 @@ export function renderCtpTabHtml() {
                           ${isCounted ? `
                             <div class="space-y-1.5">
                               <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Nhiệm vụ</span>
-                                <span class="font-mono font-bold tabular-nums text-[10.5px] text-slate-500">${getShowTaskSum(item).toLocaleString('vi-VN')}đ</span>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nhiệm vụ</span>
+                                <span class="font-bold text-[10.5px] text-slate-600">${getShowTaskSum(item).toLocaleString('vi-VN')}đ</span>
                               </div>
                               <div class="grid grid-cols-3 gap-1">
                                 ${taskList.map(t => {
                                   const checked = item.tasks?.[t.key] !== undefined && item.tasks?.[t.key] !== null;
                                   const val = checked ? item.tasks[t.key] : t.def;
                                   return `
-                                    <div class="h-6 rounded-md border px-1.5 flex items-center justify-between gap-1 transition min-w-0 ${
+                                    <div class="h-6 rounded-[5px] border px-1.5 flex items-center justify-between gap-1 transition min-w-0 ${
                                       checked
-                                        ? 'bg-slate-100 border-slate-300/90 text-slate-900'
-                                        : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/75 text-slate-600'
+                                        ? 'bg-[#38cab3]/12 border-[#38cab3] text-[#22252f]'
+                                        : 'bg-[#f8f9fa] hover:bg-slate-100 border-[#eaedf1] text-slate-600'
                                     }">
                                       <button
                                         type="button"
                                         onclick="ctpActions.toggleTask('${sh.id}', '${t.key}')"
-                                        class="text-left text-[10px] truncate ${checked ? 'text-slate-900 font-bold shrink-0' : 'text-slate-600 font-medium w-full'}"
+                                        class="text-left text-[10px] truncate cursor-pointer ${checked ? 'text-[#1d8f7d] font-bold shrink-0' : 'text-slate-600 font-medium w-full'}"
                                       >${t.label}</button>
                                       ${checked ? `
                                         <input
@@ -385,7 +399,7 @@ export function renderCtpTabHtml() {
                                           onfocus="state.isTypingFinanceInput=true;this.value='${Number(val || 0) || ''}';this.select();"
                                           oninput="ctpActions.handleTaskPriceInput('${sh.id}', '${t.key}', this)"
                                           onblur="ctpActions.finishTaskPriceInput('${sh.id}', '${t.key}', this)"
-                                          class="flex-1 min-w-0 bg-transparent text-right font-mono font-extrabold tabular-nums text-[10px] text-slate-900 focus:outline-none"
+                                          class="flex-1 min-w-0 bg-transparent text-right font-bold text-[10px] text-[#22252f] focus:outline-none"
                                         />
                                       ` : ''}
                                     </div>
@@ -397,31 +411,31 @@ export function renderCtpTabHtml() {
                         </div>
 
                         ${isCounted ? `
-                          <div class="pt-2 border-t ${sh.isHold ? 'border-amber-200/80' : 'border-slate-100'} space-y-1.5">
+                          <div class="pt-2 border-t ${sh.isHold ? 'border-[#f7b731]/40' : 'border-[#eaedf1]'} space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                               <div class="flex items-center gap-2 min-w-0">
-                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-wider shrink-0">Phát sinh</span>
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">Phát sinh</span>
                                 ${myExtras.length > 0 ? `
-                                  <span id="ctp-show-extra-sum-${sh.id}" class="font-mono font-black tabular-nums text-[10.5px] text-emerald-700 shrink-0">
+                                  <span id="ctp-show-extra-sum-${sh.id}" class="font-bold text-[10.5px] text-[#1d8f7d] shrink-0">
                                     ${myExtrasSum.toLocaleString('vi-VN')}đ
                                   </span>
                                 ` : ''}
                               </div>
-                              <button type="button" onclick="ctpActions.addExtraItem('${sh.id}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-extrabold transition shrink-0">+ Thêm phát sinh</button>
+                              <button type="button" onclick="ctpActions.addExtraItem('${sh.id}')" class="px-2 py-0.5 rounded-[5px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] text-[#22252f] text-[10px] font-semibold transition shrink-0 cursor-pointer">+ Thêm phát sinh</button>
                             </div>
 
                             <div class="${hasEditingRow ? 'max-h-44' : myExtras.length === 0 ? 'h-6' : 'max-h-[84px]'} overflow-y-auto custom-scroll pr-0.5">
                               ${myExtras.length === 0 ? `
-                                <div class="h-full flex items-center text-[11px] text-slate-400">• Không có phát sinh</div>
+                                <div class="h-full flex items-center text-[11px] text-slate-400">Không có phát sinh</div>
                               ` : `
-                                <ul class="divide-y divide-slate-100">
+                                <ul class="divide-y divide-[#eaedf1]">
                                   ${myExtras.map((ex, exIdx) => {
                                     const rowKey = `${sh.id}_${ex.id || exIdx}`;
                                     const isEditingRow = state.ctpEditingExtraKey === rowKey;
                                     if (isEditingRow) {
                                       return `
                                         <li class="py-1 flex items-center gap-1.5">
-                                          <div class="flex-1 min-w-0 flex items-center gap-1 p-1 rounded-xl bg-[#f8fafc] border border-slate-200/90">
+                                          <div class="flex-1 min-w-0 flex items-center gap-1 p-1 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea]">
                                             <input
                                               id="ctp-extra-name-${escapeHtml(rowKey)}"
                                               type="text"
@@ -429,7 +443,7 @@ export function renderCtpTabHtml() {
                                               oninput="ctpActions.saveExtraField('${sh.id}', ${exIdx}, 'name', this, '${escapeHtml(ex.id || '')}')"
                                               onkeydown="if(event.key==='Enter'){event.preventDefault();ctpActions.finishEditExtra();}"
                                               placeholder="Khoản chi..."
-                                              class="flex-1 min-w-0 h-7 px-2 bg-white border border-slate-200/90 rounded-lg text-[11px] font-semibold text-slate-900 focus:outline-none focus:border-slate-900"
+                                              class="flex-1 min-w-0 h-6 px-2 bg-white border border-[#dce2ea] rounded-[4px] text-[11px] font-semibold text-[#22252f] focus:outline-none focus:border-[#38cab3]"
                                             />
                                             <input
                                               type="text"
@@ -438,20 +452,20 @@ export function renderCtpTabHtml() {
                                               oninput="ctpActions.saveExtraField('${sh.id}', ${exIdx}, 'amount', this, '${escapeHtml(ex.id || '')}')"
                                               onkeydown="if(event.key==='Enter'){event.preventDefault();ctpActions.finishEditExtra();}"
                                               placeholder="Số tiền"
-                                              class="w-20 sm:w-24 shrink-0 h-7 px-2 bg-white border border-slate-200/90 rounded-lg text-[11px] font-mono font-black tabular-nums text-emerald-700 text-right focus:outline-none focus:border-slate-900"
+                                              class="w-20 sm:w-24 shrink-0 h-6 px-2 bg-white border border-[#dce2ea] rounded-[4px] text-[11px] font-bold text-[#1d8f7d] text-right focus:outline-none focus:border-[#38cab3]"
                                             />
                                           </div>
                                           <button
                                             type="button"
                                             onclick="ctpActions.finishEditExtra()"
                                             title="Xong"
-                                            class="px-1 text-emerald-600 hover:text-emerald-700 font-black text-sm shrink-0 transition"
-                                          >✓</button>
+                                            class="px-1 text-[#1d8f7d] hover:text-emerald-800 font-bold text-xs shrink-0 transition cursor-pointer"
+                                          >Lưu</button>
                                           <button
                                             type="button"
                                             onclick="ctpActions.removeExtraItem('${sh.id}', ${exIdx}, '${escapeHtml(ex.id || '')}')"
                                             title="Xóa khoản chi"
-                                            class="px-1 text-slate-400 hover:text-rose-600 font-bold text-xs shrink-0 transition"
+                                            class="px-1 text-slate-400 hover:text-[#dc2626] font-bold text-xs shrink-0 transition cursor-pointer"
                                           >✕</button>
                                         </li>
                                       `;
@@ -460,22 +474,21 @@ export function renderCtpTabHtml() {
                                     return `
                                       <li class="flex items-center justify-between gap-1.5 py-1">
                                         <div class="flex items-center gap-1.5 min-w-0 flex-1 text-[11px]">
-                                          <span class="text-slate-400 font-black select-none shrink-0">•</span>
-                                          <span class="font-semibold text-slate-800 truncate">${escapeHtml(ex.name || 'Khoản phát sinh')}</span>
+                                          <span class="font-semibold text-[#22252f] truncate">${escapeHtml(ex.name || 'Khoản phát sinh')}</span>
                                           <span class="text-slate-300 shrink-0">—</span>
-                                          <span class="font-mono font-extrabold tabular-nums text-emerald-700 shrink-0">${Number(ex.amount || 0).toLocaleString('vi-VN')}đ</span>
+                                          <span class="font-bold text-[#1d8f7d] shrink-0">${Number(ex.amount || 0).toLocaleString('vi-VN')}đ</span>
                                         </div>
                                         <div class="flex items-center gap-0.5 shrink-0">
                                           <button
                                             type="button"
                                             onclick="ctpActions.startEditExtra('${escapeHtml(rowKey)}')"
-                                            class="px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition"
+                                            class="px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold text-slate-500 hover:text-[#22252f] hover:bg-slate-100 transition cursor-pointer"
                                           >Sửa</button>
                                           <button
                                             type="button"
                                             onclick="ctpActions.removeExtraItem('${sh.id}', ${exIdx}, '${escapeHtml(ex.id || '')}')"
                                             title="Xóa khoản chi"
-                                            class="w-5 h-5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-[10px] flex items-center justify-center transition"
+                                            class="w-5 h-5 rounded-[4px] text-slate-400 hover:text-[#dc2626] hover:bg-rose-50 font-bold text-[10px] flex items-center justify-center transition cursor-pointer"
                                           >✕</button>
                                         </div>
                                       </li>
@@ -493,13 +506,13 @@ export function renderCtpTabHtml() {
               `}
 
               ${filteredShows.length > 0 ? `
-                <div class="lg:hidden space-y-2 pb-2">
-                  <button type="button" onclick="ctpActions.autoFillFromRoles()" class="as-ctp-autofill-btn w-full py-2.5 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700/80 font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition active:scale-[0.99]">
-                    <i class="fa-solid fa-bolt text-amber-400"></i>
+                <div class="lg:hidden space-y-1.5 pb-2">
+                  <button type="button" onclick="ctpActions.autoFillFromRoles()" class="as-ctp-autofill-btn w-full py-2 px-3 rounded-[5px] bg-[#22252f] hover:bg-slate-800 text-[#f7b731] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    ${CTP_SVG.bolt}
                     <span>Tự điền nhanh CTP theo vai trò đã gắn</span>
                   </button>
-                  <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="as-ctp-custom-note-btn w-full py-2.5 px-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-dashed border-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.99]">
-                    <span>Tự note thêm Show ngoài lịch</span>
+                  <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="as-ctp-custom-note-btn w-full py-2 px-3 rounded-[5px] bg-white hover:bg-[#f8f9fa] text-[#22252f] border border-dashed border-[#cbd5e1] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <span>+ Tự note thêm Show ngoài lịch</span>
                   </button>
                 </div>
               ` : ''}
@@ -508,9 +521,9 @@ export function renderCtpTabHtml() {
         </div>
       </div>
 
-      <div class="as-ctp-bottom-bar lg:hidden px-3 py-1.5 bg-[#f8fafc] border-t border-slate-200/90 shrink-0 flex items-center gap-2">
-        ${hasDirty ? `<button type="button" onclick="ctpActions.saveNow()" class="as-ctp-lum-save-btn px-3 py-1.5 rounded-xl bg-slate-900 text-amber-300 font-black text-[10px]">💾 LƯU</button>` : ''}
-        <button type="button" onclick="ctpActions.generateBill()" class="as-ctp-lum-btn flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-1.5 px-3 rounded-xl text-[10px] uppercase shadow-xs transition">🔥 LỤM (TỔNG HỢP BILL)</button>
+      <div class="as-ctp-bottom-bar lg:hidden px-3 py-1.5 bg-white border-t border-[#eaedf1] shrink-0 flex items-center gap-2">
+        ${hasDirty ? `<button type="button" onclick="ctpActions.saveNow()" class="as-ctp-lum-save-btn px-3 py-1.5 rounded-[5px] bg-[#22252f] text-[#f7b731] font-bold text-[10.5px] inline-flex items-center gap-1">${CTP_SVG.save}<span>LƯU</span></button>` : ''}
+        <button type="button" onclick="ctpActions.generateBill()" class="as-ctp-lum-btn flex-1 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold py-1.5 px-3 rounded-[5px] text-[10.5px] uppercase inline-flex items-center justify-center gap-1.5 transition">${CTP_SVG.receipt}<span>LỤM (TỔNG HỢP BILL)</span></button>
       </div>
     </div>
   `;
@@ -537,45 +550,48 @@ export function renderCtpBillModalHtml() {
   };
 
   return `
-    <div onclick="ctpActions.closeBillModal()" class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-2.5 sm:p-4">
-      <div onclick="event.stopPropagation()" id="ctp-bill-capture-area" class="bg-white w-full max-w-2xl rounded-3xl p-3 sm:p-5 space-y-2.5 text-xs shadow-2xl flex flex-col max-h-[90dvh]">
-        <div class="as-bill-modal-head flex justify-between items-center border-b border-slate-200 pb-2 shrink-0 gap-2">
-          <div class="min-w-0">
-            <h3 class="font-black text-sm text-slate-900 truncate">BẢNG CTP THÁNG ${bm.month}/${state.selectedYear}</h3>
-            <p class="text-[11px] text-slate-500 truncate">Nhân sự: <b>${escapeHtml(memberNickname)}</b> • Sếp: <b class="text-emerald-700">${escapeHtml(bm.ownerTitle)}</b></p>
+    <div onclick="ctpActions.closeBillModal()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-2.5 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" id="ctp-bill-capture-area" class="bg-white w-full max-w-2xl rounded-xl border border-[#eaedf1] p-3 sm:p-4 space-y-2.5 text-xs shadow-2xl flex flex-col max-h-[90dvh]">
+        <div class="as-bill-modal-head flex justify-between items-center border-b border-[#eaedf1] pb-2 shrink-0 gap-2">
+          <div class="min-w-0 flex items-center gap-2">
+            <span class="w-[3px] h-4 rounded-full bg-[#38cab3] shrink-0"></span>
+            <div class="min-w-0">
+              <h3 class="font-bold text-xs sm:text-sm text-[#22252f] truncate">BẢNG CTP THÁNG ${bm.month}/${state.selectedYear}</h3>
+              <p class="text-[11px] text-slate-500 truncate">Nhân sự: <b class="text-[#22252f]">${escapeHtml(memberNickname)}</b> • Sếp: <b class="text-[#1d8f7d]">${escapeHtml(bm.ownerTitle)}</b></p>
+            </div>
           </div>
-          <button type="button" data-html2canvas-ignore="true" onclick="ctpActions.closeBillModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">✕</button>
+          <button type="button" data-html2canvas-ignore="true" onclick="ctpActions.closeBillModal()" class="w-7 h-7 rounded-[5px] bg-[#f8f9fa] hover:bg-slate-100 border border-[#eaedf1] text-slate-700 shrink-0 cursor-pointer">✕</button>
         </div>
 
         <div class="as-bill-modal-body contents">
-          <div class="as-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-slate-300 rounded-2xl">
+          <div style="-webkit-overflow-scrolling: touch;" class="as-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-[#dce2ea] rounded-[6px]">
             <table class="ctp-bill-capture-table w-full min-w-[540px] border-collapse text-[11px]">
-              <thead class="sticky top-0 bg-[#107c41] text-white font-extrabold text-[10px] uppercase">
+              <thead class="sticky top-0 bg-[#22252f] text-white font-bold text-[10px] uppercase">
                 <tr>
-                  <th class="py-2 px-1.5 border border-slate-300 text-center whitespace-nowrap">STT</th>
-                  <th class="py-2 px-1.5 border border-slate-300 text-center whitespace-nowrap">NGÀY</th>
-                  <th class="py-2 px-2 border border-slate-300 text-left whitespace-nowrap">SHOW</th>
-                  <th class="py-2 px-2 border border-slate-300 text-left whitespace-nowrap">NHIỆM VỤ</th>
-                  <th class="py-2 px-2 border border-slate-300 text-left whitespace-nowrap">PHÁT SINH</th>
-                  <th class="py-2 px-2 border border-slate-300 text-right whitespace-nowrap">TỔNG</th>
+                  <th class="py-2 px-1.5 border border-slate-700 text-center whitespace-nowrap">STT</th>
+                  <th class="py-2 px-1.5 border border-slate-700 text-center whitespace-nowrap">NGÀY</th>
+                  <th class="py-2 px-2 border border-slate-700 text-left whitespace-nowrap">SHOW</th>
+                  <th class="py-2 px-2 border border-slate-700 text-left whitespace-nowrap">NHIỆM VỤ</th>
+                  <th class="py-2 px-2 border border-slate-700 text-left whitespace-nowrap">PHÁT SINH</th>
+                  <th class="py-2 px-2 border border-slate-700 text-right whitespace-nowrap">TỔNG</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-200 bg-white">
+              <tbody class="divide-y divide-[#eaedf1] bg-white">
                 ${bm.rows.map(r => `
                   <tr>
-                    <td class="py-1.5 px-1.5 border border-slate-300 text-center align-top whitespace-nowrap">${r.stt}</td>
-                    <td class="py-1.5 px-1.5 border border-slate-300 text-center font-mono align-top whitespace-nowrap">${escapeHtml(r.dateLabel)}</td>
-                    <td class="py-1.5 px-2 border border-slate-300 font-bold text-slate-900 align-top">${escapeHtml(r.location)}</td>
-                    <td class="py-1.5 px-2 border border-slate-300 text-slate-800 align-top">${renderFullLines(r.taskBullets, r.taskBulletsCompact)}</td>
-                    <td class="py-1.5 px-2 border border-slate-300 text-slate-800 align-top">${renderFullLines(r.extraBullets, r.extraBulletsCompact)}</td>
-                    <td class="py-1.5 px-2 border border-slate-300 text-right font-mono font-black text-emerald-700 align-top whitespace-nowrap">${Number(r.showSum || 0).toLocaleString('vi-VN')}đ</td>
+                    <td class="py-1.5 px-1.5 border border-[#eaedf1] text-center align-top whitespace-nowrap text-slate-500">${r.stt}</td>
+                    <td class="py-1.5 px-1.5 border border-[#eaedf1] text-center font-semibold align-top whitespace-nowrap">${escapeHtml(r.dateLabel)}</td>
+                    <td class="py-1.5 px-2 border border-[#eaedf1] font-bold text-[#22252f] align-top">${escapeHtml(r.location)}</td>
+                    <td class="py-1.5 px-2 border border-[#eaedf1] text-slate-700 align-top">${renderFullLines(r.taskBullets, r.taskBulletsCompact)}</td>
+                    <td class="py-1.5 px-2 border border-[#eaedf1] text-slate-700 align-top">${renderFullLines(r.extraBullets, r.extraBulletsCompact)}</td>
+                    <td class="py-1.5 px-2 border border-[#eaedf1] text-right font-bold text-[#1d8f7d] align-top whitespace-nowrap">${Number(r.showSum || 0).toLocaleString('vi-VN')}đ</td>
                   </tr>
                 `).join('')}
               </tbody>
               <tfoot>
-                <tr class="bg-slate-900 text-white font-mono font-black">
-                  <td colspan="5" class="py-2 px-2 border border-slate-700 text-right text-amber-300 whitespace-nowrap">TỔNG CỘNG:</td>
-                  <td class="py-2 px-2 border border-slate-700 text-right text-emerald-400 whitespace-nowrap">${Number(bm.total || 0).toLocaleString('vi-VN')}đ</td>
+                <tr class="bg-[#22252f] text-white font-bold">
+                  <td colspan="5" class="py-2 px-2 border border-slate-700 text-right text-[#f7b731] whitespace-nowrap">TỔNG CỘNG:</td>
+                  <td class="py-2 px-2 border border-slate-700 text-right text-[#5eead4] whitespace-nowrap">${Number(bm.total || 0).toLocaleString('vi-VN')}đ</td>
                 </tr>
               </tfoot>
             </table>
@@ -583,22 +599,22 @@ export function renderCtpBillModalHtml() {
 
           <div class="as-bill-side-col contents">
             ${qrUrl ? `
-              <div class="as-bill-qr-box flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-2xl bg-slate-50 border border-slate-200 shrink-0">
+              <div class="as-bill-qr-box flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#eaedf1] shrink-0">
                 <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
-                  <div class="font-black text-slate-900 uppercase whitespace-nowrap">💳 QUÉT MÃ VIETQR</div>
-                  <div class="truncate">Ngân hàng: <b>${escapeHtml(getBankName(prof.bankBin))}</b></div>
-                  <div class="truncate">Chủ TK: <b class="uppercase">${escapeHtml(bankHolderName)}</b></div>
-                  <div class="truncate">Số TK: <b class="font-mono text-indigo-700">${escapeHtml(prof.bankAcc)}</b></div>
+                  <div class="font-bold text-[#22252f] uppercase whitespace-nowrap inline-flex items-center gap-1.5">${CTP_SVG.qr}<span>Quét mã VietQR</span></div>
+                  <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#22252f]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
+                  <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#22252f]">${escapeHtml(bankHolderName)}</b></div>
+                  <div class="truncate text-slate-600">Số TK: <b class="text-[#1d8f7d]">${escapeHtml(prof.bankAcc)}</b></div>
                 </div>
-                <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-xl border border-slate-200 shrink-0" />
+                <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#eaedf1] shrink-0" />
               </div>
             ` : ''}
 
             <div data-html2canvas-ignore="true" class="as-bill-actions-grid grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
-              <button type="button" onclick="ctpActions.captureBillImage()" class="bg-amber-400 text-slate-950 font-black py-2.5 rounded-full text-[11px]">📸 Chụp Ảnh</button>
-              <button type="button" onclick="ctpActions.copyBillText()" class="bg-emerald-600 text-white font-black py-2.5 rounded-full text-[11px]">Copy Zalo</button>
-              <button type="button" onclick="ctpActions.copyExcelTable()" class="bg-indigo-600 text-white font-black py-2.5 rounded-full text-[11px]">Copy Bảng</button>
-              <button type="button" onclick="ctpActions.exportBillExcelFile()" class="bg-slate-100 text-slate-800 border font-black py-2.5 rounded-full text-[11px]">Tải .XLSX</button>
+              <button type="button" onclick="ctpActions.captureBillImage()" class="bg-[#f7b731] hover:bg-[#e5a620] text-[#22252f] font-bold py-2 rounded-[5px] text-[11px] inline-flex items-center justify-center gap-1 transition cursor-pointer">${CTP_SVG.camera}<span>Chụp Ảnh</span></button>
+              <button type="button" onclick="ctpActions.copyBillText()" class="bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold py-2 rounded-[5px] text-[11px] transition cursor-pointer">Copy Zalo</button>
+              <button type="button" onclick="ctpActions.copyExcelTable()" class="bg-[#22252f] hover:bg-slate-800 text-white font-bold py-2 rounded-[5px] text-[11px] transition cursor-pointer">Copy Bảng</button>
+              <button type="button" onclick="ctpActions.exportBillExcelFile()" class="bg-[#f1f4f9] hover:bg-slate-200 text-[#22252f] border border-[#dce2ea] font-bold py-2 rounded-[5px] text-[11px] transition cursor-pointer">Tải .XLSX</button>
             </div>
           </div>
         </div>
