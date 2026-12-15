@@ -37,7 +37,6 @@ export function renderMatrixTabHtml() {
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 bg-[#f8f9fa] tabular-nums">
-      <!-- DẢI CHUYỂN TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH + ĐIỀU KHIỂN CỘT -->
       <div class="as-matrix-subbar bg-white px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#eaedf1] shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <div class="inline-flex p-0.5 rounded-[5px] bg-[#eef0f7] text-[11px] font-semibold">
@@ -78,7 +77,6 @@ export function renderMatrixTabHtml() {
         >${compact ? 'Rộng cột' : 'Thu gọn cột'}</button>
       </div>
 
-      <!-- BẢNG CÔNG TÁC KẺ Ô SẠCH -->
       <div onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" class="flex-1 min-h-0 overflow-auto custom-scroll relative bg-white p-2 sm:p-2.5">
         <div class="border border-[#eaedf1] rounded-[6px] overflow-hidden bg-white">
           <table class="as-matrix-table w-full border-collapse select-none table-fixed text-[11px]">
