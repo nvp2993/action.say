@@ -91,52 +91,57 @@ export function renderCrewBoardTabHtml() {
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa] text-[11px] tabular-nums">
-      <style>
-        .as-header-center-switcher { display: none !important; }
-      </style>
-
-      <!-- 1 DÒNG DUY NHẤT: TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH + BỘ CHỌN TỪ NGÀY → ĐẾN NGÀY (ẨN NĂM/THÁNG) -->
-      <div class="bg-white px-2 py-1.5 border-b border-[#eaedf1] flex flex-wrap items-center justify-between gap-1.5 shrink-0">
-        <div class="inline-flex p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1] shrink-0">
+      <div class="bg-white px-2 py-1.5 border-b border-[#eaedf1] shrink-0 space-y-1.5">
+        <!-- DÒNG 1: FULL 1 DÒNG CHO 2 TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH -->
+        <div class="grid grid-cols-2 gap-1.5 p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1]">
           <button
             type="button"
             onclick="appActions.setTab('matrix')"
-            class="h-6 px-2 rounded-[4px] text-[10.5px] font-semibold whitespace-nowrap transition cursor-pointer text-[#22252f] hover:bg-white/70"
+            style="border-radius: 5px !important;"
+            class="h-6 px-2.5 text-[10.5px] font-semibold uppercase tracking-wide whitespace-nowrap transition cursor-pointer text-[#22252f] hover:bg-white/80 text-center"
           >Bảng công tác</button>
           <button
             type="button"
             onclick="appActions.setTab('free_finder')"
-            class="h-6 px-2 rounded-[4px] text-[10.5px] font-bold whitespace-nowrap transition cursor-pointer bg-[#38cab3] text-white"
+            style="border-radius: 5px !important;"
+            class="h-6 px-2.5 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap transition cursor-pointer bg-[#38cab3] text-white text-center"
           >Nhân sự rảnh</button>
         </div>
 
-        <div class="bg-[#f8f9fa] rounded-[5px] border border-[#eaedf1] px-2 py-0.5 flex items-center gap-1.5 shrink-0">
-          <span class="text-[10px] font-semibold text-slate-400 uppercase">Từ</span>
-          <span class="font-bold text-[10.5px] text-[#22252f]">${escapeHtml(startDmy)}</span>
-          <label class="relative w-5 h-5 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn từ ngày">
-            <span class="font-bold text-[9.5px] text-[#22252f] pointer-events-none">${escapeHtml(startDayNum)}</span>
-            <input
-              type="date"
-              aria-label="Từ ngày"
-              value="${escapeHtml(state.checkStart)}"
-              onchange="appActions.setCheckDate('checkStart', this.value)"
-              class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-            />
-          </label>
-          <span class="text-slate-400 font-semibold">→</span>
-          <span class="text-[10px] font-semibold text-slate-400 uppercase">Đến</span>
-          <span class="font-bold text-[10.5px] text-[#22252f]">${escapeHtml(endDmy)}</span>
-          <label class="relative w-5 h-5 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn đến ngày">
-            <span class="font-bold text-[9.5px] text-[#22252f] pointer-events-none">${escapeHtml(endDayNum)}</span>
-            <input
-              type="date"
-              aria-label="Đến ngày"
-              min="${escapeHtml(state.checkStart)}"
-              value="${escapeHtml(state.checkEnd)}"
-              onchange="appActions.setCheckDate('checkEnd', this.value)"
-              class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-            />
-          </label>
+        <!-- DÒNG 2: CHỌN NGÀY THÁNG PICKER TỪ → ĐẾN -->
+        <div class="bg-[#f8f9fa] rounded-[5px] border border-[#eaedf1] px-2 py-1 flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">Từ</span>
+            <span class="font-bold text-[11px] text-[#22252f]">${escapeHtml(startDmy)}</span>
+            <label style="border-radius: 5px !important;" class="relative w-5 h-5 bg-white hover:bg-slate-100 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn từ ngày">
+              <span class="font-bold text-[9.5px] text-[#22252f] pointer-events-none">${escapeHtml(startDayNum)}</span>
+              <input
+                type="date"
+                aria-label="Từ ngày"
+                value="${escapeHtml(state.checkStart)}"
+                onchange="appActions.setCheckDate('checkStart', this.value)"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+          </div>
+
+          <span class="text-slate-400 font-bold shrink-0">→</span>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">Đến</span>
+            <span class="font-bold text-[11px] text-[#22252f]">${escapeHtml(endDmy)}</span>
+            <label style="border-radius: 5px !important;" class="relative w-5 h-5 bg-white hover:bg-slate-100 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn đến ngày">
+              <span class="font-bold text-[9.5px] text-[#22252f] pointer-events-none">${escapeHtml(endDayNum)}</span>
+              <input
+                type="date"
+                aria-label="Đến ngày"
+                min="${escapeHtml(state.checkStart)}"
+                value="${escapeHtml(state.checkEnd)}"
+                onchange="appActions.setCheckDate('checkEnd', this.value)"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+          </div>
         </div>
       </div>
 
