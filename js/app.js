@@ -559,6 +559,13 @@ registerRenderer(renderApp);
 
 window.state = state;
 window.appActions = {
+  toggleMemberDateSwitch(mid, isOpen) {
+    const f = state.formModal;
+    if (!f || !mid) return;
+    if (!f.memberDateOpen || typeof f.memberDateOpen !== 'object') f.memberDateOpen = {};
+    f.memberDateOpen[mid] = Boolean(isOpen);
+    renderApp();
+  },
   toggleMemberDateInForm(mid, isoStr) {
     const f = state.formModal;
     if (!f || !mid || !isoStr) return;
@@ -1148,6 +1155,7 @@ window.appActions = {
       };
       delete payload.splitPickerCursor;
       delete payload._prevStartDate;
+      delete payload.memberDateOpen;
 
       if (isEdit) {
         state.shows = state.shows.map(s => {
