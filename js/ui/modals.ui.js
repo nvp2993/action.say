@@ -235,7 +235,7 @@ export function renderFormModalHtml() {
     ? Array.from(new Set(f.activeDates || [])).sort()
     : expandContiguousDates(f.startDate, f.endDate || f.startDate);
   const busyMap = activeDates.length
-    ? getBusyMembersMap(activeDates[0], activeDates[activeDates.length - 1], isEdit ? f.showId : null, activeDates)
+    ? getBusyMembersMap(activeDates[0], activeDates[activeDates.length - 1], isEdit ? f.showId : null, activeDates, f.memberDates)
     : {};
   const stripLeadingEmoji = (txt) => String(txt || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
   const headerSubtitle = formatShowDatesSmart({ startDate: f.startDate, endDate: f.endDate, activeDates });
@@ -327,15 +327,22 @@ export function renderFormModalHtml() {
             const m = getMember(mid);
             const curRoles = Array.isArray(f.roles?.[mid]) ? f.roles[mid] : [];
             const busyShows = busyMap[mid] || [];
+            const memDates = Array.isArray(f.memberDates?.[mid]) && f.memberDates[mid].length > 0
+              ? f.memberDates[mid].filter(d => activeDates.includes(d))
+              : activeDates;
+            const isPartialDays = activeDates.length > 1 && memDates.length < activeDates.length;
+
             return `
               <div class="p-2 rounded-[5px] bg-white border border-[#dce2ea] space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 min-w-0">
                     <span style="background:${m.bg || '#334155'};" class="w-2 h-2 rounded-full shrink-0"></span>
                     <span class="font-bold text-[11px] text-[#22252f] truncate">${escapeHtml(m.name)}</span>
+                    ${isPartialDays ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#0f766e] text-[9.5px] font-bold shrink-0">${memDates.length}/${activeDates.length} ngày</span>` : ''}
                   </div>
                   ${busyShows.length > 0 ? `<span class="text-[10px] font-semibold text-[#dc2626] truncate">Trùng: ${escapeHtml(busyShows.join(', '))}</span>` : ''}
                 </div>
+
                 <div class="flex flex-wrap gap-1">
                   ${(ROLE_OPTIONS || []).map(r => {
                     const roleId = typeof r === 'string' ? r : r.id;
@@ -344,6 +351,16 @@ export function renderFormModalHtml() {
                     return `<button type="button" onclick="appActions.toggleMemberRole('${escapeHtml(mid)}', '${escapeHtml(roleId)}')" class="h-6 px-2 rounded-[4px] text-[10px] font-semibold border cursor-pointer transition ${active ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-[#f8f9fa] text-slate-600 border-[#eaedf1] hover:bg-slate-100'}">${escapeHtml(roleLabel)}</button>`;
                   }).join('')}
                 </div>
+
+                ${activeDates.length > 1 ? `
+                  <div class="pt-1.5 border-t border-dashed border-[#eaedf1] flex flex-wrap items-center gap-1">
+                    <span class="text-[9.5px] font-bold uppercase text-slate-400 mr-0.5">Ngày đi:</span>
+                    ${activeDates.map(iso => {
+                      const on = memDates.includes(iso);
+                      return `<button type="button" onclick="appActions.toggleMemberDateInForm('${escapeHtml(mid)}', '${iso}')" class="h-5 px-1.5 rounded-[4px] text-[10px] font-bold border cursor-pointer transition ${on ? 'bg-[#38cab3] text-[#22252f] border-[#38cab3]' : 'bg-[#f8f9fa] text-slate-400 border-[#eaedf1] line-through'}">${escapeHtml(formatDayMonth(iso))}</button>`;
+                    }).join('')}
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('')}
