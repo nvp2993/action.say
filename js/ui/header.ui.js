@@ -39,6 +39,8 @@ function getHeaderLogoSrc() {
 }
 
 export function renderUnifiedDateBarHtml(mode = 'shows') {
+  if (mode === 'free_finder') return '';
+
   const activeMonth = mode === 'ctp' ? state.ctpMonth : mode === 'owner' ? state.ownerMonth : state.selectedMonth;
   const isAllActive = mode === 'shows' ? state.filterAllMonthsInList : mode === 'owner' ? state.ownerAllMonths : false;
   const showAllBtn = (mode === 'shows' || mode === 'owner');
@@ -46,25 +48,30 @@ export function renderUnifiedDateBarHtml(mode = 'shows') {
   const allClick = mode === 'owner' ? 'ownerActions.toggleAllMonths()' : 'appActions.toggleAllMonths()';
   const monthClickFn = mode === 'ctp' ? 'ctpActions.setMonth' : mode === 'owner' ? 'ownerActions.setMonth' : 'appActions.setMonth';
   const isExpanded = !!state.zenFullscreen;
-  const showZenBtn = (mode === 'shows' || mode === 'matrix' || mode === 'free_finder');
+  const showZenBtn = (mode === 'shows' || mode === 'matrix');
 
   return `
-    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="as-date-bar-wrap tabular-nums">
-      <div class="as-year-pinned">
-        ${(state.visibleYears || [2026, 2027]).map(y => `
-          <button type="button" onclick="appActions.setYear(${y})" class="as-year-btn rounded-[5px] ${Number(state.selectedYear) === Number(y) ? 'active' : 'inactive'}">${y}</button>
-        `).join('')}
+    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-white border border-[#eaedf1] rounded-[6px] px-2 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar tabular-nums text-[11px]">
+      <div class="flex items-center gap-1 shrink-0">
+        ${(state.visibleYears || [2026, 2027]).map(y => {
+          const active = Number(state.selectedYear) === Number(y);
+          return `<button type="button" onclick="appActions.setYear(${y})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-bold transition cursor-pointer ${active ? 'bg-[#22252f] text-white' : 'bg-[#f8f9fa] text-[#4d5875] hover:bg-slate-200/70'}">${y}</button>`;
+        }).join('')}
       </div>
-      <div class="as-divider-v"></div>
-      <div class="as-month-scroller">
-        ${showAllBtn ? `<button type="button" onclick="${allClick}" class="as-month-btn rounded-[5px] ${isAllActive ? 'active' : 'inactive'}">${allLabel}</button>` : ''}
-        ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => `
-          <button type="button" onclick="${monthClickFn}(${m})" class="as-month-btn rounded-[5px] ${!isAllActive && activeMonth === m ? 'active' : 'inactive'}">T${m}</button>
-        `).join('')}
+
+      <span class="h-4 w-[1px] bg-[#eaedf1] shrink-0"></span>
+
+      <div class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+        ${showAllBtn ? `<button type="button" onclick="${allClick}" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${isAllActive ? 'bg-[#38cab3] text-white font-bold' : 'text-[#4d5875] hover:bg-[#f8f9fa]'}">${allLabel}</button>` : ''}
+        ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
+          const active = !isAllActive && Number(activeMonth) === m;
+          return `<button type="button" onclick="${monthClickFn}(${m})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${active ? 'bg-[#38cab3] text-white font-bold' : 'text-[#4d5875] hover:bg-[#f8f9fa]'}">T${m}</button>`;
+        }).join('')}
       </div>
+
       ${showZenBtn ? `
-        <div class="as-divider-v"></div>
-        <button type="button" onclick="appActions.toggleZenFullscreen()" title="${isExpanded ? 'Thu gọn về bình thường' : 'Mở rộng bảng'}" class="shrink-0 h-6 px-2 rounded-[5px] text-[10px] font-semibold flex items-center justify-center transition cursor-pointer ${isExpanded ? 'bg-amber-400 text-slate-950' : 'bg-slate-200/80 hover:bg-slate-300 text-slate-700'}">
+        <span class="h-4 w-[1px] bg-[#eaedf1] shrink-0"></span>
+        <button type="button" onclick="appActions.toggleZenFullscreen()" title="${isExpanded ? 'Thu gọn về bình thường' : 'Mở rộng bảng'}" class="shrink-0 h-6 px-2.5 rounded-[5px] text-[10.5px] font-semibold flex items-center justify-center transition cursor-pointer ${isExpanded ? 'bg-[#38cab3] text-white font-bold' : 'bg-[#f8f9fa] hover:bg-slate-200/70 text-[#4d5875] border border-[#eaedf1]'}">
           <span>${isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
         </button>
       ` : ''}
@@ -72,11 +79,11 @@ export function renderUnifiedDateBarHtml(mode = 'shows') {
   `;
 }
 
-function getLiveMarqueeKey(badge, sentence) {
+function getLiveNoticeKey(badge, sentence) {
   return `${badge}::${sentence.replace(/<[^>]+>/g, '').trim()}`;
 }
 
-function isLiveMarqueeDismissed(key) {
+function isLiveNoticeDismissed(key) {
   if (!key) return false;
   try {
     return localStorage.getItem('as_live_marquee_dismissed_2026') === key;
@@ -98,38 +105,33 @@ function renderLiveMarqueeHtml() {
   let badge = 'TRỐNG LỊCH', isFree = true, sentence = '';
   if (todayShows.length > 0) {
     badge = 'HÔM NAY'; isFree = false;
-    sentence = `Bạn có <b>${todayShows.length} show</b> tại <b class="hl-loc">${escapeHtml(todayShows[0].location)}</b><span class="hl-reminder">— Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng!</span>`;
+    sentence = `Bạn có <b>${todayShows.length} show</b> tại <b>${escapeHtml(todayShows[0].location)}</b> — Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng.`;
   } else if (tmrShows.length > 0) {
     badge = 'NGÀY MAI'; isFree = false;
-    sentence = `Ngày mai bạn có <b>${tmrShows.length} show</b> tại <b class="hl-loc">${escapeHtml(tmrShows[0].location)}</b><span class="hl-reminder">— Chuẩn bị thiết bị sẵn sàng!</span>`;
+    sentence = `Ngày mai bạn có <b>${tmrShows.length} show</b> tại <b>${escapeHtml(tmrShows[0].location)}</b> — Chuẩn bị thiết bị sẵn sàng.`;
   } else {
-    sentence = `Hôm nay &amp; Ngày mai không có show — <b class="hl-crew">Tranh thủ trả deadline hoặc nghỉ ngơi, rủ anh em cà phê lụm job thêm đi nhé!</b>`;
+    sentence = `Hôm nay &amp; Ngày mai không có show — Tranh thủ trả deadline hoặc nghỉ ngơi, rủ anh em cà phê lụm job thêm.`;
   }
 
-  const marqueeKey = getLiveMarqueeKey(badge, sentence);
-  if (isLiveMarqueeDismissed(marqueeKey)) return '';
+  const noticeKey = getLiveNoticeKey(badge, sentence);
+  if (isLiveNoticeDismissed(noticeKey)) return '';
 
   return `
-    <div data-live-marquee="true" data-marquee-key="${escapeHtml(marqueeKey)}" class="as-live-banner-upgraded">
-      <div class="as-ticker-wrap flex items-center w-full gap-1.5">
-        <div class="as-fixed-badge shrink-0 ${isFree ? 'free-mode' : ''}">
-          <span class="${isFree ? 'as-green-pulse-dot' : 'as-red-pulse-dot'}"></span>
+    <div data-live-marquee="true" data-marquee-key="${escapeHtml(noticeKey)}" class="bg-slate-800/90 border border-slate-700/80 rounded-[5px] px-2 py-1 flex items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span class="px-2 py-0.5 rounded-[4px] text-[10px] font-bold shrink-0 inline-flex items-center gap-1.5 ${isFree ? 'bg-[#38cab3]/20 text-[#5eead4]' : 'bg-[#f34343]/20 text-rose-300'}">
+          <span class="w-1.5 h-1.5 rounded-full ${isFree ? 'bg-[#38cab3]' : 'bg-[#f34343]'}"></span>
           <span>${badge}</span>
-        </div>
-        <div class="as-marquee-viewport flex-1 min-w-0 overflow-hidden">
-          <div class="as-marquee-track flex items-center w-max">
-            <div class="as-marquee-item whitespace-nowrap shrink-0 pr-8">${sentence}</div>
-            <div class="as-marquee-item whitespace-nowrap shrink-0 pr-8">${sentence}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          onclick="appActions.dismissLiveMarquee()"
-          title="Ẩn dòng thông báo"
-          aria-label="Ẩn dòng thông báo"
-          class="w-5 h-5 rounded-[5px] bg-slate-200/90 hover:bg-slate-300 text-slate-700 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition mr-1"
-        >✕</button>
+        </span>
+        <span class="text-slate-200 truncate">${sentence}</span>
       </div>
+      <button
+        type="button"
+        onclick="appActions.dismissLiveMarquee()"
+        title="Ẩn dòng thông báo"
+        aria-label="Ẩn dòng thông báo"
+        class="w-5 h-5 rounded-[4px] bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition"
+      >✕</button>
     </div>
   `;
 }
@@ -142,7 +144,6 @@ export function renderHeaderHtml(totalAlerts = 0) {
   const logoSrc = getHeaderLogoSrc();
   const isExpanded = !!state.zenFullscreen;
   const isShowsTab = state.activeTab === 'shows';
-  const isMatrixOrCrew = state.activeTab === 'matrix' || state.activeTab === 'free_finder';
   const filteredShowsCount = isShowsTab ? getFilteredShows().length : 0;
 
   const uid = state.currentUserId;
@@ -154,7 +155,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
 
   return `
     <header style="padding-top: max(14px, env(safe-area-inset-top)); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-slate-900 text-white px-2 sm:px-2.5 pb-2 shrink-0 border-b border-slate-800 z-30 space-y-1.5 tabular-nums">
-      <div class="as-header-top-row flex items-center justify-between gap-1.5">
+      <div class="flex items-center justify-between gap-1.5">
         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
           <div onclick="appActions.tapLogoSecret()" class="w-8 h-8 rounded-[6px] bg-black overflow-hidden flex items-center justify-center shrink-0 border border-slate-700 cursor-pointer active:scale-95">
             <img data-brand-logo="true" src="${escapeHtml(logoSrc)}" onerror="this.onerror=null;this.src='${FALLBACK_LOGO_SVG}'" alt="Action x Say" class="w-full h-full object-cover" />
@@ -173,7 +174,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
 
         <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
           ${state.isAdminMode ? `
-            <button type="button" onclick="appActions.enterBackendPortal()" class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer">
+            <button type="button" onclick="appActions.enterBackendPortal()" class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition">
               ${H_SVG.shield}<span>ADMIN</span>
             </button>
           ` : ''}
@@ -182,7 +183,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
             type="button"
             onclick="appActions.openQuickExpenseModal()"
             title="Note phát sinh"
-            class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-300 text-amber-950 text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+            class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             ${H_SVG.note}
             <span>Note<span class="hidden sm:inline"> phát sinh</span></span>
@@ -190,7 +191,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
 
           <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" class="relative h-7 w-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
             ${H_SVG.bell}
-            ${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #e11d48 !important;" class="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9.5px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
+            ${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #f34343 !important;" class="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9.5px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
           </button>
 
           <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" class="h-7 flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-[5px] p-0.5 shrink-0 cursor-pointer">
@@ -205,14 +206,14 @@ export function renderHeaderHtml(totalAlerts = 0) {
       ${!isExpanded ? renderLiveMarqueeHtml() : ''}
 
       ${!isExpanded && state.readonlyMaintenanceMode ? `
-        <div class="bg-amber-100 border border-amber-400 text-amber-900 rounded-[5px] px-3 py-1 text-[11px] font-bold flex items-center gap-1.5">
+        <div class="bg-[#fffbeb] border border-[#f7b731]/50 text-[#b46905] rounded-[5px] px-3 py-1 text-[11px] font-bold flex items-center gap-1.5">
           ${H_SVG.shield}<span>Hệ thống đang khóa bảo trì (Chế độ chỉ xem)</span>
         </div>
       ` : ''}
 
       ${!isExpanded && state.studioBroadcast?.enabled && state.studioBroadcast?.text ? `
-        <div data-studio-broadcast="true" class="bg-rose-50 border border-rose-300 text-rose-700 rounded-[5px] px-3 py-1 text-[11px] font-bold flex items-center gap-2">
-          <span style="color: #ffffff !important; background-color: #e11d48 !important;" class="text-white text-[9.5px] font-bold px-2 py-0.5 rounded-[4px] shrink-0">THÔNG BÁO</span>
+        <div data-studio-broadcast="true" class="bg-[#fff5f5] border border-[#f34343]/30 text-[#dc2626] rounded-[5px] px-3 py-1 text-[11px] font-bold flex items-center gap-2">
+          <span style="color: #ffffff !important; background-color: #f34343 !important;" class="text-white text-[9.5px] font-bold px-2 py-0.5 rounded-[4px] shrink-0">THÔNG BÁO</span>
           <span class="flex-1 text-rose-700 font-semibold truncate">${escapeHtml(state.studioBroadcast.text)}</span>
           <button
             type="button"
@@ -224,7 +225,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
         </div>
       ` : ''}
 
-      ${(isShowsTab && !isMatrixOrCrew) ? `
+      ${isShowsTab ? `
         <div class="as-header-datebar-tray">
           ${renderUnifiedDateBarHtml('shows')}
           ${!isExpanded ? `
@@ -245,16 +246,16 @@ export function renderBottomNavHtml() {
   const isMatrixOrCrew = state.activeTab === 'matrix' || state.activeTab === 'free_finder';
 
   return `
-    <nav style="padding-bottom: clamp(4px, env(safe-area-inset-bottom), 12px); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-white border-t border-slate-200 px-2 sm:px-6 pt-2 shrink-0 z-30">
+    <nav style="padding-bottom: clamp(4px, env(safe-area-inset-bottom), 12px); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-white border-t border-[#eaedf1] px-2 sm:px-6 pt-2 shrink-0 z-30">
       <div class="max-w-xl sm:max-w-none mx-auto w-full grid grid-cols-[1fr_auto_1fr] sm:flex sm:items-center sm:justify-around items-center gap-1.5 sm:gap-4">
         <div class="flex items-center justify-around gap-1 min-w-0 sm:contents">
           <button type="button" onclick="appActions.setTab('shows')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'shows' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-table-list text-[15px] sm:text-base transition-colors ${state.activeTab === 'shows' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tighter leading-none mt-1">DS SHOW</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">DS SHOW</span>
           </button>
           <button type="button" onclick="appActions.setTab('matrix')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${isMatrixOrCrew ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-calendar-days text-[15px] sm:text-base transition-colors ${isMatrixOrCrew ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tighter leading-none mt-1">CÔNG TÁC T${state.selectedMonth}</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">CÔNG TÁC T${state.selectedMonth}</span>
           </button>
         </div>
 
@@ -265,11 +266,11 @@ export function renderBottomNavHtml() {
         <div class="flex items-center justify-around gap-1 min-w-0 sm:contents">
           <button type="button" onclick="appActions.setTab('ctp')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'ctp' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-file-invoice-dollar text-[15px] sm:text-base transition-colors ${state.activeTab === 'ctp' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tighter leading-none mt-1">TÍNH CTP</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">TÍNH CTP</span>
           </button>
           <button type="button" onclick="appActions.setTab('owner_stats')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'owner_stats' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-wallet text-[15px] sm:text-base transition-colors ${state.activeTab === 'owner_stats' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tighter leading-none mt-1">CÔNG NỢ</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">CÔNG NỢ</span>
           </button>
         </div>
       </div>
