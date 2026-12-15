@@ -612,38 +612,38 @@ function renderOverviewTabHtml(membersSorted, filteredShows) {
         </div>
       </div>
 
-      <!-- 2. THI ĐUA EKIP (8 COLS) + TIMELINE HOẠT ĐỘNG DÀI RỘNG (4 COLS) -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-        <div class="xl:col-span-8">
-          ${renderCrewLeaderboardHtml(membersSorted)}
-        </div>
-
-        <div class="xl:col-span-4 bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs flex flex-col">
-          ${renderSectionHeadingHtml(`Timeline hoạt động (${timelineItems.length})`)}
-
-          <div class="flex-1 min-h-0 max-h-[540px] overflow-y-auto custom-scroll pt-3.5 pr-1">
-            ${timelineItems.length === 0 ? `
-              <div class="text-slate-400 py-10 text-center text-xs">Chưa có lịch sử hoạt động</div>
-            ` : `
-              <ol class="relative border-l border-[#eaedf1] ml-2.5 space-y-3.5">
-                ${timelineItems.map((item, idx) => {
-                  const ringColor = ringColors[idx % ringColors.length];
-                  return `
-                    <li class="ml-4">
-                      <span style="border-color: ${ringColor};" class="absolute -left-[6px] mt-1 w-2.5 h-2.5 rounded-full bg-white border-[2px]"></span>
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-[#22252f]">${escapeHtml(item.actor)}</span>
-                        <span class="text-[10.5px] text-slate-400 shrink-0">${escapeHtml(item.time)}</span>
-                      </div>
-                      <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">${escapeHtml(item.text)}</p>
-                    </li>
-                  `;
-                }).join('')}
-              </ol>
-            `}
-          </div>
-        </div>
-      </div>
+      <!-- 2. TIMELINE HOẠT ĐỘNG (4 COLS TRÁI) + THI ĐUA EKIP (8 COLS PHẢI) -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+              <div class="xl:col-span-4 bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs flex flex-col">
+                ${renderSectionHeadingHtml(`Timeline hoạt động (${timelineItems.length})`)}
+      
+                <div class="flex-1 min-h-0 max-h-[540px] overflow-y-auto custom-scroll pt-3.5 pr-1">
+                  ${timelineItems.length === 0 ? `
+                    <div class="text-slate-400 py-10 text-center text-xs">Chưa có lịch sử hoạt động</div>
+                  ` : `
+                    <ol class="relative border-l border-[#eaedf1] ml-2.5 space-y-3.5">
+                      ${timelineItems.map((item, idx) => {
+                        const ringColor = ringColors[idx % ringColors.length];
+                        return `
+                          <li class="ml-4">
+                            <span style="border-color: ${ringColor};" class="absolute -left-[6px] mt-1 w-2.5 h-2.5 rounded-full bg-white border-[2px]"></span>
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-xs font-bold text-[#22252f]">${escapeHtml(item.actor)}</span>
+                              <span class="text-[10.5px] text-slate-400 shrink-0">${escapeHtml(item.time)}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">${escapeHtml(item.text)}</p>
+                          </li>
+                        `;
+                      }).join('')}
+                    </ol>
+                  `}
+                </div>
+              </div>
+      
+              <div class="xl:col-span-8 flex flex-col">
+                ${renderCrewLeaderboardHtml(membersSorted)}
+              </div>
+            </div>
 
       <!-- 3. BẢNG SHOW PHÂN TRANG 100 / TRANG -->
       ${renderShowSummaryTableHtml(filteredShows, todayKey)}
