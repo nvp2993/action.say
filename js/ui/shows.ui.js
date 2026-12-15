@@ -117,7 +117,7 @@ function renderCrewBadgeInRowHtml(memberId) {
   return `
     <span
       style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}"
-      class="inline-flex items-center h-[19px] px-2 rounded-[5px] text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0"
+      class="as-crew-row-pill inline-flex items-center h-[19px] px-2 rounded-[5px] text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0"
     >${escapeHtml(m.name)}</span>
   `;
 }
@@ -158,16 +158,67 @@ function renderTableHtml(filtered) {
           max-width: 132px;
           box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.08);
         }
-        @media (min-width: 640px) {
-          .as-shows-sticky-loc {
-            width: 168px;
-            min-width: 168px;
-            max-width: 168px;
-          }
+        .as-ledger-table {
+          min-width: 860px;
         }
+        .as-col-partner { width: 140px; }
+        .as-col-date { width: 108px; }
+        .as-col-crew { min-width: 220px; }
+        .as-col-owner { width: 88px; }
+        .as-col-creator { width: 88px; }
+        .as-col-status { width: 84px; }
+
         @media (orientation: landscape) and (max-height: 560px) {
+          #as-shows-table-region {
+            overflow-x: hidden !important;
+            padding: 4px 6px !important;
+          }
+          .as-shows-table-shell {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+          }
+          .as-ledger-table {
+            min-width: 0 !important;
+            width: 100% !important;
+            table-layout: fixed !important;
+            font-size: 10px !important;
+          }
+          .as-ledger-table th,
+          .as-ledger-table td {
+            padding: 4px 5px !important;
+          }
+          .as-shows-sticky-stt {
+            position: static !important;
+            width: 28px !important;
+            min-width: 28px !important;
+            max-width: 28px !important;
+          }
+          .as-shows-sticky-loc {
+            position: static !important;
+            width: 112px !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            box-shadow: none !important;
+          }
+          .as-col-partner { width: 106px !important; }
+          .as-col-date { width: 84px !important; }
+          .as-col-crew { min-width: 0 !important; width: auto !important; }
+          .as-col-owner { width: 68px !important; }
+          .as-col-creator { width: 68px !important; }
+          .as-col-status { width: 64px !important; }
+          .as-crew-row-pill {
+            height: 17px !important;
+            padding: 0 5px !important;
+            font-size: 8.5px !important;
+          }
           .as-shows-filter-bar {
             display: block !important;
+            padding: 4px 8px !important;
+          }
+          .as-shows-filter-bar > .space-y-1\\.5 > * + *,
+          .as-shows-filter-bar .space-y-1\\.5 {
+            gap: 4px !important;
           }
           .as-datebar-show-actions {
             display: none !important;
@@ -175,18 +226,18 @@ function renderTableHtml(filtered) {
         }
       </style>
 
-      <div class="inline-block min-w-full border border-[#dce2ea] rounded-[6px] overflow-hidden bg-white align-top">
-        <table style="min-width: 880px;" class="as-ledger-table w-full border-collapse text-[11px] tabular-nums">
+      <div class="as-shows-table-shell inline-block min-w-full border border-[#dce2ea] rounded-[6px] overflow-hidden bg-white align-top">
+        <table class="as-ledger-table w-full border-collapse text-[11px] tabular-nums">
           <thead class="sticky top-0 z-20">
             <tr class="bg-[#f1f4f9] text-[#22252f] font-bold text-[11px] border-b border-[#dce2ea]">
               <th class="as-shows-sticky-stt z-30 bg-[#f1f4f9] py-2 px-1 border-r border-[#dce2ea] text-center whitespace-nowrap">STT</th>
               <th class="as-shows-sticky-loc z-30 bg-[#f1f4f9] py-2 px-2.5 border-r border-[#dce2ea] text-left whitespace-nowrap">Địa điểm</th>
-              <th class="py-2 px-2.5 border-r border-[#dce2ea] bg-[#f1f4f9] text-left w-36 whitespace-nowrap">Tên show - Đối tác</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-28 whitespace-nowrap">Ngày</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-left min-w-[230px] whitespace-nowrap">Nhân sự</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-24 whitespace-nowrap">Chủ show</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-24 whitespace-nowrap">Người tạo</th>
-              <th class="py-2 px-2 bg-[#f1f4f9] text-center w-24 whitespace-nowrap">Trạng thái</th>
+              <th class="as-col-partner py-2 px-2.5 border-r border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Tên show - Đối tác</th>
+              <th class="as-col-date py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Ngày</th>
+              <th class="as-col-crew py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Nhân sự</th>
+              <th class="as-col-owner py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Chủ show</th>
+              <th class="as-col-creator py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Người tạo</th>
+              <th class="as-col-status py-2 px-2 bg-[#f1f4f9] text-center whitespace-nowrap">Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -213,28 +264,28 @@ function renderTableHtml(filtered) {
                       ${postText}
                     </div>
                   </td>
-                  <td class="py-1.5 px-2.5 border-r border-b border-[#eaedf1] text-slate-600 truncate">
+                  <td class="as-col-partner py-1.5 px-2.5 border-r border-b border-[#eaedf1] text-slate-600 truncate">
                     ${partner ? escapeHtml(partner) : '<span class="text-slate-300">-</span>'}
                   </td>
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center font-semibold text-slate-800 whitespace-nowrap">
+                  <td class="as-col-date py-1.5 px-2 border-r border-b border-[#eaedf1] text-center font-semibold text-slate-800 whitespace-nowrap">
                     ${escapeHtml(dateStr)}
                   </td>
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] min-w-[230px]">
+                  <td class="as-col-crew py-1.5 px-2 border-r border-b border-[#eaedf1]">
                     <div class="flex flex-wrap gap-1">
                       ${(sh.memberIds || []).map(mid => renderCrewBadgeInRowHtml(mid)).join('')}
                       ${(sh.externalCrew || []).map((p, eIdx) => {
                         const extLabel = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-                        return `<span class="inline-flex items-center h-[19px] px-2 rounded-[5px] bg-[#eef0f7] text-[#22252f] text-[10px] font-semibold whitespace-nowrap shrink-0">CTV: ${escapeHtml(extLabel)}</span>`;
+                        return `<span class="as-crew-row-pill inline-flex items-center h-[19px] px-2 rounded-[5px] bg-[#eef0f7] text-[#22252f] text-[10px] font-semibold whitespace-nowrap shrink-0">CTV: ${escapeHtml(extLabel)}</span>`;
                       }).join('')}
                     </div>
                   </td>
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center whitespace-nowrap">
+                  <td class="as-col-owner py-1.5 px-2 border-r border-b border-[#eaedf1] text-center truncate">
                     <span class="font-semibold text-slate-700">${escapeHtml(owner.name)}</span>
                   </td>
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center whitespace-nowrap">
+                  <td class="as-col-creator py-1.5 px-2 border-r border-b border-[#eaedf1] text-center truncate">
                     <span class="text-slate-500">${escapeHtml(creator.name)}</span>
                   </td>
-                  <td class="py-1.5 px-2 border-b border-[#eaedf1] text-center whitespace-nowrap">
+                  <td class="as-col-status py-1.5 px-2 border-b border-[#eaedf1] text-center whitespace-nowrap">
                     <span class="${st.textCls}">${st.label}</span>
                   </td>
                 </tr>
