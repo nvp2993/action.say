@@ -30,43 +30,34 @@ export function renderMatrixTabHtml() {
   const { daysInMonth, matrix } = getMatrixData();
   const cols = getSortedMembers();
   const compact = !!state.compactMatrix;
-  const isFreeFinder = state.activeTab === 'free_finder';
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 bg-[#f8f9fa] tabular-nums">
-      <!-- 1. SUB-BAR CHUYỂN TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH -->
-      <div class="as-matrix-subbar bg-white px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-[#eaedf1] shrink-0">
-        <div class="inline-flex p-0.5 rounded-[5px] bg-[#eef0f7] text-[11px] font-semibold">
+      <!-- 1. THANH TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH -->
+      <div class="bg-white px-2.5 pt-1.5 border-b border-[#eaedf1] flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1">
           <button
             type="button"
             onclick="appActions.setTab('matrix')"
-            class="h-6 px-2.5 rounded-[4px] transition cursor-pointer ${
-              !isFreeFinder
-                ? 'bg-[#38cab3] text-white font-bold'
-                : 'text-[#4d5875] hover:text-[#22252f]'
-            }"
+            class="h-7 px-3 rounded-t-[5px] border border-b-0 text-[11px] font-bold transition cursor-pointer bg-[#38cab3] text-white border-[#38cab3]"
           >Bảng công tác</button>
           <button
             type="button"
             onclick="appActions.setTab('free_finder')"
-            class="h-6 px-2.5 rounded-[4px] transition cursor-pointer ${
-              isFreeFinder
-                ? 'bg-[#38cab3] text-white font-bold'
-                : 'text-[#4d5875] hover:text-[#22252f]'
-            }"
+            class="h-7 px-3 rounded-t-[5px] border border-b-0 text-[11px] font-semibold transition cursor-pointer bg-[#f8f9fa] hover:bg-slate-100 text-[#4d5875] border-[#eaedf1]"
           >Nhân sự rảnh</button>
         </div>
 
         <button
           type="button"
           onclick="appActions.toggleCompactMatrix()"
-          class="h-6 px-2.5 rounded-[5px] bg-[#eef0f7] hover:bg-slate-200 text-[#22252f] text-[10.5px] font-semibold transition cursor-pointer"
+          class="mb-1 h-6 px-2.5 rounded-[5px] bg-[#f8f9fa] hover:bg-slate-200/70 border border-[#eaedf1] text-[#22252f] text-[10.5px] font-semibold transition cursor-pointer"
         >${compact ? 'Rộng cột' : 'Thu gọn cột'}</button>
       </div>
 
-      <!-- 2. THANH CHỌN NĂM / THÁNG ĐƯA XUỐNG DƯỚI -->
-      <div class="bg-white px-2.5 py-1.5 border-b border-[#eaedf1] shrink-0">
-        ${renderUnifiedDateBarHtml(isFreeFinder ? 'free_finder' : 'matrix')}
+      <!-- 2. CỤM CHỌN THÁNG NĂM (CHỈ HIỆN KHI Ở BẢNG CÔNG TÁC) -->
+      <div class="bg-[#f8f9fa] px-2.5 py-1.5 border-b border-[#eaedf1] shrink-0">
+        ${renderUnifiedDateBarHtml('matrix')}
       </div>
 
       <!-- 3. BẢNG CÔNG TÁC -->
