@@ -852,17 +852,9 @@ function renderSystemTabHtml() {
 }
 
 export function renderAdminPortalHtml() {
-  const fontOverrideStyle = `
-    <style>
-      .as-admin-portal, .as-admin-portal * {
-        font-family: 'Baomoi', -apple-system, BlinkMacSystemFont, sans-serif !important;
-      }
-    </style>
-  `;
 
   if (!state.isAdminMode) {
     return `
-      ${fontOverrideStyle}
       <div style="padding-top: max(18px, env(safe-area-inset-top));" class="as-admin-portal w-full h-[100dvh] bg-[#f8f9fa] text-slate-900 flex items-center justify-center p-4">
         <div class="w-full max-w-sm bg-white border border-[#eaedf1] rounded-xl p-6 space-y-4 shadow-lg">
           <div class="flex items-center gap-2.5">
@@ -891,20 +883,20 @@ export function renderAdminPortalHtml() {
     {
       heading: 'MAIN',
       items: [
-        { id: 'overview', label: 'Tổng Quan', icon: ICONS.dashboard }
+        { id: 'overview', label: 'TỔNG QUAN', icon: ICONS.dashboard }
       ]
     },
     {
       heading: 'QUẢN LÝ',
       items: [
-        { id: 'crew',    label: 'Nhân Sự',   icon: ICONS.users },
-        { id: 'pricing', label: 'Thiết Lập', icon: ICONS.layers }
+        { id: 'crew',    label: 'NHÂN SỰ',   icon: ICONS.users },
+        { id: 'pricing', label: 'THIẾT LẬP', icon: ICONS.layers }
       ]
     },
     {
       heading: 'HỆ THỐNG',
       items: [
-        { id: 'system',  label: 'Hệ Thống',  icon: ICONS.shield }
+        { id: 'system',  label: 'HỆ THỐNG',  icon: ICONS.shield }
       ]
     }
   ];
@@ -918,7 +910,6 @@ export function renderAdminPortalHtml() {
   else bodyHtml = renderOverviewTabHtml(membersSorted, filteredShows);
 
   return `
-    ${fontOverrideStyle}
     <div class="as-admin-portal w-full h-[100dvh] bg-[#f8f9fa] text-slate-900 flex flex-col lg:flex-row overflow-hidden">
       <!-- NOWA VERTICAL LEFT SIDEBAR (DESKTOP) -->
       <aside class="hidden lg:flex w-60 shrink-0 bg-white border-r border-[#eaedf1] flex-col justify-between">
