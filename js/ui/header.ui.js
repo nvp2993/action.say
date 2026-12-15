@@ -38,6 +38,20 @@ function getHeaderLogoSrc() {
   return DEFAULT_STUDIO_LOGO;
 }
 
+if (typeof window !== 'undefined' && !window.__asMonthScrollSyncBound) {
+  window.__asMonthScrollSyncBound = true;
+  window.asScrollActiveMonthIntoView = function () {
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.as-month-scroller-sync').forEach(scroller => {
+        const activeBtn = scroller.querySelector('[data-month-active="1"]');
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          activeBtn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
+        }
+      });
+    });
+  };
+}
+
 export function renderUnifiedDateBarHtml(mode = 'shows', options = {}) {
   if (mode === 'free_finder') return '';
 
@@ -50,6 +64,10 @@ export function renderUnifiedDateBarHtml(mode = 'shows', options = {}) {
   const isExpanded = !!state.zenFullscreen;
   const showZenBtn = options.hideZen ? false : (mode === 'shows');
 
+  if (typeof window !== 'undefined' && window.asScrollActiveMonthIntoView) {
+    window.asScrollActiveMonthIntoView();
+  }
+
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-overflow-scrolling: touch;" class="bg-white border border-[#eaedf1] rounded-[5px] px-1.5 py-1 flex items-center gap-1.5 min-w-0 tabular-nums text-[11px]">
       <div class="flex items-center gap-1 shrink-0">
@@ -61,11 +79,11 @@ export function renderUnifiedDateBarHtml(mode = 'shows', options = {}) {
 
       <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
 
-      <div style="-webkit-overflow-scrolling: touch;" class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-        ${showAllBtn ? `<button type="button" onclick="${allClick}" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${isAllActive ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">${allLabel}</button>` : ''}
+      <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="as-month-scroller-sync flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+        ${showAllBtn ? `<button type="button" onclick="${allClick}" ${isAllActive ? 'data-month-active="1"' : ''} class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${isAllActive ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">${allLabel}</button>` : ''}
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
           const active = !isAllActive && Number(activeMonth) === m;
-          return `<button type="button" onclick="${monthClickFn}(${m})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${active ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
+          return `<button type="button" onclick="${monthClickFn}(${m})" ${active ? 'data-month-active="1"' : ''} class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${active ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
         }).join('')}
       </div>
 
@@ -80,7 +98,23 @@ export function renderUnifiedDateBarHtml(mode = 'shows', options = {}) {
 }
 
 function getLiveNoticeKey(badge, sentence) {
-  return `${badge}::${sentence.replace(/<[^>]+>/g, '').trim()}`; }  function isLiveNoticeDismissed(key) { if (!key) return false; try { return localStorage.getItem('as_live_marquee_dismissed_2026') === key; } catch { return false; } }  function renderLiveMarqueeHtml() { const uid = state.currentUserId; const todayIso = getTodayISO(); const tmr = new Date(); tmr.setDate(tmr.getDate() + 1); const tmrIso = `${tmr.getFullYear()}-${String(tmr.getMonth()+1).padStart(2,'0')}-${String(tmr.getDate()).padStart(2,'0')}`;
+  return `${badge}::${sentence.replace(/<[^>]+>/g, '').trim()}`;
+}
+
+function isLiveNoticeDismissed(key) {
+  if (!key) return false;
+  try {
+    return localStorage.getItem('as_live_marquee_dismissed_2026') === key;
+  } catch {
+    return false;
+  }
+}
+
+function renderLiveMarqueeHtml() {
+  const uid = state.currentUserId;
+  const todayIso = getTodayISO();
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  const tmrIso = `${tmr.getFullYear()}-${String(tmr.getMonth()+1).padStart(2,'0')}-${String(tmr.getDate()).padStart(2,'0')}`;
 
   const myActive = (state.shows || []).filter(s => s && !s.isCancelled && !s.isHold && (s.memberIds || []).includes(uid));
   const todayShows = myActive.filter(s => s.startDate <= todayIso && s.endDate >= todayIso);
@@ -158,7 +192,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
 
         <div class="flex items-center gap-1 shrink-0">
           ${state.isAdminMode ? `
-            <button type="button" onclick="appActions.enterBackendPortal()" class="h-6 px-2 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="appActions.enterBackendPortal()" style="border-radius: 5px !important;" class="h-6 px-2 bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition">
               ${H_SVG.shield}<span>ADMIN</span>
             </button>
           ` : ''}
@@ -167,20 +201,22 @@ export function renderHeaderHtml(totalAlerts = 0) {
             type="button"
             onclick="appActions.openQuickExpenseModal()"
             title="Note phát sinh"
-            class="h-6 px-2 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+            style="border-radius: 5px !important;"
+            class="h-6 px-2 bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             ${H_SVG.note}
             <span>Note<span class="hidden sm:inline"> phát sinh</span></span>
           </button>
 
-          <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" class="relative h-6 w-6 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
-            ${H_SVG.bell}${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #e11d48 !important;" class="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
+          <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" style="border-radius: 5px !important;" class="relative h-6 w-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
+            ${H_SVG.bell}
+            ${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #e11d48 !important;" class="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
           </button>
 
-          <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" class="h-6 flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-[5px] p-0.5 shrink-0 cursor-pointer">
+          <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" style="border-radius: 5px !important;" class="h-6 flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 p-0.5 shrink-0 cursor-pointer">
             ${avatarSrc
-              ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(curMem.name)}" class="w-5 h-5 rounded-[4px] object-cover shrink-0" />`
-              : `<span style="background-color:${curMem.bg};color:${curMem.text}" class="w-5 h-5 rounded-[4px] text-[9.5px] font-bold uppercase flex items-center justify-center shrink-0">${escapeHtml((curMem.shortLabel || curMem.name || 'AS').slice(0, 2))}</span>`
+              ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(curMem.name)}" style="border-radius: 4px !important;" class="w-5 h-5 object-cover shrink-0" />`
+              : `<span style="background-color:${curMem.bg};color:${curMem.text};border-radius:4px !important;" class="w-5 h-5 text-[9.5px] font-bold uppercase flex items-center justify-center shrink-0">${escapeHtml((curMem.shortLabel || curMem.name || 'AS').slice(0, 2))}</span>`
             }
           </button>
         </div>
@@ -211,11 +247,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
       ${isShowsTab ? `
         <div class="as-header-datebar-tray">
           ${renderUnifiedDateBarHtml('shows')}
-          ${!isExpanded ? `
-            <div class="as-datebar-show-actions hidden items-center gap-1.5 shrink-0">
-              <button type="button" onclick="appActions.openZaloTomorrowModal()" class="h-6 px-2.5 rounded-[5px] text-[10px] font-semibold bg-[#38cab3] text-white inline-flex items-center gap-1 shrink-0 whitespace-nowrap">${H_SVG.list}<span>Điểm danh Mai</span></button>
-              <button type="button" onclick="appActions.toggleAllMonths()" class="h-6 px-2.5 rounded-[5px] text-[10px] font-semibold border shrink-0 whitespace-nowrap ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-slate-700 border-[#eaedf1]'}">
-                ${state.filterAllMonthsInList ? `Tất cả (${(state.shows || []).length})` : `T${state.selectedMonth} (${filteredShowsCount})`}
+          ${!isExpanded ? ` <div class="as-datebar-show-actions hidden items-center gap-1.5 shrink-0"> <button type="button" onclick="appActions.openZaloTomorrowModal()" class="h-6 px-2.5 rounded-[5px] text-[10px] font-semibold bg-[#38cab3] text-white inline-flex items-center gap-1 shrink-0 whitespace-nowrap">${H_SVG.list}<span>Điểm danh Mai</span></button> <button type="button" onclick="appActions.toggleAllMonths()" class="h-6 px-2.5 rounded-[5px] text-[10px] font-semibold border shrink-0 whitespace-nowrap ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-slate-700 border-[#eaedf1]'}"> ${state.filterAllMonthsInList ? `Tất cả (${(state.shows || []).length})` : `T${state.selectedMonth} (${filteredShowsCount})`}
               </button>
             </div>
           ` : ''}
@@ -242,7 +274,7 @@ export function renderBottomNavHtml() {
           </button>
         </div>
 
-        <button type="button" data-action="open-add-show" onclick="appActions.openAddModal()" style="border-radius: 5px !important;" class="active:scale-95 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold px-3.5 py-2 rounded-[5px] flex items-center justify-center gap-1 text-[10.5px] sm:text-xs whitespace-nowrap shrink-0 transition cursor-pointer">
+        <button type="button" data-action="open-add-show" onclick="appActions.openAddModal()" style="border-radius: 5px !important;" class="active:scale-95 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold px-3.5 py-2 flex items-center justify-center gap-1 text-[10.5px] sm:text-xs whitespace-nowrap shrink-0 transition cursor-pointer">
           <i class="fa-solid fa-bolt text-[10px]"></i><span>NỔ SHOW</span>
         </button>
 
