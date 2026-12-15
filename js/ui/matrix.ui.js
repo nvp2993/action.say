@@ -1,6 +1,5 @@
 import { state } from '../state/store.js';
 import { escapeHtml, getSortedMembers, getShowActiveDates } from '../utils/helpers.js';
-import { escapeHtml, getSortedMembers } from '../utils/helpers.js';
 import { getActiveNonCancelledShows } from '../services/show.service.js';
 
 const M_SVG = {
