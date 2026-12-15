@@ -762,8 +762,7 @@ export function renderCrewManifestModalHtml() {
       const roleText = Array.isArray(ext?.roles) && ext.roles.length > 0 ? ` (${ext.roles.join(', ')})` : '';
       return `${(sh.memberIds || []).length + j + 1}. ${extName}${roleText} | CCCD: ${ext?.cccd || 'Chưa cập nhật'} | SĐT: ${ext?.phone || '-'}`;
     })
-  ].join('
-');
+].join('\n');
 
   const draftVal = typeof state.crewManifestDraft === 'string' ? state.crewManifestDraft : defaultText;
 
