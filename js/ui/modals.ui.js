@@ -896,8 +896,15 @@ export function renderQuickExpenseModalHtml() {
       </select>
     </div>
 
-    <div class="space-y-1">
-      <label class="block text-[10px] font-bold uppercase text-slate-500">Người chi</label>
+    const selectedShow = activeShows.find(s => s.id === q.showId) || activeShows[0] || null;
+    const participantIds = Array.from(new Set([
+      ...(Array.isArray(selectedShow?.memberIds) ? selectedShow.memberIds : []),
+      ...(selectedShow?.ownerId ? [selectedShow.ownerId] : []),
+      ...(uid ? [uid] : [])
+    ].filter(Boolean)));
+    const activePayerId = participantIds.includes(q.payerId)
+      ? q.payerId
+      : (participantIds.includes(uid) ? uid : (participantIds[0] || uid));
       <select onchange="appActions.selectQuickExpensePayer(this.value)" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
         ${(state.members || []).map(m => `<option value="${escapeHtml(m.id)}" ${(q.payerId || uid) === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
       </select>
