@@ -266,11 +266,11 @@ export function renderBottomNavHtml() {
         <div class="flex items-center justify-around gap-1 min-w-0 sm:contents">
           <button type="button" onclick="appActions.setTab('shows')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'shows' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-table-list text-[15px] sm:text-base transition-colors ${state.activeTab === 'shows' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">DS SHOW</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">DS SHOW</span>
           </button>
           <button type="button" onclick="appActions.setTab('matrix')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${isMatrixOrCrew ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-calendar-days text-[15px] sm:text-base transition-colors ${isMatrixOrCrew ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">CÔNG TÁC T${state.selectedMonth}</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">CÔNG TÁC T${state.selectedMonth}</span>
           </button>
         </div>
 
@@ -281,11 +281,11 @@ export function renderBottomNavHtml() {
         <div class="flex items-center justify-around gap-1 min-w-0 sm:contents">
           <button type="button" onclick="appActions.setTab('ctp')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'ctp' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-file-invoice-dollar text-[15px] sm:text-base transition-colors ${state.activeTab === 'ctp' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">TÍNH CTP</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">TÍNH CTP</span>
           </button>
           <button type="button" onclick="appActions.setTab('owner_stats')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'owner_stats' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
             <i class="fa-solid fa-wallet text-[15px] sm:text-base transition-colors ${state.activeTab === 'owner_stats' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
-            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1">CÔNG NỢ</span>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">CÔNG NỢ</span>
           </button>
         </div>
       </div>
