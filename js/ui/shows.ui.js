@@ -18,11 +18,55 @@ function isLandscapePhoneNow() {
   return typeof window !== 'undefined' && window.innerWidth > window.innerHeight && window.innerHeight <= 560 && window.innerWidth <= 960;
 }
 
+function parseIsoDateParts(rawDate) {
+  if (!rawDate) return null;
+  if (rawDate instanceof Date && !Number.isNaN(rawDate.getTime())) {
+    return {
+      day: rawDate.getDate(),
+      month: rawDate.getMonth() + 1,
+      year: rawDate.getFullYear()
+    };
+  }
+  const str = String(rawDate).trim();
+  const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoMatch) {
+    return {
+      year: Number(isoMatch[1]),
+      month: Number(isoMatch[2]),
+      day: Number(isoMatch[3])
+    };
+  }
+  const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})(?:[-/](\d{2,4}))?/);
+  if (dmyMatch) {
+    return {
+      day: Number(dmyMatch[1]),
+      month: Number(dmyMatch[2]),
+      year: dmyMatch[3] ? Number(dmyMatch[3]) : Number(state.selectedYear || new Date().getFullYear())
+    };
+  }
+  return null;
+}
+
 function formatCompactDate(startDate, endDate) {
-  const s = formatDayMonth(startDate) || '';
-  const e = endDate && endDate !== startDate ? (formatDayMonth(endDate) || '') : '';
-  if (!s && !e) return '-';
-  return e && e !== s ? `${s} → ${e}` : s;
+  const sParts = parseIsoDateParts(startDate);
+  const eParts = parseIsoDateParts(endDate || startDate);
+
+  if (!sParts) {
+    const sFallback = formatDayMonth(startDate) || '';
+    const eFallback = endDate && endDate !== startDate ? (formatDayMonth(endDate) || '') : '';
+    if (!sFallback && !eFallback) return '-';
+    return eFallback && eFallback !== sFallback ? `${sFallback}→${eFallback}` : sFallback;
+  }
+
+  if (!eParts || (sParts.day === eParts.day && sParts.month === eParts.month && sParts.year === eParts.year)) {
+    return `${sParts.day}/${sParts.month}`;
+  }
+
+  if (sParts.month === eParts.month && sParts.year === eParts.year) {
+    return `${sParts.day}→${eParts.day}/${sParts.month}`;
+  }
+
+  return `${sParts.day}/${sParts.month}→${eParts.day}/${eParts.month}`;
 }
 
 function getStatusTextMeta(sh) {
@@ -31,22 +75,22 @@ function getStatusTextMeta(sh) {
       label: 'Đã hủy',
       textCls: 'text-[#dc2626] font-semibold',
       rowCls: 'bg-[#fff5f5] hover:bg-[#fee2e2]/60',
-      stickyCls: 'bg-[#fff5f5]'
+      stickyBg: '#fff5f5'
     };
   }
   if (sh.isHold) {
     return {
       label: 'Giữ lịch',
       textCls: 'text-[#b46905] font-bold',
-      rowCls: 'bg-[#fffbeb] hover:bg-[#fef3c7]/80 border-l-[3px] border-l-[#f7b731]',
-      stickyCls: 'bg-[#fffbeb]'
+      rowCls: 'bg-[#fffbeb] hover:bg-[#fef3c7]/80',
+      stickyBg: '#fffbeb'
     };
   }
   return {
     label: 'Đã chốt',
     textCls: 'text-[#1d8f7d] font-semibold',
     rowCls: 'bg-white hover:bg-[#f8f9fa]',
-    stickyCls: 'bg-white'
+    stickyBg: '#ffffff'
   };
 }
 
@@ -63,7 +107,7 @@ function renderFilterMemberPillHtml(member) {
       type="button"
       onclick="appActions.setFilterMember('${escapeHtml(member.id)}')"
       style="${styleStr}"
-      class="h-[22px] px-2 rounded-[5px] text-[10px] font-bold tracking-wide uppercase inline-flex items-center justify-center shrink-0 cursor-pointer transition hover:opacity-100"
+      class="h-[22px] px-2 rounded-[5px] text-[10px] font-bold tracking-wide uppercase whitespace-nowrap inline-flex items-center justify-center shrink-0 cursor-pointer transition hover:opacity-100"
     >${escapeHtml(member.name)}</button>
   `;
 }
@@ -73,7 +117,7 @@ function renderCrewBadgeInRowHtml(memberId) {
   return `
     <span
       style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}"
-      class="inline-flex items-center h-[19px] px-2 rounded-[5px] text-[10px] font-bold uppercase tracking-wide"
+      class="inline-flex items-center h-[19px] px-2 rounded-[5px] text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0"
     >${escapeHtml(m.name)}</span>
   `;
 }
@@ -98,18 +142,51 @@ function renderTableHtml(filtered) {
       style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
       class="flex-1 min-h-0 min-w-0 relative bg-white p-2 sm:p-2.5"
     >
+      <style>
+        .as-shows-sticky-stt {
+          position: sticky;
+          left: 0;
+          width: 36px;
+          min-width: 36px;
+          max-width: 36px;
+        }
+        .as-shows-sticky-loc {
+          position: sticky;
+          left: 36px;
+          width: 132px;
+          min-width: 132px;
+          max-width: 132px;
+          box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.08);
+        }
+        @media (min-width: 640px) {
+          .as-shows-sticky-loc {
+            width: 168px;
+            min-width: 168px;
+            max-width: 168px;
+          }
+        }
+        @media (orientation: landscape) and (max-height: 560px) {
+          .as-shows-filter-bar {
+            display: block !important;
+          }
+          .as-datebar-show-actions {
+            display: none !important;
+          }
+        }
+      </style>
+
       <div class="inline-block min-w-full border border-[#dce2ea] rounded-[6px] overflow-hidden bg-white align-top">
-        <table style="min-width: 780px;" class="as-ledger-table w-full sm:table-fixed border-collapse text-[11px] tabular-nums">
+        <table style="min-width: 880px;" class="as-ledger-table w-full border-collapse text-[11px] tabular-nums">
           <thead class="sticky top-0 z-20">
             <tr class="bg-[#f1f4f9] text-[#22252f] font-bold text-[11px] border-b border-[#dce2ea]">
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] w-10 text-center">STT</th>
-              <th class="sticky left-0 z-20 bg-[#f1f4f9] py-2 px-2.5 border-r border-[#dce2ea] text-left w-36 sm:w-44">Địa điểm</th>
-              <th class="py-2 px-2.5 border-r border-[#dce2ea] bg-[#f1f4f9] text-left w-32 sm:w-36">Tên show - Đối tác</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-24 sm:w-28 whitespace-nowrap">Ngày</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-left min-w-[190px] sm:w-auto">Nhân sự</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-20 sm:w-24">Chủ show</th>
-              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-20 sm:w-24">Người tạo</th>
-              <th class="py-2 px-2 bg-[#f1f4f9] text-center w-20 whitespace-nowrap">Trạng thái</th>
+              <th class="as-shows-sticky-stt z-30 bg-[#f1f4f9] py-2 px-1 border-r border-[#dce2ea] text-center whitespace-nowrap">STT</th>
+              <th class="as-shows-sticky-loc z-30 bg-[#f1f4f9] py-2 px-2.5 border-r border-[#dce2ea] text-left whitespace-nowrap">Địa điểm</th>
+              <th class="py-2 px-2.5 border-r border-[#dce2ea] bg-[#f1f4f9] text-left w-36 whitespace-nowrap">Tên show - Đối tác</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-28 whitespace-nowrap">Ngày</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-left min-w-[230px] whitespace-nowrap">Nhân sự</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-24 whitespace-nowrap">Chủ show</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-24 whitespace-nowrap">Người tạo</th>
+              <th class="py-2 px-2 bg-[#f1f4f9] text-center w-24 whitespace-nowrap">Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -128,8 +205,8 @@ function renderTableHtml(filtered) {
 
               return `
                 <tr onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="cursor-pointer transition-colors ${st.rowCls}">
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center text-[11px] text-slate-500">${idx + 1}</td>
-                  <td class="sticky left-0 z-10 ${st.stickyCls} py-1.5 px-2.5 border-r border-b border-[#dce2ea] font-bold text-[#22252f]">
+                  <td style="background-color:${st.stickyBg};${sh.isHold ? 'box-shadow: inset 3px 0 0 #f7b731;' : ''}" class="as-shows-sticky-stt z-10 py-1.5 px-1 border-r border-b border-[#eaedf1] text-center text-[11px] text-slate-500 font-semibold">${idx + 1}</td>
+                  <td style="background-color:${st.stickyBg};" class="as-shows-sticky-loc z-10 py-1.5 px-2.5 border-r border-b border-[#dce2ea] font-bold text-[#22252f]">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="w-2 h-2 rounded-full shrink-0 border border-black/15" style="background-color:${sh.color || '#dbeafe'}"></span>
                       <span class="truncate ${sh.isCancelled ? 'line-through text-[#dc2626]' : ''}">${escapeHtml(cleanLoc)}</span>
@@ -142,19 +219,19 @@ function renderTableHtml(filtered) {
                   <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center font-semibold text-slate-800 whitespace-nowrap">
                     ${escapeHtml(dateStr)}
                   </td>
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] min-w-[190px] sm:w-auto">
+                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] min-w-[230px]">
                     <div class="flex flex-wrap gap-1">
                       ${(sh.memberIds || []).map(mid => renderCrewBadgeInRowHtml(mid)).join('')}
                       ${(sh.externalCrew || []).map((p, eIdx) => {
                         const extLabel = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-                        return `<span class="inline-flex items-center h-[19px] px-2 rounded-[5px] bg-[#eef0f7] text-[#22252f] text-[10px] font-semibold">CTV: ${escapeHtml(extLabel)}</span>`;
+                        return `<span class="inline-flex items-center h-[19px] px-2 rounded-[5px] bg-[#eef0f7] text-[#22252f] text-[10px] font-semibold whitespace-nowrap shrink-0">CTV: ${escapeHtml(extLabel)}</span>`;
                       }).join('')}
                     </div>
                   </td>
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center truncate">
+                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center whitespace-nowrap">
                     <span class="font-semibold text-slate-700">${escapeHtml(owner.name)}</span>
                   </td>
-                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center truncate">
+                  <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center whitespace-nowrap">
                     <span class="text-slate-500">${escapeHtml(creator.name)}</span>
                   </td>
                   <td class="py-1.5 px-2 border-b border-[#eaedf1] text-center whitespace-nowrap">
@@ -226,11 +303,11 @@ export function renderShowsTabHtml() {
                 class="w-full h-7 pl-7 pr-2.5 bg-white border border-[#dce2ea] rounded-[5px] text-[11px] text-[#22252f] placeholder:text-slate-400 focus:outline-none focus:border-[#38cab3]"
               />
             </div>
-            <button type="button" onclick="appActions.openZaloTomorrowModal()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold bg-[#38cab3] hover:bg-[#2eb8a2] text-white inline-flex items-center gap-1 shrink-0 transition cursor-pointer">
+            <button type="button" onclick="appActions.openZaloTomorrowModal()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold bg-[#38cab3] hover:bg-[#2eb8a2] text-white inline-flex items-center gap-1 shrink-0 whitespace-nowrap transition cursor-pointer">
               ${SVG.list}
               <span>Điểm danh Mai</span>
             </button>
-            <button type="button" onclick="appActions.toggleAllMonths()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold border shrink-0 transition cursor-pointer ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-[#22252f] border-[#dce2ea] hover:bg-[#f8f9fa]'}">
+            <button type="button" onclick="appActions.toggleAllMonths()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold border shrink-0 whitespace-nowrap transition cursor-pointer ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-[#22252f] border-[#dce2ea] hover:bg-[#f8f9fa]'}">
               <span id="as-shows-month-count">${state.filterAllMonthsInList ? `Tất cả (${state.shows.length})` : `T${state.selectedMonth} (${filtered.length})`}</span>
             </button>
           </div>
@@ -239,7 +316,7 @@ export function renderShowsTabHtml() {
             <button
               type="button"
               onclick="appActions.setFilterMember('all')"
-              class="h-[22px] px-2.5 rounded-[5px] text-[10px] font-bold uppercase tracking-wide shrink-0 cursor-pointer transition ${
+              class="h-[22px] px-2.5 rounded-[5px] text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0 cursor-pointer transition ${
                 state.filterMemberId === 'all'
                   ? 'bg-[#22252f] text-white'
                   : 'bg-[#eef0f7] text-[#22252f] hover:bg-slate-200'
