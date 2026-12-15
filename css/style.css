@@ -1327,3 +1327,19 @@ html, body {
     pointer-events: none !important;
   }
 }
+
+
+/* ================= FONT BAOMOI CHO TRANG ADMIN ================= */
+@font-face {
+  font-family: 'Baomoi';
+  src: url('../assets/fonts/Baomoi-Regular.woff') format('woff'),
+       url('../assets/fonts/Baomoi-Regular.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.as-admin-portal,
+.as-admin-portal * {
+  font-family: 'Baomoi', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
