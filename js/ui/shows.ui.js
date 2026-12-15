@@ -1,6 +1,6 @@
 import { state } from '../state/store.js';
 import { POST_STATUS_OPTIONS } from '../config/constants.js';
-import { escapeHtml, formatDayMonth, getMember, formatMemberRolesClean, formatShowDatesSmart } from '../utils/helpers.js';
+import { escapeHtml, formatDayMonth, getMember, formatMemberRolesClean, formatShowDatesSmart, getShowActiveDates, getMemberShowDates } from '../utils/helpers.js';
 import { canEditShow, getFilteredShows, getVisiblePartnerText } from '../services/show.service.js';
 
 const SVG = {
@@ -16,57 +16,6 @@ const SVG = {
 
 function isLandscapePhoneNow() {
   return typeof window !== 'undefined' && window.innerWidth > window.innerHeight && window.innerHeight <= 560 && window.innerWidth <= 960;
-}
-
-function parseIsoDateParts(rawDate) {
-  if (!rawDate) return null;
-  if (rawDate instanceof Date && !Number.isNaN(rawDate.getTime())) {
-    return {
-      day: rawDate.getDate(),
-      month: rawDate.getMonth() + 1,
-      year: rawDate.getFullYear()
-    };
-  }
-  const str = String(rawDate).trim();
-  const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (isoMatch) {
-    return {
-      year: Number(isoMatch[1]),
-      month: Number(isoMatch[2]),
-      day: Number(isoMatch[3])
-    };
-  }
-  const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})(?:[-/](\d{2,4}))?/);
-  if (dmyMatch) {
-    return {
-      day: Number(dmyMatch[1]),
-      month: Number(dmyMatch[2]),
-      year: dmyMatch[3] ? Number(dmyMatch[3]) : Number(state.selectedYear || new Date().getFullYear())
-    };
-  }
-  return null;
-}
-
-function formatCompactDate(startDate, endDate) {
-  const sParts = parseIsoDateParts(startDate);
-  const eParts = parseIsoDateParts(endDate || startDate);
-
-  if (!sParts) {
-    const sFallback = formatDayMonth(startDate) || '';
-    const eFallback = endDate && endDate !== startDate ? (formatDayMonth(endDate) || '') : '';
-    if (!sFallback && !eFallback) return '-';
-    return eFallback && eFallback !== sFallback ? `${sFallback}→${eFallback}` : sFallback;
-  }
-
-  if (!eParts || (sParts.day === eParts.day && sParts.month === eParts.month && sParts.year === eParts.year)) {
-    return `${sParts.day}/${sParts.month}`;
-  }
-
-  if (sParts.month === eParts.month && sParts.year === eParts.year) {
-    return `${sParts.day}→${eParts.day}/${sParts.month}`;
-  }
-
-  return `${sParts.day}/${sParts.month}→${eParts.day}/${eParts.month}`;
 }
 
 function getStatusTextMeta(sh) {
@@ -397,6 +346,7 @@ export function renderDetailModalHtml() {
   const curPost = sh.postStatus || 'pending';
   const st = getStatusTextMeta(sh);
   const dateRange = formatShowDatesSmart(sh);
+  const fullDates = getShowActiveDates(sh);
 
   return `
     <div onclick="appActions.closeShowDetail()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
@@ -431,7 +381,11 @@ export function renderDetailModalHtml() {
             <div class="space-y-1 text-[11px]">
               ${(sh.memberIds || []).map(id => {
                 const roleStr = formatMemberRolesClean(sh.roles?.[id]);
-                return `<div class="flex items-center gap-1.5 text-slate-800"><span>-</span>${renderCrewBadgeInRowHtml(id)}${roleStr ? `<span>-</span><span class="text-slate-600">${escapeHtml(roleStr)}</span>` : ''}</div>`;
+                const mDates = getMemberShowDates(sh, id);
+                const mDateTag = mDates.length < fullDates.length
+                  ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#0f766e] text-[9.5px] font-bold">${escapeHtml(formatShowDatesSmart({ activeDates: mDates }))}</span>`
+                  : '';
+                return `<div class="flex flex-wrap items-center gap-1.5 text-slate-800"><span>-</span>${renderCrewBadgeInRowHtml(id)}${mDateTag}${roleStr ? `<span>-</span><span class="text-slate-600">${escapeHtml(roleStr)}</span>` : ''}</div>`;
               }).join('')}
               ${(sh.externalCrew || []).length > 0 ? `
                 <div class="border-t border-[#eaedf1] pt-1.5 mt-1.5 space-y-1">
