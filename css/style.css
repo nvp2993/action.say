@@ -1338,3 +1338,50 @@ html, body {
 .as-admin-portal {
   letter-spacing: -0.01em;
 }
+
+
+/* Fix vuot ngang & hien thi ro tren iPhone 13 Pro */
+#as-shows-table-region,
+.as-matrix-scroll-wrap {
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-x pan-y !important;
+}
+
+.as-shows-filter-bar .as-member-filter-strip {
+  display: flex !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+/* Hang tieu de & border ro net */
+.as-ledger-table thead th,
+.as-matrix-table thead th {
+  background-color: #f1f4f9 !important;
+  color: #22252f !important;
+  border-color: #dce2ea !important;
+}
+
+.as-ledger-table td,
+.as-matrix-table td {
+  border-color: #eaedf1 !important;
+}
+
+/* Nut nam 2026 | 2027 ro rang hon */
+.as-year-btn.active {
+  background-color: #22252f !important;
+  color: #ffffff !important;
+  border: 1px solid #22252f !important;
+}
+
+.as-year-btn.inactive {
+  background-color: #ffffff !important;
+  color: #22252f !important;
+  border: 1px solid #d5dbe3 !important;
+}
+
+/* Nut NO SHOW dung bo goc 5px dong bo */
+button[data-action="open-add-show"] {
+  border-radius: 5px !important;
+}
