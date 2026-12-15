@@ -247,6 +247,7 @@ function renderSwitchHtml({ checked = false, onclick = '', label = '', activeBg 
     </button>
   `;
 }
+
 export function renderFormModalHtml() {
   const f = state.formModal;
   if (!f) return '';
@@ -392,11 +393,11 @@ export function renderFormModalHtml() {
                     <span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'};" class="h-[20px] px-1.5 rounded-[4px] text-[9.5px] font-bold uppercase inline-flex items-center shrink-0">${escapeHtml(m.name)}</span>
                     ${isPartialDays ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#0f766e] text-[9px] font-bold shrink-0">${memDates.length}/${activeDates.length}d</span>` : ''}
                     ${busyShows.length > 0 ? `
-  <span title="Trùng lịch: ${escapeHtml(busyShows.join(', '))}" class="h-[20px] px-1.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[9.5px] font-semibold inline-flex items-center gap-1 min-w-0 max-w-full">
-    <span class="shrink-0">${M_SVG.warn}</span>
-    <span class="truncate">Trùng lịch: <b>${escapeHtml(busyShows.join(', '))}</b></span>
-  </span>
-` : (isPartialDays && !isDateOpen ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : '')}
+                      <span title="Trùng lịch: ${escapeHtml(busyShows.join(', '))}" class="h-[20px] px-1.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[9.5px] font-semibold inline-flex items-center gap-1 min-w-0 max-w-full">
+                        <span class="shrink-0">${M_SVG.warn}</span>
+                        <span class="truncate">Trùng lịch: <b>${escapeHtml(busyShows.join(', '))}</b></span>
+                      </span>
+                    ` : (isPartialDays && !isDateOpen ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : '')}
                   </div>
                   ${activeDates.length > 1 ? renderSwitchHtml({
                     checked: isDateOpen,
@@ -761,7 +762,8 @@ export function renderCrewManifestModalHtml() {
       const roleText = Array.isArray(ext?.roles) && ext.roles.length > 0 ? ` (${ext.roles.join(', ')})` : '';
       return `${(sh.memberIds || []).length + j + 1}. ${extName}${roleText} | CCCD: ${ext?.cccd || 'Chưa cập nhật'} | SĐT: ${ext?.phone || '-'}`;
     })
-  ].join('\n');
+  ].join('
+');
 
   const draftVal = typeof state.crewManifestDraft === 'string' ? state.crewManifestDraft : defaultText;
 
@@ -883,6 +885,15 @@ export function renderQuickExpenseModalHtml() {
   });
 
   const drafts = Array.isArray(q.drafts) && q.drafts.length ? q.drafts : [{ id: '', title: '', amountRaw: '' }];
+  const selectedShow = activeShows.find(s => s.id === q.showId) || activeShows[0] || null;
+  const participantIds = Array.from(new Set([
+    ...(Array.isArray(selectedShow?.memberIds) ? selectedShow.memberIds : []),
+    ...(selectedShow?.ownerId ? [selectedShow.ownerId] : []),
+    ...(uid ? [uid] : [])
+  ].filter(Boolean)));
+  const activePayerId = participantIds.includes(q.payerId)
+    ? q.payerId
+    : (participantIds.includes(uid) ? uid : (participantIds[0] || uid));
 
   const bodyHtml = activeShows.length === 0 ? `
     <div class="py-8 text-center text-[11px] text-slate-500 bg-[#f8f9fa] rounded-[5px] border border-[#eaedf1]">
@@ -896,7 +907,8 @@ export function renderQuickExpenseModalHtml() {
       </select>
     </div>
 
-<label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Người chi</label>
+    <div class="space-y-1.5">
+      <label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Người chi</label>
       <div class="flex flex-wrap gap-1.5 p-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea]">
         ${participantIds.map(pid => {
           const pm = getMember(pid);
@@ -914,6 +926,7 @@ export function renderQuickExpenseModalHtml() {
           `;
         }).join('')}
       </div>
+    </div>
 
     <div class="space-y-1.5">
       <div class="flex items-center justify-between">
