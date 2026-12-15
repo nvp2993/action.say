@@ -231,18 +231,22 @@ export function renderPinModalHtml() {
   });
 }
 
-function renderSwitchHtml({ checked = false, onchange = '', label = '', activeBg = 'bg-[#e11d48]' }) {
+function renderSwitchHtml({ checked = false, onclick = '', label = '', activeBg = 'bg-[#e11d48]' }) {
   return `
-    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none shrink-0">
+    <button
+      type="button"
+      role="switch"
+      aria-checked="${checked ? 'true' : 'false'}"
+      onclick="${onclick}"
+      class="inline-flex items-center gap-1.5 cursor-pointer select-none shrink-0 bg-transparent border-0 p-0"
+    >
       ${label ? `<span class="text-[10px] font-semibold ${checked ? 'text-[#181a20]' : 'text-slate-500'}">${escapeHtml(label)}</span>` : ''}
       <span class="relative inline-flex items-center w-7 h-4 rounded-full transition-colors ${checked ? activeBg : 'bg-[#dce2ea]'}">
-        <input type="checkbox" ${checked ? 'checked' : ''} onchange="${onchange}" class="sr-only" />
         <span class="w-3 h-3 rounded-full bg-white shadow-xs transition-transform ${checked ? 'translate-x-3.5' : 'translate-x-0.5'}"></span>
       </span>
-    </label>
+    </button>
   `;
 }
-
 export function renderFormModalHtml() {
   const f = state.formModal;
   if (!f) return '';
