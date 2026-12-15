@@ -423,7 +423,7 @@ function renderShowSummaryTableHtml(filteredShows, todayKey) {
   `;
 }
 
-/* ================= BẢNG THI ĐUA 13 NHÂN SỰ (MÀU RIÊNG BIỆT + PHỤ NHỎ GỌN) ================= */
+/* ================= THI ĐUA EKIP 1 CỘT DỌC (4 COLS PHẢI) ================= */
 function renderCrewLeaderboardHtml(membersSorted) {
   const now = new Date();
   const perfMode = state.adminPerfMode || 'month';
@@ -456,26 +456,26 @@ function renderCrewLeaderboardHtml(membersSorted) {
   const yearOptions = Array.from(new Set([...(state.visibleYears || [2026, 2027]), perfYear])).sort((a, b) => a - b);
 
   const filterControlsHtml = `
-    <div class="inline-flex p-0.5 rounded-[5px] bg-[#f4f6fa] border border-[#eaedf1] text-[11px] font-semibold">
-      <button type="button" onclick="adminProActions.setPerfPeriodMode('month')" class="px-2.5 py-1 rounded-[4px] transition ${perfMode === 'month' ? 'bg-[#38cab3] text-white' : 'text-slate-500 hover:text-slate-900'}">Theo Tháng</button>
-      <button type="button" onclick="adminProActions.setPerfPeriodMode('year')" class="px-2.5 py-1 rounded-[4px] transition ${perfMode === 'year' ? 'bg-[#38cab3] text-white' : 'text-slate-500 hover:text-slate-900'}">Theo Năm</button>
+    <div class="inline-flex p-0.5 rounded-[5px] bg-[#f4f6fa] border border-[#eaedf1] text-[10px] font-semibold">
+      <button type="button" onclick="adminProActions.setPerfPeriodMode('month')" class="px-2 py-0.5 rounded-[4px] transition ${perfMode === 'month' ? 'bg-[#38cab3] text-white' : 'text-slate-500 hover:text-slate-900'}">Theo Tháng</button>
+      <button type="button" onclick="adminProActions.setPerfPeriodMode('year')" class="px-2 py-0.5 rounded-[4px] transition ${perfMode === 'year' ? 'bg-[#38cab3] text-white' : 'text-slate-500 hover:text-slate-900'}">Theo Năm</button>
     </div>
     ${perfMode === 'month' ? `
-      <select onchange="adminProActions.setPerfPeriodValue(this.value)" class="h-7 px-2 rounded-[5px] bg-white border border-[#eaedf1] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#38cab3]">
+      <select onchange="adminProActions.setPerfPeriodValue(this.value)" class="h-6 px-1.5 rounded-[5px] bg-white border border-[#eaedf1] text-[10.5px] font-semibold text-slate-700 focus:outline-none focus:border-[#38cab3]">
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => `<option value="${m}" ${perfMonth === m ? 'selected' : ''}>Tháng ${m}/${perfYear}</option>`).join('')}
       </select>
     ` : `
-      <select onchange="adminProActions.setPerfPeriodValue(this.value)" class="h-7 px-2 rounded-[5px] bg-white border border-[#eaedf1] text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#38cab3]">
+      <select onchange="adminProActions.setPerfPeriodValue(this.value)" class="h-6 px-1.5 rounded-[5px] bg-white border border-[#eaedf1] text-[10.5px] font-semibold text-slate-700 focus:outline-none focus:border-[#38cab3]">
         ${yearOptions.map(y => `<option value="${y}" ${perfYear === y ? 'selected' : ''}>Năm ${y}</option>`).join('')}
       </select>
     `}
   `;
 
   return `
-    <div class="bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs space-y-4">
-      ${renderSectionHeadingHtml(`Thi đua ekip (${perfMode === 'month' ? `T${perfMonth}/${perfYear}` : `Năm ${perfYear}`} • ${periodShows.length} show)`, filterControlsHtml)}
+    <div class="bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs flex flex-col space-y-3">
+      ${renderSectionHeadingHtml(`Thi đua ekip (${periodShows.length} show)`, filterControlsHtml)}
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3.5 pt-0.5 tabular-nums">
+      <div class="max-h-[420px] overflow-y-auto custom-scroll space-y-2.5 pr-1 tabular-nums">
         ${ranked.map((m, idx) => {
           const rank = idx + 1;
           const pct = m.cnt > 0 ? Math.min(100, Math.max(8, Math.round((m.cnt / maxCnt) * 100))) : 0;
@@ -483,15 +483,14 @@ function renderCrewLeaderboardHtml(membersSorted) {
           const barColor = CREW_DISTINCT_PALETTE[idx % CREW_DISTINCT_PALETTE.length];
 
           return `
-            <div class="space-y-1.5">
+            <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span style="color:${barColor}; border-color:${barColor}33; background-color:${barColor}12;" class="px-1.5 py-0.5 rounded-[4px] border text-[9.5px] font-bold shrink-0">#${String(rank).padStart(2, '0')}</span>
+                  <span style="color:${barColor}; border-color:${barColor}33; background-color:${barColor}12;" class="px-1.5 py-0.2 rounded-[4px] border text-[9.5px] font-bold shrink-0">#${String(rank).padStart(2, '0')}</span>
                   <span class="text-xs font-bold text-[#22252f] truncate">${escapeHtml(m.shortLabel || m.name)}</span>
                   ${rank === 1 && m.cnt > 0 ? `<span class="px-1.5 py-0.2 rounded-[3px] bg-amber-100 text-amber-800 text-[9px] font-bold uppercase shrink-0">MVP</span>` : ''}
                 </div>
                 <div class="inline-flex items-center gap-1 text-[10.5px] shrink-0">
-                  <span style="color:${barColor}" class="inline-flex items-center">${ICONS.trendUp}</span>
                   <span class="font-bold text-slate-700">${m.cnt} show</span>
                   <span class="text-[10px] text-slate-400">(${sharePct}%)</span>
                 </div>
@@ -509,7 +508,7 @@ function renderCrewLeaderboardHtml(membersSorted) {
   `;
 }
 
-/* ================= TỔNG QUAN (TIMELINE 8 COLS TRÁI + THI ĐUA DỌC 4 COLS PHẢI) ================= */
+/* ================= TỔNG QUAN (TIMELINE 8 COLS TRÁI + THI ĐUA 1 CỘT DỌC 4 COLS PHẢI) ================= */
 function renderOverviewTabHtml(membersSorted, filteredShows) {
   const allShows = Array.isArray(state.shows) ? state.shows : [];
   const validShows = allShows.filter(s => s && !s.isCancelled && !s.isHold);
@@ -612,26 +611,26 @@ function renderOverviewTabHtml(membersSorted, filteredShows) {
         </div>
       </div>
 
-      <!-- 2. TIMELINE RỘNG 8 COLS BÊN TRÁI + THI ĐUA 1 HÀNG DỌC 4 COLS BÊN PHẢI -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+      <!-- 2. TIMELINE RỘNG 8 COLS BÊN TRÁI + THI ĐUA 1 CỘT DỌC 4 COLS BÊN PHẢI -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <div class="xl:col-span-8 bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs flex flex-col">
           ${renderSectionHeadingHtml(`Timeline hoạt động (${timelineItems.length})`)}
 
-          <div class="flex-1 min-h-0 max-h-[540px] overflow-y-auto custom-scroll pt-3.5 pr-1">
+          <div class="max-h-[420px] overflow-y-auto custom-scroll pt-3.5 pr-1">
             ${timelineItems.length === 0 ? `
               <div class="text-slate-400 py-10 text-center text-xs">Chưa có lịch sử hoạt động</div>
             ` : `
-              <ol class="relative border-l border-[#eaedf1] ml-2.5 space-y-3">
+              <ol class="relative border-l border-[#eaedf1] ml-2.5 space-y-3.5">
                 ${timelineItems.map((item, idx) => {
                   const ringColor = ringColors[idx % ringColors.length];
                   return `
-                    <li class="ml-4 flex items-start justify-between gap-3">
+                    <li class="ml-4">
                       <span style="border-color: ${ringColor};" class="absolute -left-[6px] mt-1 w-2.5 h-2.5 rounded-full bg-white border-[2px]"></span>
-                      <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-bold text-[#22252f]">${escapeHtml(item.actor)}</span>
-                        <span class="text-[11.5px] text-slate-500 ml-1.5">${escapeHtml(item.text)}</span>
+                        <span class="text-[10.5px] text-slate-400 shrink-0">${escapeHtml(item.time)}</span>
                       </div>
-                      <span class="text-[10.5px] text-slate-400 shrink-0">${escapeHtml(item.time)}</span>
+                      <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">${escapeHtml(item.text)}</p>
                     </li>
                   `;
                 }).join('')}
@@ -640,7 +639,7 @@ function renderOverviewTabHtml(membersSorted, filteredShows) {
           </div>
         </div>
 
-        <div class="xl:col-span-4 flex flex-col">
+        <div class="xl:col-span-4">
           ${renderCrewLeaderboardHtml(membersSorted)}
         </div>
       </div>
