@@ -392,11 +392,11 @@ export function renderFormModalHtml() {
                     <span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'};" class="h-[20px] px-1.5 rounded-[4px] text-[9.5px] font-bold uppercase inline-flex items-center shrink-0">${escapeHtml(m.name)}</span>
                     ${isPartialDays ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#0f766e] text-[9px] font-bold shrink-0">${memDates.length}/${activeDates.length}d</span>` : ''}
                     ${busyShows.length > 0 ? `
-                      <span title="Trùng: ${escapeHtml(busyShows.join(', '))}" class="h-[20px] px-1.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[9.5px] font-semibold inline-flex items-center gap-1 min-w-0 max-w-full">
-                        <span class="shrink-0">${M_SVG.warn}</span>
-                        <span class="truncate">${escapeHtml(busyShows.join(', '))}</span>
-                      </span>
-                    ` : (isPartialDays && !isDateOpen ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : '')}
+  <span title="Trùng lịch: ${escapeHtml(busyShows.join(', '))}" class="h-[20px] px-1.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[9.5px] font-semibold inline-flex items-center gap-1 min-w-0 max-w-full">
+    <span class="shrink-0">${M_SVG.warn}</span>
+    <span class="truncate">Trùng lịch: <b>${escapeHtml(busyShows.join(', '))}</b></span>
+  </span>
+` : (isPartialDays && !isDateOpen ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : '')}
                   </div>
                   ${activeDates.length > 1 ? renderSwitchHtml({
                     checked: isDateOpen,
