@@ -386,22 +386,27 @@ export function renderFormModalHtml() {
 
             return `
               <div class="p-2 rounded-[5px] bg-white border ${busyShows.length > 0 ? 'border-[#fda4af]' : 'border-[#dce2ea]'} space-y-1.5">
-                <!-- TẦNG 1: TÊN + NHÃN NGÀY LẺ | SWITCH ĐỔI NGÀY -->
-                <div class="flex items-center justify-between gap-2 min-w-0">
-                  <div class="flex items-center gap-1.5 min-w-0">
+                <!-- TẦNG 1: TÊN + CẢNH BÁO TRÙNG (1 DÒNG) | SWITCH ĐỔI NGÀY -->
+                <div class="flex items-center justify-between gap-1.5 min-w-0">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-1">
                     <span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'};" class="h-[20px] px-1.5 rounded-[4px] text-[9.5px] font-bold uppercase inline-flex items-center shrink-0">${escapeHtml(m.name)}</span>
-                    ${isPartialDays ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#0f766e] text-[9px] font-bold shrink-0">${memDates.length}/${activeDates.length} ngày</span>` : ''}
-                    ${(isPartialDays && !isDateOpen) ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : ''}
+                    ${isPartialDays ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#0f766e] text-[9px] font-bold shrink-0">${memDates.length}/${activeDates.length}d</span>` : ''}
+                    ${busyShows.length > 0 ? `
+                      <span title="Trùng: ${escapeHtml(busyShows.join(', '))}" class="h-[20px] px-1.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[9.5px] font-semibold inline-flex items-center gap-1 min-w-0 max-w-full">
+                        <span class="shrink-0">${M_SVG.warn}</span>
+                        <span class="truncate">${escapeHtml(busyShows.join(', '))}</span>
+                      </span>
+                    ` : (isPartialDays && !isDateOpen ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : '')}
                   </div>
                   ${activeDates.length > 1 ? renderSwitchHtml({
                     checked: isDateOpen,
-                    onchange: `appActions.toggleMemberDateSwitch('${escapeHtml(mid)}', this.checked)`,
+                    onclick: `appActions.toggleMemberDateSwitch('${escapeHtml(mid)}', ${!isDateOpen})`,
                     label: 'Đổi ngày',
                     activeBg: 'bg-[#22252f]'
                   }) : ''}
                 </div>
 
-                <!-- TẦNG 2: HÀNG VAI TRÒ MẢNH + CẢNH BÁO TRÙNG 1 DÒNG -->
+                <!-- TẦNG 2: HÀNG VAI TRÒ MẢNH -->
                 <div class="flex items-center gap-1 flex-wrap">
                   ${(ROLE_OPTIONS || []).map(r => {
                     const roleId = typeof r === 'string' ? r : r.id;
@@ -411,14 +416,7 @@ export function renderFormModalHtml() {
                   }).join('')}
                 </div>
 
-                ${busyShows.length > 0 ? `
-                  <div class="py-1 px-2 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[10px] font-semibold flex items-center gap-1 min-w-0">
-                    <span class="shrink-0">${M_SVG.warn}</span>
-                    <span class="truncate">Trùng: <b>${escapeHtml(busyShows.join(', '))}</b></span>
-                  </div>
-                ` : ''}
-
-                <!-- TẦNG 3: DÃY NGÀY ĐI (MẶC ĐỊNH ẨN, BẬT SWITCH MỚI HIỆN) -->
+                <!-- TẦNG 3: DÃY NGÀY ĐI (CHỈ HIỆN KHI BẬT SWITCH) -->
                 ${isDateOpen ? `
                   <div class="pt-1.5 border-t border-dashed border-[#eaedf1] flex flex-wrap items-center gap-1">
                     ${activeDates.map(iso => {
