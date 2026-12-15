@@ -10,13 +10,8 @@ const H_SVG = {
   note: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
   bell: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
   clock: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
-  search: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
   list: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="18" x="5" y="3" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>`
 };
-
-function isLandscapePhoneNow() {
-  return typeof window !== 'undefined' && window.innerWidth > window.innerHeight && window.innerHeight <= 560 && window.innerWidth <= 960;
-}
 
 function getHeaderLogoSrc() {
   const custom =
@@ -70,7 +65,7 @@ export function renderUnifiedDateBarHtml(mode = 'shows') {
       </div>
       ${showZenBtn ? `
         <div class="as-divider-v"></div>
-        <button type="button" onclick="appActions.toggleZenFullscreen()" title="${isExpanded ? 'Thu gọn về bình thường' : 'Mở rộng bảng'}" class="shrink-0 h-6 px-2 rounded-[5px] text-[10.5px] font-semibold flex items-center justify-center transition cursor-pointer ${isExpanded ? 'bg-[#38cab3] text-white' : 'bg-[#eef0f7] hover:bg-slate-200 text-[#4d5875]'}">
+        <button type="button" onclick="appActions.toggleZenFullscreen()" title="${isExpanded ? 'Thu gọn về bình thường' : 'Mở rộng bảng'}" class="shrink-0 h-6 px-2.5 rounded-[5px] text-[10.5px] font-semibold flex items-center justify-center transition cursor-pointer ${isExpanded ? 'bg-[#38cab3] text-white' : 'bg-[#eef0f7] hover:bg-slate-200 text-[#4d5875]'}">
           <span>${isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
         </button>
       ` : ''}
@@ -78,11 +73,11 @@ export function renderUnifiedDateBarHtml(mode = 'shows') {
   `;
 }
 
-function getLiveMarqueeKey(badge, sentence) {
+function getLiveNoticeKey(badge, sentence) {
   return `${badge}::${sentence.replace(/<[^>]+>/g, '').trim()}`;
 }
 
-function isLiveMarqueeDismissed(key) {
+function isLiveNoticeDismissed(key) {
   if (!key) return false;
   try {
     return localStorage.getItem('as_live_marquee_dismissed_2026') === key;
@@ -104,39 +99,33 @@ function renderLiveMarqueeHtml() {
   let badge = 'TRỐNG LỊCH', isFree = true, sentence = '';
   if (todayShows.length > 0) {
     badge = 'HÔM NAY'; isFree = false;
-    sentence = `Bạn có <b>${todayShows.length} show</b> tại <b class="hl-loc">${escapeHtml(todayShows[0].location)}</b><span class="hl-reminder">— Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng.</span>`;
+    sentence = `Bạn có <b>${todayShows.length} show</b> tại <b>${escapeHtml(todayShows[0].location)}</b> — Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng.`;
   } else if (tmrShows.length > 0) {
     badge = 'NGÀY MAI'; isFree = false;
-    sentence = `Ngày mai bạn có <b>${tmrShows.length} show</b> tại <b class="hl-loc">${escapeHtml(tmrShows[0].location)}</b><span class="hl-reminder">— Chuẩn bị thiết bị sẵn sàng.</span>`;
+    sentence = `Ngày mai bạn có <b>${tmrShows.length} show</b> tại <b>${escapeHtml(tmrShows[0].location)}</b> — Chuẩn bị thiết bị sẵn sàng.`;
   } else {
-    sentence = `Hôm nay &amp; Ngày mai không có show — <b class="hl-crew">Tranh thủ trả deadline hoặc nghỉ ngơi, rủ anh em cà phê lụm job thêm.</b>`;
+    sentence = `Hôm nay &amp; Ngày mai không có show — Tranh thủ trả deadline hoặc nghỉ ngơi, rủ anh em cà phê lụm job thêm.`;
   }
 
-  const marqueeKey = getLiveMarqueeKey(badge, sentence);
-  if (isLiveMarqueeDismissed(marqueeKey)) return '';
+  const noticeKey = getLiveNoticeKey(badge, sentence);
+  if (isLiveNoticeDismissed(noticeKey)) return '';
 
   return `
-    <div data-live-marquee="true" data-marquee-key="${escapeHtml(marqueeKey)}" class="as-live-banner-upgraded">
-      <div class="as-ticker-wrap flex items-center w-full gap-1.5">
-        <div class="as-fixed-badge shrink-0 ${isFree ? 'free-mode' : ''}">
-          <span class="${isFree ? 'as-green-pulse-dot' : 'as-red-pulse-dot'}"></span>
+    <div data-live-marquee="true" data-marquee-key="${escapeHtml(noticeKey)}" class="bg-slate-800/90 border border-slate-700/80 rounded-[5px] px-2 py-1 flex items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span class="px-2 py-0.5 rounded-[4px] text-[10px] font-bold shrink-0 inline-flex items-center gap-1.5 ${isFree ? 'bg-[#38cab3]/20 text-[#5eead4]' : 'bg-[#f34343]/20 text-rose-300'}">
+          <span class="w-1.5 h-1.5 rounded-full ${isFree ? 'bg-[#38cab3]' : 'bg-[#f34343]'}"></span>
           <span>${badge}</span>
-        </div>
-        <div class="as-marquee-viewport flex-1 min-w-0 overflow-hidden">
-          <div class="as-marquee-track flex items-center w-max">
-            <div class="as-marquee-item whitespace-nowrap shrink-0 pr-8">${sentence}</div>
-            <div class="as-marquee-item whitespace-nowrap shrink-0 pr-8">${sentence}</div>
-            <div class="as-marquee-item whitespace-nowrap shrink-0 pr-8">${sentence}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          onclick="appActions.dismissLiveMarquee()"
-          title="Ẩn dòng thông báo"
-          aria-label="Ẩn dòng thông báo"
-          class="w-5 h-5 rounded-[5px] bg-slate-200/90 hover:bg-slate-300 text-slate-700 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition mr-1"
-        >✕</button>
+        </span>
+        <span class="text-slate-200 truncate">${sentence}</span>
       </div>
+      <button
+        type="button"
+        onclick="appActions.dismissLiveMarquee()"
+        title="Ẩn dòng thông báo"
+        aria-label="Ẩn dòng thông báo"
+        class="w-5 h-5 rounded-[4px] bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition"
+      >✕</button>
     </div>
   `;
 }
@@ -149,7 +138,6 @@ export function renderHeaderHtml(totalAlerts = 0) {
   const logoSrc = getHeaderLogoSrc();
   const isExpanded = !!state.zenFullscreen;
   const isShowsTab = state.activeTab === 'shows';
-  const isLandscape = isLandscapePhoneNow();
   const filteredShowsCount = isShowsTab ? getFilteredShows().length : 0;
 
   const uid = state.currentUserId;
@@ -161,8 +149,8 @@ export function renderHeaderHtml(totalAlerts = 0) {
   const alertCount = totalAlerts > 0 ? totalAlerts : activeHolds.length;
 
   return `
-    <header style="padding-top: max(14px, env(safe-area-inset-top)); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-[#22252f] text-white px-2.5 pb-2 shrink-0 border-b border-slate-800 z-30 space-y-1.5 tabular-nums">
-      <div class="as-header-top-row flex items-center justify-between gap-2">
+    <header style="padding-top: max(12px, env(safe-area-inset-top)); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-[#22252f] text-white px-2.5 pb-2 shrink-0 border-b border-slate-800 z-30 space-y-1.5 tabular-nums">
+      <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 shrink-0">
           <div onclick="appActions.tapLogoSecret()" class="w-8 h-8 rounded-[6px] bg-black overflow-hidden flex items-center justify-center shrink-0 border border-slate-700 cursor-pointer active:scale-95">
             <img data-brand-logo="true" src="${escapeHtml(logoSrc)}" onerror="this.onerror=null;this.src='${FALLBACK_LOGO_SVG}'" alt="Action x Say" class="w-full h-full object-cover" />
@@ -179,26 +167,9 @@ export function renderHeaderHtml(totalAlerts = 0) {
           </div>
         </div>
 
-        ${isShowsTab && !isExpanded ? `
-          <div class="as-header-center-search hidden items-center flex-1 min-w-0 max-w-md px-1">
-            <div class="relative w-full">
-              <span class="text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">${H_SVG.search}</span>
-              <input
-                id="${isLandscape ? 'search-input-box' : 'search-input-box-landscape'}"
-                data-as-search-input="1"
-                type="text"
-                value="${escapeHtml(state.searchQuery || '')}"
-                oninput="window.asSyncSearchSmooth ? window.asSyncSearchSmooth(this.value, this) : appActions.onSearchInput(this.value)"
-                placeholder="Tìm Hồ Tràm, Đà Nẵng, Phú Quốc, Golf..."
-                class="as-header-search-input w-full h-7 pl-7 pr-2.5 bg-white border border-[#eaedf1] rounded-[5px] text-[11px] text-[#22252f] focus:outline-none focus:border-[#38cab3]"
-              />
-            </div>
-          </div>
-        ` : ''}
-
         <div class="flex items-center gap-1.5 shrink-0">
           ${state.isAdminMode ? `
-            <button type="button" onclick="appActions.enterBackendPortal()" class="h-7 px-2.5 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer">
+            <button type="button" onclick="appActions.enterBackendPortal()" class="h-7 px-2.5 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer">
               ${H_SVG.shield}<span>ADMIN</span>
             </button>
           ` : ''}
@@ -207,10 +178,10 @@ export function renderHeaderHtml(totalAlerts = 0) {
             type="button"
             onclick="appActions.openHoldShowsFilter ? appActions.openHoldShowsFilter() : holdBellActions.openBellDrawer()"
             title="Giữ lịch"
-            class="h-7 px-2.5 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+            class="h-7 px-2.5 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             ${H_SVG.clock}
-            <span class="hidden sm:inline">Giữ lịch</span>
+            <span>Giữ lịch</span>
             <span class="px-1.5 py-0.2 rounded-[4px] bg-[#f7b731] text-[#22252f] text-[10px] font-bold">${allHoldsCount}</span>
           </button>
 
@@ -218,18 +189,18 @@ export function renderHeaderHtml(totalAlerts = 0) {
             type="button"
             onclick="appActions.openQuickExpenseModal()"
             title="Note phát sinh"
-            class="h-7 px-2.5 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+            class="h-7 px-2.5 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] text-[#22252f] text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             ${H_SVG.note}
             <span>Note phát sinh</span>
           </button>
 
-          <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" class="relative h-7 px-2 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
+          <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" class="relative h-7 w-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
             ${H_SVG.bell}
             ${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #f34343 !important;" class="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9.5px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
           </button>
 
-          <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" class="flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-[5px] p-0.5 cursor-pointer">
+          <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" class="h-7 flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-[5px] p-0.5 shrink-0 cursor-pointer">
             ${avatarSrc
               ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(curMem.name)}" class="w-6 h-6 rounded-[4px] object-cover shrink-0" />`
               : `<span style="background-color:${curMem.bg};color:${curMem.text}" class="w-6 h-6 rounded-[4px] text-[10px] font-bold uppercase flex items-center justify-center shrink-0">${escapeHtml((curMem.shortLabel || curMem.name || 'AS').slice(0, 2))}</span>`
