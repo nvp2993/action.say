@@ -53,6 +53,17 @@ export function getShowActiveDates(sh) {
   return expandContiguousDates(sh.startDate, sh.endDate || sh.startDate);
 }
 
+export function getMemberShowDates(sh, memberId) {
+  const showDates = getShowActiveDates(sh);
+  if (!sh || !memberId) return showDates;
+  const custom = sh.memberDates?.[memberId];
+  if (Array.isArray(custom) && custom.length > 0) {
+    const valid = custom.filter(d => showDates.includes(d));
+    if (valid.length > 0) return Array.from(new Set(valid)).sort();
+  }
+  return showDates;
+}
+
 export function isContiguousIsoList(dates) {
   if (!Array.isArray(dates) || dates.length <= 1) return true;
   for (let i = 1; i < dates.length; i++) {
