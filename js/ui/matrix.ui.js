@@ -37,9 +37,7 @@ export function renderMatrixTabHtml() {
         .as-header-center-switcher { display: none !important; }
       </style>
 
-      <!-- 1 DÒNG DUY NHẤT: TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH + NĂM/THÁNG + NÚT CỘT -->
       <div class="bg-white px-2 py-1.5 border-b border-[#eaedf1] flex items-center gap-1.5 shrink-0 min-w-0">
-        <!-- Cụm 2 tab -->
         <div class="inline-flex p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1] shrink-0">
           <button
             type="button"
@@ -55,11 +53,10 @@ export function renderMatrixTabHtml() {
 
         <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
 
-        <!-- Dải cuộn ngang Năm + Tháng -->
         <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
           ${yearsList.map(y => {
             const actY = Number(state.selectedYear) === Number(y);
-            return `<button type="button" onclick="appActions.setYear(${y})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-bold shrink-0 cursor-pointer transition ${actY ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3]'}">${y}</button>`;
+            return `<button type="button" onclick="appActions.setYear(${Number(y)})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-bold shrink-0 cursor-pointer transition ${actY ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3]'}">${Number(y)}</button>`;
           }).join('')}
           <span class="h-3.5 w-[1px] bg-[#dce2ea] mx-0.5 shrink-0"></span>
           ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
@@ -68,7 +65,6 @@ export function renderMatrixTabHtml() {
           }).join('')}
         </div>
 
-        <!-- 1 nút điều khiển độ rộng cột -->
         <button
           type="button"
           onclick="appActions.toggleCompactMatrix()"
@@ -76,7 +72,6 @@ export function renderMatrixTabHtml() {
         >${compact ? 'Rộng cột' : 'Thu gọn'}</button>
       </div>
 
-      <!-- BẢNG CÔNG TÁC (VUỐT NGANG & DỌC MƯỢT TRÊN IPHONE 13 PRO) -->
       <div
         onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
         style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
@@ -87,21 +82,32 @@ export function renderMatrixTabHtml() {
             <thead class="sticky top-0 z-20">
               <tr class="bg-[#f1f4f9] text-[#22252f] border-b border-[#dce2ea]">
                 <th class="sticky left-0 z-30 bg-[#e8edf5] border-r border-[#dce2ea] py-2 px-1 text-center font-bold text-[10.5px] w-11">NGÀY</th>
-                ${cols.map(mem => `<th style="width:${compact ? '58px' : '86px'};" class="as-matrix-th-member border-r border-[#dce2ea] last:border-r-0 font-bold uppercase text-center bg-[#f1f4f9] text-[#22252f] py-2 px-1 ${compact ? 'text-[9.5px]' : 'text-[10.5px]'} truncate">${escapeHtml(mem.shortLabel \vert{}\vert{} mem.name)}</th>`).join('')} </tr> </thead> <tbody> ${Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => { const dateStr = `${state.selectedYear}-${String(state.selectedMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                ${cols.map(mem => `<th style="width:${compact ? '58px' : '86px'};" class="as-matrix-th-member border-r border-[#dce2ea] last:border-r-0 font-bold uppercase text-center bg-[#f1f4f9] text-[#22252f] py-2 px-1 ${compact ? 'text-[9.5px]' : 'text-[10.5px]'} truncate">${escapeHtml(mem.shortLabel || mem.name)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+                const dateStr = `${state.selectedYear}-${String(state.selectedMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const safeDateStr = escapeHtml(dateStr);
                 const dow = new Date(dateStr + 'T00:00:00').getDay();
                 const isWeekend = dow === 0 || dow === 6;
+
                 return `
                   <tr class="border-b border-[#eaedf1] last:border-b-0">
-                    <td ondblclick="holdBellActions.openQuickHoldSheet('${dateStr}')" title="Nháy đúp để Giữ lịch nhanh" class="sticky left-0 z-10 border-r border-[#dce2ea] text-center font-bold ${isWeekend ? 'bg-[#fffbeb] text-[#b46905]' : 'bg-white text-[#22252f]'} py-1.5 text-[10.5px] cursor-pointer">${day}</td>${cols.map(mem => {
+                    <td ondblclick="holdBellActions.openQuickHoldSheet('${safeDateStr}')" title="Nháy đúp để Giữ lịch nhanh" class="sticky left-0 z-10 border-r border-[#dce2ea] text-center font-bold ${isWeekend ? 'bg-[#fffbeb] text-[#b46905]' : 'bg-white text-[#22252f]'} py-1.5 text-[10.5px] cursor-pointer">${day}</td>
+                    ${cols.map(mem => {
+                      const safeMemId = escapeHtml(String(mem.id || ''));
                       const cellShows = matrix[day]?.[mem.id] || [];
                       const first = cellShows[0];
+                      const safeFirstId = first ? escapeHtml(String(first.id || '')) : '';
                       const bg = first ? (first.isHold ? '#fffbeb' : (first.color || '#dbeafe')) : 'transparent';
                       const cls = first?.isHold ? 'border-l-2 border-l-[#f7b731]' : '';
                       const clickAttr = first
                         ? (cellShows.length === 1
-                          ? `onclick="appActions.openShowDetail('${first.id}')"`
-                          : `onclick="appActions.openDayShowsPicker('${dateStr}', '${mem.id}')"`)
-                        : `onclick="appActions.openAddModal('${dateStr}', '${mem.id}')"`;
+                          ? `onclick="appActions.openShowDetail('${safeFirstId}')"`
+                          : `onclick="appActions.openDayShowsPicker('${safeDateStr}', '${safeMemId}')"`)
+                        : `onclick="appActions.openAddModal('${safeDateStr}', '${safeMemId}')"`;
+
                       return `
                         <td ${clickAttr} style="background-color:${bg};" class="border-r border-[#eaedf1] last:border-r-0 cursor-pointer px-1 py-1 text-[10px] leading-tight align-top hover:brightness-98 transition ${cls}">
                           ${first ? (cellShows.length === 1
