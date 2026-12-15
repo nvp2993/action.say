@@ -306,7 +306,7 @@ export function renderFormModalHtml() {
         ${renderSwitchHtml({
           checked: isSplit,
           onchange: `appActions.setFormDateMode(this.checked ? 'split' : 'range')`,
-          label: 'Không liên tục',
+          label: 'Lịch không liên tục',
           activeBg: 'bg-[#38cab3]'
         })}
       </div>
