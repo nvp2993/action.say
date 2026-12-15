@@ -305,8 +305,8 @@ export function renderFormModalHtml() {
         <span class="text-[10px] font-bold uppercase tracking-wide text-[#181a20]">Thời gian (${activeDates.length} ngày)</span>
         ${renderSwitchHtml({
           checked: isSplit,
-          onchange: `appActions.setFormDateMode(this.checked ? 'split' : 'range')`,
-          label: 'Lịch không liên tục',
+          onclick: `appActions.setFormDateMode('${isSplit ? 'range' : 'split'}')`,
+          label: 'Lịch Không liên tục',
           activeBg: 'bg-[#38cab3]'
         })}
       </div>
