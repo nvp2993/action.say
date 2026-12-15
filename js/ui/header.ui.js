@@ -6,8 +6,8 @@ const DEFAULT_STUDIO_LOGO = './assets/logo.png';
 const FALLBACK_LOGO_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
 
 const H_SVG = {
-  shield: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>`,
-  note: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  shield: `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>`,
+  note: `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
   bell: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
   list: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="18" x="5" y="3" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>`
 };
@@ -38,7 +38,7 @@ function getHeaderLogoSrc() {
   return DEFAULT_STUDIO_LOGO;
 }
 
-export function renderUnifiedDateBarHtml(mode = 'shows') {
+export function renderUnifiedDateBarHtml(mode = 'shows', options = {}) {
   if (mode === 'free_finder') return '';
 
   const activeMonth = mode === 'ctp' ? state.ctpMonth : mode === 'owner' ? state.ownerMonth : state.selectedMonth;
@@ -48,30 +48,30 @@ export function renderUnifiedDateBarHtml(mode = 'shows') {
   const allClick = mode === 'owner' ? 'ownerActions.toggleAllMonths()' : 'appActions.toggleAllMonths()';
   const monthClickFn = mode === 'ctp' ? 'ctpActions.setMonth' : mode === 'owner' ? 'ownerActions.setMonth' : 'appActions.setMonth';
   const isExpanded = !!state.zenFullscreen;
-  const showZenBtn = (mode === 'shows' || mode === 'matrix');
+  const showZenBtn = options.hideZen ? false : (mode === 'shows');
 
   return `
-    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-white border border-[#eaedf1] rounded-[6px] px-2 py-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar tabular-nums text-[11px]">
+    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-overflow-scrolling: touch;" class="bg-white border border-[#eaedf1] rounded-[5px] px-1.5 py-1 flex items-center gap-1.5 min-w-0 tabular-nums text-[11px]">
       <div class="flex items-center gap-1 shrink-0">
         ${(state.visibleYears || [2026, 2027]).map(y => {
           const active = Number(state.selectedYear) === Number(y);
-          return `<button type="button" onclick="appActions.setYear(${y})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-bold transition cursor-pointer ${active ? 'bg-[#22252f] text-white' : 'bg-[#f8f9fa] text-[#4d5875] hover:bg-slate-200/70'}">${y}</button>`;
+          return `<button type="button" onclick="appActions.setYear(${y})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-bold transition cursor-pointer ${active ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3] hover:bg-slate-100'}">${y}</button>`;
         }).join('')}
       </div>
 
-      <span class="h-4 w-[1px] bg-[#eaedf1] shrink-0"></span>
+      <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
 
-      <div class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-        ${showAllBtn ? `<button type="button" onclick="${allClick}" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${isAllActive ? 'bg-[#38cab3] text-white font-bold' : 'text-[#4d5875] hover:bg-[#f8f9fa]'}">${allLabel}</button>` : ''}
+      <div style="-webkit-overflow-scrolling: touch;" class="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+        ${showAllBtn ? `<button type="button" onclick="${allClick}" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${isAllActive ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">${allLabel}</button>` : ''}
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
           const active = !isAllActive && Number(activeMonth) === m;
-          return `<button type="button" onclick="${monthClickFn}(${m})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${active ? 'bg-[#38cab3] text-white font-bold' : 'text-[#4d5875] hover:bg-[#f8f9fa]'}">T${m}</button>`;
+          return `<button type="button" onclick="${monthClickFn}(${m})" class="h-6 px-2 rounded-[5px] text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${active ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
         }).join('')}
       </div>
 
       ${showZenBtn ? `
-        <span class="h-4 w-[1px] bg-[#eaedf1] shrink-0"></span>
-        <button type="button" onclick="appActions.toggleZenFullscreen()" title="${isExpanded ? 'Thu gọn về bình thường' : 'Mở rộng bảng'}" class="shrink-0 h-6 px-2.5 rounded-[5px] text-[10.5px] font-semibold flex items-center justify-center transition cursor-pointer ${isExpanded ? 'bg-[#38cab3] text-white font-bold' : 'bg-[#f8f9fa] hover:bg-slate-200/70 text-[#4d5875] border border-[#eaedf1]'}">
+        <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
+        <button type="button" onclick="appActions.toggleZenFullscreen()" title="${isExpanded ? 'Thu gọn về bình thường' : 'Mở rộng bảng'}" class="shrink-0 h-6 px-2 rounded-[5px] text-[10px] font-semibold flex items-center justify-center transition cursor-pointer ${isExpanded ? 'bg-[#38cab3] text-white font-bold' : 'bg-[#f1f4f9] hover:bg-slate-200 text-[#22252f] border border-[#dce2ea]'}">
           <span>${isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
         </button>
       ` : ''}
@@ -80,23 +80,7 @@ export function renderUnifiedDateBarHtml(mode = 'shows') {
 }
 
 function getLiveNoticeKey(badge, sentence) {
-  return `${badge}::${sentence.replace(/<[^>]+>/g, '').trim()}`;
-}
-
-function isLiveNoticeDismissed(key) {
-  if (!key) return false;
-  try {
-    return localStorage.getItem('as_live_marquee_dismissed_2026') === key;
-  } catch {
-    return false;
-  }
-}
-
-function renderLiveMarqueeHtml() {
-  const uid = state.currentUserId;
-  const todayIso = getTodayISO();
-  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
-  const tmrIso = `${tmr.getFullYear()}-${String(tmr.getMonth()+1).padStart(2,'0')}-${String(tmr.getDate()).padStart(2,'0')}`;
+  return `${badge}::${sentence.replace(/<[^>]+>/g, '').trim()}`; }  function isLiveNoticeDismissed(key) { if (!key) return false; try { return localStorage.getItem('as_live_marquee_dismissed_2026') === key; } catch { return false; } }  function renderLiveMarqueeHtml() { const uid = state.currentUserId; const todayIso = getTodayISO(); const tmr = new Date(); tmr.setDate(tmr.getDate() + 1); const tmrIso = `${tmr.getFullYear()}-${String(tmr.getMonth()+1).padStart(2,'0')}-${String(tmr.getDate()).padStart(2,'0')}`;
 
   const myActive = (state.shows || []).filter(s => s && !s.isCancelled && !s.isHold && (s.memberIds || []).includes(uid));
   const todayShows = myActive.filter(s => s.startDate <= todayIso && s.endDate >= todayIso);
@@ -119,7 +103,7 @@ function renderLiveMarqueeHtml() {
   return `
     <div data-live-marquee="true" data-marquee-key="${escapeHtml(noticeKey)}" class="bg-slate-800/90 border border-slate-700/80 rounded-[5px] px-2 py-1 flex items-center justify-between gap-2 text-[11px]">
       <div class="flex items-center gap-2 min-w-0 flex-1">
-        <span class="px-2 py-0.5 rounded-[4px] text-[10px] font-bold shrink-0 inline-flex items-center gap-1.5 ${isFree ? 'bg-[#38cab3]/20 text-[#5eead4]' : 'bg-[#f34343]/20 text-rose-300'}">
+        <span class="px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-bold shrink-0 inline-flex items-center gap-1 ${isFree ? 'bg-[#38cab3]/20 text-[#5eead4]' : 'bg-[#f34343]/20 text-rose-300'}">
           <span class="w-1.5 h-1.5 rounded-full ${isFree ? 'bg-[#38cab3]' : 'bg-[#f34343]'}"></span>
           <span>${badge}</span>
         </span>
@@ -154,10 +138,10 @@ export function renderHeaderHtml(totalAlerts = 0) {
   const alertCount = totalAlerts > 0 ? totalAlerts : activeHolds.length;
 
   return `
-    <header style="padding-top: max(14px, env(safe-area-inset-top)); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-slate-900 text-white px-2 sm:px-2.5 pb-2 shrink-0 border-b border-slate-800 z-30 space-y-1.5 tabular-nums">
-      <div class="flex items-center justify-between gap-1.5">
-        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
-          <div onclick="appActions.tapLogoSecret()" class="w-8 h-8 rounded-[6px] bg-black overflow-hidden flex items-center justify-center shrink-0 border border-slate-700 cursor-pointer active:scale-95">
+    <header style="padding-top: max(12px, env(safe-area-inset-top)); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-slate-900 text-white px-2 sm:px-2.5 pb-1.5 shrink-0 border-b border-slate-800 z-30 space-y-1.5 tabular-nums">
+      <div class="as-header-top-row flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0 shrink-0">
+          <div onclick="appActions.tapLogoSecret()" class="w-7 h-7 sm:w-8 sm:h-8 rounded-[5px] bg-black overflow-hidden flex items-center justify-center shrink-0 border border-slate-700 cursor-pointer active:scale-95">
             <img data-brand-logo="true" src="${escapeHtml(logoSrc)}" onerror="this.onerror=null;this.src='${FALLBACK_LOGO_SVG}'" alt="Action x Say" class="w-full h-full object-cover" />
           </div>
           <div id="as-two-line-brand-title">
@@ -172,9 +156,9 @@ export function renderHeaderHtml(totalAlerts = 0) {
           </div>
         </div>
 
-        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div class="flex items-center gap-1 shrink-0">
           ${state.isAdminMode ? `
-            <button type="button" onclick="appActions.enterBackendPortal()" class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition">
+            <button type="button" onclick="appActions.enterBackendPortal()" class="h-6 px-2 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition">
               ${H_SVG.shield}<span>ADMIN</span>
             </button>
           ` : ''}
@@ -183,21 +167,20 @@ export function renderHeaderHtml(totalAlerts = 0) {
             type="button"
             onclick="appActions.openQuickExpenseModal()"
             title="Note phát sinh"
-            class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+            class="h-6 px-2 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             ${H_SVG.note}
             <span>Note<span class="hidden sm:inline"> phát sinh</span></span>
           </button>
 
-          <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" class="relative h-7 w-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
-            ${H_SVG.bell}
-            ${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #f34343 !important;" class="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9.5px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
+          <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" class="relative h-6 w-6 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
+            ${H_SVG.bell}${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #e11d48 !important;" class="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
           </button>
 
-          <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" class="h-7 flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-[5px] p-0.5 shrink-0 cursor-pointer">
+          <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" class="h-6 flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-[5px] p-0.5 shrink-0 cursor-pointer">
             ${avatarSrc
-              ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(curMem.name)}" class="w-6 h-6 rounded-[4px] object-cover shrink-0" />`
-              : `<span style="background-color:${curMem.bg};color:${curMem.text}" class="w-6 h-6 rounded-[4px] text-[10px] font-bold uppercase flex items-center justify-center shrink-0">${escapeHtml((curMem.shortLabel || curMem.name || 'AS').slice(0, 2))}</span>`
+              ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(curMem.name)}" class="w-5 h-5 rounded-[4px] object-cover shrink-0" />`
+              : `<span style="background-color:${curMem.bg};color:${curMem.text}" class="w-5 h-5 rounded-[4px] text-[9.5px] font-bold uppercase flex items-center justify-center shrink-0">${escapeHtml((curMem.shortLabel || curMem.name || 'AS').slice(0, 2))}</span>`
             }
           </button>
         </div>
@@ -259,7 +242,7 @@ export function renderBottomNavHtml() {
           </button>
         </div>
 
-        <button type="button" data-action="open-add-show" onclick="appActions.openAddModal()" class="active:scale-95 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold px-3.5 py-2 rounded-[5px] flex items-center justify-center gap-1 text-[10.5px] sm:text-xs whitespace-nowrap shrink-0 transition cursor-pointer">
+        <button type="button" data-action="open-add-show" onclick="appActions.openAddModal()" style="border-radius: 5px !important;" class="active:scale-95 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold px-3.5 py-2 rounded-[5px] flex items-center justify-center gap-1 text-[10.5px] sm:text-xs whitespace-nowrap shrink-0 transition cursor-pointer">
           <i class="fa-solid fa-bolt text-[10px]"></i><span>NỔ SHOW</span>
         </button>
 
