@@ -1,4 +1,5 @@
 import { state } from '../state/store.js';
+import { escapeHtml, getSortedMembers, getShowActiveDates } from '../utils/helpers.js';
 import { escapeHtml, getSortedMembers } from '../utils/helpers.js';
 import { getActiveNonCancelledShows } from '../services/show.service.js';
 
@@ -15,17 +16,14 @@ export function getMatrixData() {
     state.members.forEach(m => { matrix[d][m.id] = []; });
   }
   getActiveNonCancelledShows().forEach(sh => {
-    if (!sh.startDate || !sh.endDate) return;
-    const start = new Date(sh.startDate + 'T00:00:00');
-    const end = new Date(sh.endDate + 'T00:00:00');
-    for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
-      if (dt.getFullYear() === state.selectedYear && (dt.getMonth() + 1) === state.selectedMonth) {
-        const day = dt.getDate();
+    getShowActiveDates(sh).forEach(iso => {
+      const [y, m, day] = String(iso).split('-').map(Number);
+      if (y === state.selectedYear && m === state.selectedMonth && matrix[day]) {
         (sh.memberIds || []).forEach(mid => {
-          if (matrix[day]?.[mid]) matrix[day][mid].push(sh);
+          if (matrix[day][mid]) matrix[day][mid].push(sh);
         });
       }
-    }
+    });
   });
   return { daysInMonth, matrix };
 }
