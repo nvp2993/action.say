@@ -1,6 +1,6 @@
 import { state } from '../state/store.js';
 import { POST_STATUS_OPTIONS } from '../config/constants.js';
-import { escapeHtml, formatDayMonth, getMember, formatMemberRolesClean } from '../utils/helpers.js';
+import { escapeHtml, formatDayMonth, getMember, formatMemberRolesClean, formatShowDatesSmart } from '../utils/helpers.js';
 import { canEditShow, getFilteredShows, getVisiblePartnerText } from '../services/show.service.js';
 
 const SVG = {
@@ -247,7 +247,7 @@ function renderTableHtml(filtered) {
               const partner = getVisiblePartnerText(sh);
               const st = getStatusTextMeta(sh);
               const cleanLoc = String(sh.location || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim() || sh.location || '-';
-              const dateStr = formatCompactDate(sh.startDate, sh.endDate);
+              const dateStr = formatShowDatesSmart(sh);
               const postText = sh.postStatus === 'done'
                 ? `<span class="ml-1 text-[10px] font-semibold text-[#1d8f7d]">(Xong)</span>`
                 : sh.postStatus === 'editing'
@@ -396,24 +396,24 @@ export function renderDetailModalHtml() {
   const creator = getMember(sh.creatorId || sh.ownerId);
   const curPost = sh.postStatus || 'pending';
   const st = getStatusTextMeta(sh);
-  const dateRange = formatCompactDate(sh.startDate, sh.endDate);
+  const dateRange = formatShowDatesSmart(sh);
 
   return `
-    <div onclick="appActions.closeShowDetail()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/55 flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
-      <div onclick="event.stopPropagation()" class="ios-sheet bg-white w-full max-w-md rounded-t-[10px] sm:rounded-[6px] border border-[#eaedf1] shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden text-[11.5px] text-[#22252f]">
-        <div class="flex items-start justify-between gap-2 px-4 py-3 border-b border-[#eaedf1] bg-white shrink-0">
+    <div onclick="appActions.closeShowDetail()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" class="ios-sheet bg-white w-full max-w-md rounded-t-[10px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden text-[11.5px] text-[#22252f]">
+        <div class="flex items-start justify-between gap-2.5 px-3.5 py-2.5 bg-[#22252f] text-white border-b border-slate-800 shrink-0">
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f4f9] border border-[#dce2ea] text-[9.5px] font-bold text-[#22252f]">STT ${sh.stt || '-'}</span>
-              <span class="text-[10.5px] ${st.textCls}">${st.label}</span>
+              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#22252f] text-[9.5px] font-bold">STT ${sh.stt || '-'}</span>
+              <span class="text-[10.5px] font-semibold text-slate-300">${st.label}</span>
             </div>
-            <h3 class="text-xs sm:text-[13px] font-bold text-[#22252f] mt-1 truncate">${escapeHtml(sh.location)}</h3>
-            ${getVisiblePartnerText(sh) ? `<p class="text-[10.5px] text-slate-500 mt-0.5 truncate">Đối tác: <b class="text-slate-700">${escapeHtml(getVisiblePartnerText(sh))}</b></p>` : ''}
+            <h3 class="text-xs sm:text-[13px] font-bold text-white mt-1 truncate">${escapeHtml(sh.location)}</h3>
+            ${getVisiblePartnerText(sh) ? `<p class="text-[10.5px] text-slate-300 mt-0.5 truncate">Đối tác: <b class="text-white">${escapeHtml(getVisiblePartnerText(sh))}</b></p>` : ''}
           </div>
-          <button type="button" onclick="appActions.closeShowDetail()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-[#f8f9fa] hover:bg-slate-100 border border-[#eaedf1] text-[#22252f] inline-flex items-center justify-center shrink-0 cursor-pointer">${SVG.close}</button>
+          <button type="button" onclick="appActions.closeShowDetail()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer">${SVG.close}</button>
         </div>
 
-        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-3.5 sm:p-4 space-y-2.5">
+        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-3.5 sm:p-4 space-y-2.5 bg-white">
           ${sh.isCancelled ? `
             <div class="p-2 rounded-[5px] bg-[#fff5f5] border border-[#f34343]/25 text-[#dc2626] text-[11px]">
               <div class="font-bold uppercase text-[10px]">Show này đã báo hủy</div>
@@ -469,7 +469,7 @@ export function renderDetailModalHtml() {
           </div>
         </div>
 
-        <div class="px-3.5 sm:px-4 py-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] shrink-0">
+        <div style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] shrink-0">
           ${editable ? `
             <div class="flex gap-1.5">
               <button type="button" onclick="appActions.openEditModal('${sh.id}')" class="flex-1 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold py-1.5 rounded-[5px] text-[11px] cursor-pointer transition">Chỉnh sửa</button>
