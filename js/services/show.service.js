@@ -1,7 +1,7 @@
-import { getMember, getShowActiveDates, expandContiguousDates } from '../utils/helpers.js';
 import { doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { db, APP_ID } from '../config/firebase.js';
 import { state, triggerRender } from '../state/store.js';
+import { getMember, getShowActiveDates, getMemberShowDates, expandContiguousDates } from '../utils/helpers.js';
 import { syncSharedExpenseListenersForActiveShows } from './finance.service.js';
 
 let unsubs = [];
@@ -106,10 +106,6 @@ function datesOverlap(aStart, aEnd, bStart, bEnd) {
   return s1 <= e2 && e1 >= s2;
 }
 
-/**
- * Khi một show chính thức (!isHold) được lưu (VD: Đức lớn lên show có cả Phú lớn và Kiên),
- * tự động dọn mọi bản giữ chỗ (isHold: true) cùng chủ show và giao ngày để không lặp dòng.
- */
 export function cleanupMatchingHoldsForOfficialShow(officialShow) {
   if (!officialShow || officialShow.isHold || officialShow.isCancelled) return 0;
   const officialDates = new Set(getShowActiveDates(officialShow));
@@ -170,25 +166,29 @@ export function getActiveNonCancelledShows() {
   return (state.shows || []).filter(sh => sh && !sh.isCancelled);
 }
 
-export function getBusyMembersMap(startDate, endDate, excludeShowId = null, customDates = null) {
+export function getBusyMembersMap(startDate, endDate, excludeShowId = null, customDates = null, memberDatesMap = null) {
   const map = {};
-  const targetList = Array.isArray(customDates) && customDates.length > 0
+  const fallbackList = Array.isArray(customDates) && customDates.length > 0
     ? customDates.filter(Boolean)
     : expandContiguousDates(startDate, endDate || startDate);
-  const targetSet = new Set(targetList);
-  if (!targetSet.size) return map;
+  if (!fallbackList.length) return map;
 
   getActiveNonCancelledShows().forEach(sh => {
     if (excludeShowId && sh.id === excludeShowId) return;
-    const hasOverlap = getShowActiveDates(sh).some(d => targetSet.has(d));
-    if (hasOverlap) {
-      const cleanLoc = String(sh.location || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim() || sh.location;
-      const label = sh.isHold ? `Giữ: ${cleanLoc}` : cleanLoc;
-      (sh.memberIds || []).forEach(mid => {
+    const cleanLoc = String(sh.location || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim() || sh.location;
+    const label = sh.isHold ? `Giữ: ${cleanLoc}` : cleanLoc;
+
+    (sh.memberIds || []).forEach(mid => {
+      const targetForMid = Array.isArray(memberDatesMap?.[mid]) && memberDatesMap[mid].length > 0
+        ? memberDatesMap[mid]
+        : fallbackList;
+      const targetSet = new Set(targetForMid);
+      const hasOverlap = getMemberShowDates(sh, mid).some(d => targetSet.has(d));
+      if (hasOverlap) {
         if (!map[mid]) map[mid] = [];
         if (!map[mid].includes(label)) map[mid].push(label);
-      });
-    }
+      }
+    });
   });
   return map;
 }
