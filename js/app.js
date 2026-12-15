@@ -559,6 +559,34 @@ registerRenderer(renderApp);
 
 window.state = state;
 window.appActions = {
+  toggleMemberDateInForm(mid, isoStr) {
+    const f = state.formModal;
+    if (!f || !mid || !isoStr) return;
+    const allDates = f.dateMode === 'split'
+      ? Array.from(new Set(f.activeDates || [])).sort()
+      : expandContiguousDates(f.startDate, f.endDate || f.startDate);
+    if (!f.memberDates || typeof f.memberDates !== 'object') f.memberDates = {};
+
+    const current = Array.isArray(f.memberDates[mid]) && f.memberDates[mid].length > 0
+      ? f.memberDates[mid].filter(d => allDates.includes(d))
+      : [...allDates];
+
+    const set = new Set(current);
+    if (set.has(isoStr)) {
+      if (set.size <= 1) return showToast('Mỗi nhân sự phải đi ít nhất 1 ngày!', 'error');
+      set.delete(isoStr);
+    } else {
+      set.add(isoStr);
+    }
+
+    const nextSorted = Array.from(set).sort();
+    if (nextSorted.length === allDates.length) {
+      delete f.memberDates[mid];
+    } else {
+      f.memberDates[mid] = nextSorted;
+    }
+    renderApp();
+  },
   closeDayShowsPicker() {
     state.dayShowsPickerModal = null;
     renderApp();
@@ -1093,6 +1121,16 @@ window.appActions = {
         roles: Array.isArray(p.roles) ? [...p.roles] : []
       }));
 
+    const cleanMemberDates = {};
+    (f.memberIds || []).forEach(mid => {
+      const raw = f.memberDates?.[mid];
+      if (Array.isArray(raw) && raw.length > 0) {
+        const valid = Array.from(new Set(raw.filter(d => finalDates.includes(d)))).sort();
+        if (valid.length > 0 && valid.length < finalDates.length) {
+          cleanMemberDates[mid] = valid;
+        }
+      }
+    });
     try {
       let savedShow = null;
       const isEdit = f.mode === 'edit';
@@ -1102,6 +1140,7 @@ window.appActions = {
         startDate: finalDates[0],
         endDate: finalDates[finalDates.length - 1],
         activeDates: finalDates,
+        memberDates: cleanMemberDates,
         isHold: false,
         externalCrew: cleanExt,
         color: resolveDynamicLocationColor(loc, f.partner),
