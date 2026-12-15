@@ -1,518 +1,298 @@
 import { state } from '../state/store.js';
-import { POST_STATUS_OPTIONS } from '../config/constants.js';
-import { escapeHtml, formatDayMonth, getMember, formatMemberRolesClean } from '../utils/helpers.js';
-import { canEditShow, getFilteredShows, getVisiblePartnerText } from '../services/show.service.js';
+import { escapeHtml, getMember, getTodayISO } from '../utils/helpers.js';
+import { getFilteredShows } from '../services/show.service.js';
 
-const SVG = {
-  search: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
-  list: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="18" x="5" y="3" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>`,
-  empty: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></svg>`,
-  bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
-  close: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
-  calPlus: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M12 14v6"/><path d="M9 17h6"/></svg>`,
-  users: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-  trash: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`
+const DEFAULT_STUDIO_LOGO = './assets/logo.png';
+const FALLBACK_LOGO_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
+
+const H_SVG = {
+  shield: `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>`,
+  note: `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  bell: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+  list: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="18" x="5" y="3" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>`
 };
 
-function isLandscapePhoneNow() {
-  return typeof window !== 'undefined' && window.innerWidth > window.innerHeight && window.innerHeight <= 560 && window.innerWidth <= 960;
+function getHeaderLogoSrc() {
+  const custom =
+    state.customLogoDataUrl ||
+    state.customLogoUrl ||
+    state.studioLogoUrl ||
+    (() => {
+      try {
+        return localStorage.getItem('as_custom_logo_2026') || '';
+      } catch {
+        return '';
+      }
+    })();
+
+  if (
+    custom &&
+    (custom.startsWith('data:image/') ||
+      custom.startsWith('http://') ||
+      custom.startsWith('https://') ||
+      custom.startsWith('./') ||
+      custom.startsWith('/'))
+  ) {
+    return custom;
+  }
+  return DEFAULT_STUDIO_LOGO;
 }
 
-function parseIsoDateParts(rawDate) {
-  if (!rawDate) return null;
-  if (rawDate instanceof Date && !Number.isNaN(rawDate.getTime())) {
-    return {
-      day: rawDate.getDate(),
-      month: rawDate.getMonth() + 1,
-      year: rawDate.getFullYear()
-    };
-  }
-  const str = String(rawDate).trim();
-  const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (isoMatch) {
-    return {
-      year: Number(isoMatch[1]),
-      month: Number(isoMatch[2]),
-      day: Number(isoMatch[3])
-    };
-  }
-  const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})(?:[-/](\d{2,4}))?/);
-  if (dmyMatch) {
-    return {
-      day: Number(dmyMatch[1]),
-      month: Number(dmyMatch[2]),
-      year: dmyMatch[3] ? Number(dmyMatch[3]) : Number(state.selectedYear || new Date().getFullYear())
-    };
-  }
-  return null;
-}
-
-function formatCompactDate(startDate, endDate) {
-  const sParts = parseIsoDateParts(startDate);
-  const eParts = parseIsoDateParts(endDate || startDate);
-
-  if (!sParts) {
-    const sFallback = formatDayMonth(startDate) || '';
-    const eFallback = endDate && endDate !== startDate ? (formatDayMonth(endDate) || '') : '';
-    if (!sFallback && !eFallback) return '-';
-    return eFallback && eFallback !== sFallback ? `${sFallback}→${eFallback}` : sFallback;
-  }
-
-  if (!eParts || (sParts.day === eParts.day && sParts.month === eParts.month && sParts.year === eParts.year)) {
-    return `${sParts.day}/${sParts.month}`;
-  }
-
-  if (sParts.month === eParts.month && sParts.year === eParts.year) {
-    return `${sParts.day}→${eParts.day}/${sParts.month}`;
-  }
-
-  return `${sParts.day}/${sParts.month}→${eParts.day}/${eParts.month}`;
-}
-
-function getStatusTextMeta(sh) {
-  if (sh.isCancelled) {
-    return {
-      label: 'Đã hủy',
-      textCls: 'text-[#dc2626] font-semibold',
-      rowCls: 'bg-[#fff5f5] hover:bg-[#fee2e2]/60',
-      stickyBg: '#fff5f5'
-    };
-  }
-  if (sh.isHold) {
-    return {
-      label: 'Giữ lịch',
-      textCls: 'text-[#b46905] font-bold',
-      rowCls: 'bg-[#fffbeb] hover:bg-[#fef3c7]/80',
-      stickyBg: '#fffbeb'
-    };
-  }
-  return {
-    label: 'Đã chốt',
-    textCls: 'text-[#1d8f7d] font-semibold',
-    rowCls: 'bg-white hover:bg-[#f8f9fa]',
-    stickyBg: '#ffffff'
+if (typeof window !== 'undefined' && !window.__asMonthScrollSyncBound) {
+  window.__asMonthScrollSyncBound = true;
+  window.asScrollActiveMonthIntoView = function () {
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.as-month-scroller-sync').forEach(scroller => {
+        const activeBtn = scroller.querySelector('[data-month-active="1"]');
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          activeBtn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
+        }
+      });
+    });
   };
 }
 
-function renderFilterMemberPillHtml(member) {
-  const isActive = state.filterMemberId === member.id;
-  const bg = member.bg || '#334155';
-  const color = member.text || '#ffffff';
-  const styleStr = isActive
-    ? `background:${bg};color:${color};box-shadow:0 0 0 1.5px #22252f;`
-    : `background:${bg};color:${color};opacity:0.92;`;
+export function renderUnifiedDateBarHtml(mode = 'shows', options = {}) {
+  if (mode === 'free_finder') return '';
 
-  return `
-    <button
-      type="button"
-      onclick="appActions.setFilterMember('${escapeHtml(member.id)}')"
-      style="${styleStr}"
-      class="h-[22px] px-2 rounded-[5px] text-[10px] font-bold tracking-wide uppercase whitespace-nowrap inline-flex items-center justify-center shrink-0 cursor-pointer transition hover:opacity-100"
-    >${escapeHtml(member.name)}</button>
-  `;
-}
+  const activeMonth = mode === 'ctp' ? state.ctpMonth : mode === 'owner' ? state.ownerMonth : state.selectedMonth;
+  const isAllActive = mode === 'shows' ? state.filterAllMonthsInList : mode === 'owner' ? state.ownerAllMonths : false;
+  const showAllBtn = (mode === 'shows' || mode === 'owner');
+  const allLabel = mode === 'owner' ? 'Cả năm' : 'Tất cả';
+  const allClick = mode === 'owner' ? 'ownerActions.toggleAllMonths()' : 'appActions.toggleAllMonths()';
+  const monthClickFn = mode === 'ctp' ? 'ctpActions.setMonth' : mode === 'owner' ? 'ownerActions.setMonth' : 'appActions.setMonth';
+  const isExpanded = !!state.zenFullscreen;
+  const showZenBtn = options.hideZen ? false : (mode === 'shows');
 
-function renderCrewBadgeInRowHtml(memberId) {
-  const m = getMember(memberId);
-  return `
-    <span
-      style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}"
-      class="as-crew-row-pill inline-flex items-center h-[19px] px-2 rounded-[5px] text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0"
-    >${escapeHtml(m.name)}</span>
-  `;
-}
-
-function renderTableHtml(filtered) {
-  if (!filtered || filtered.length === 0) {
-    return `
-      <div id="as-shows-table-region" class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#f8f9fa] space-y-2.5">
-        <div class="w-10 h-10 rounded-[5px] bg-white border border-[#eaedf1] text-slate-400 flex items-center justify-center">${SVG.empty}</div>
-        <div class="text-[11px] font-bold text-slate-500 uppercase">Chưa có dữ liệu</div>
-        <button type="button" onclick="appActions.openAddModal('${state.selectedYear}-${String(state.selectedMonth).padStart(2, '0')}-01')" class="px-3 py-1.5 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition">
-          ${SVG.bolt}<span>Nổ Show Mới</span>
-        </button>
-      </div>
-    `;
+  if (typeof window !== 'undefined' && window.asScrollActiveMonthIntoView) {
+    window.asScrollActiveMonthIntoView();
   }
 
   return `
-    <div
-      id="as-shows-table-region"
-      onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
-      style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
-      class="flex-1 min-h-0 min-w-0 relative bg-white p-2 sm:p-2.5"
-    >
-      <style>
-        .as-shows-table-shell {
-          display: inline-block;
-          min-width: 100%;
-          border: 1px solid #dce2ea;
-          border-radius: 6px;
-          background: #ffffff;
-          vertical-align: top;
-        }
-        .as-ledger-table {
-          width: 100%;
-          min-width: 860px;
-          border-collapse: separate;
-          border-spacing: 0;
-        }
-        .as-ledger-table thead th {
-          position: sticky;
-          top: 0;
-          z-index: 20;
-          background-color: #f1f4f9;
-          color: #22252f;
-          border-bottom: 1px solid #dce2ea;
-          border-right: 1px solid #dce2ea;
-        }
-        .as-ledger-table thead th:last-child {
-          border-right: 0;
-        }
-        .as-ledger-table tbody td {
-          border-bottom: 1px solid #eaedf1;
-          border-right: 1px solid #eaedf1;
-        }
-        .as-ledger-table tbody td:last-child {
-          border-right: 0;
-        }
-        .as-ledger-table tbody tr:last-child td {
-          border-bottom: 0;
-        }
-        .as-shows-sticky-stt {
-          position: sticky !important;
-          left: 0 !important;
-          width: 36px;
-          min-width: 36px;
-          max-width: 36px;
-        }
-        .as-shows-sticky-loc {
-          position: sticky !important;
-          left: 36px !important;
-          width: 132px;
-          min-width: 132px;
-          max-width: 132px;
-          border-right: 1px solid #dce2ea !important;
-          box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.12);
-        }
-        thead .as-shows-sticky-stt,
-        thead .as-shows-sticky-loc {
-          z-index: 30 !important;
-          background-color: #f1f4f9 !important;
-        }
-        tbody .as-shows-sticky-stt,
-        tbody .as-shows-sticky-loc {
-          z-index: 15 !important;
-        }
-        .as-col-partner { width: 140px; }
-        .as-col-date { width: 108px; }
-        .as-col-crew { min-width: 220px; }
-        .as-col-owner { width: 88px; }
-        .as-col-status { width: 84px; }
-        .as-col-creator { width: 88px; }
-
-        @media (orientation: landscape) and (max-height: 560px) {
-          #as-shows-table-region {
-            overflow-x: hidden !important;
-            padding: 4px 6px !important;
-          }
-          .as-shows-table-shell {
-            display: block !important;
-            width: 100% !important;
-            min-width: 0 !important;
-          }
-          .as-ledger-table {
-            min-width: 0 !important;
-            width: 100% !important;
-            table-layout: fixed !important;
-            font-size: 10px !important;
-          }
-          .as-ledger-table th,
-          .as-ledger-table td {
-            padding: 4px 5px !important;
-          }
-          .as-shows-sticky-stt {
-            position: static !important;
-            width: 28px !important;
-            min-width: 28px !important;
-            max-width: 28px !important;
-          }
-          .as-shows-sticky-loc {
-            position: static !important;
-            width: 112px !important;
-            min-width: 0 !important;
-            max-width: none !important;
-            box-shadow: none !important;
-          }
-          .as-col-partner { width: 106px !important; }
-          .as-col-date { width: 84px !important; }
-          .as-col-crew { min-width: 0 !important; width: auto !important; }
-          .as-col-owner { width: 68px !important; }
-          .as-col-status { width: 64px !important; }
-          .as-col-creator { width: 68px !important; }
-          .as-crew-row-pill {
-            height: 17px !important;
-            padding: 0 5px !important;
-            font-size: 8.5px !important;
-          }
-          .as-shows-filter-bar {
-            display: block !important;
-            padding: 4px 8px !important;
-          }
-          .as-datebar-show-actions {
-            display: none !important;
-          }
-        }
-      </style>
-
-      <div class="as-shows-table-shell">
-        <table class="as-ledger-table text-[11px] tabular-nums">
-          <thead>
-            <tr class="font-bold text-[11px]">
-              <th class="as-shows-sticky-stt py-2 px-1 text-center whitespace-nowrap">STT</th>
-              <th class="as-shows-sticky-loc py-2 px-2.5 text-left whitespace-nowrap">Địa điểm</th>
-              <th class="as-col-partner py-2 px-2.5 text-left whitespace-nowrap">Tên show - Đối tác</th>
-              <th class="as-col-date py-2 px-2 text-center whitespace-nowrap">Ngày</th>
-              <th class="as-col-crew py-2 px-2 text-left whitespace-nowrap">Nhân sự</th>
-              <th class="as-col-owner py-2 px-2 text-center whitespace-nowrap">Chủ show</th>
-              <th class="as-col-status py-2 px-2 text-center whitespace-nowrap">Trạng thái</th>
-              <th class="as-col-creator py-2 px-2 text-center whitespace-nowrap">Người tạo</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filtered.map((sh, idx) => {
-              const owner = getMember(sh.ownerId);
-              const creator = getMember(sh.creatorId || sh.ownerId);
-              const partner = getVisiblePartnerText(sh);
-              const st = getStatusTextMeta(sh);
-              const cleanLoc = String(sh.location || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim() || sh.location || '-';
-              const dateStr = formatCompactDate(sh.startDate, sh.endDate);
-              const postText = sh.postStatus === 'done'
-                ? `<span class="ml-1 text-[10px] font-semibold text-[#1d8f7d]">(Xong)</span>`
-                : sh.postStatus === 'editing'
-                ? `<span class="ml-1 text-[10px] font-semibold text-[#0284c7]">(Đang dựng)</span>`
-                : '';
-              const holdBorderStyle = sh.isHold ? 'box-shadow: inset 3px 0 0 #f7b731;' : '';
-
-              return `
-                <tr onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="cursor-pointer transition-colors ${st.rowCls}">
-                  <td style="background-color:${st.stickyBg};${holdBorderStyle}" class="as-shows-sticky-stt py-1.5 px-1 text-center text-[11px] text-slate-500 font-semibold">${idx + 1}</td>
-                  <td style="background-color:${st.stickyBg};" class="as-shows-sticky-loc py-1.5 px-2.5 font-bold text-[#22252f]">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="w-2 h-2 rounded-full shrink-0 border border-black/15" style="background-color:${sh.color || '#dbeafe'}"></span>
-                      <span class="truncate ${sh.isCancelled ? 'line-through text-[#dc2626]' : ''}">${escapeHtml(cleanLoc)}</span>
-                      ${postText}
-                    </div>
-                  </td>
-                  <td class="as-col-partner py-1.5 px-2.5 text-slate-600 truncate">
-                    ${partner ? escapeHtml(partner) : '<span class="text-slate-300">-</span>'}
-                  </td>
-                  <td class="as-col-date py-1.5 px-2 text-center font-semibold text-slate-800 whitespace-nowrap">
-                    ${escapeHtml(dateStr)}
-                  </td>
-                  <td class="as-col-crew py-1.5 px-2">
-                    <div class="flex flex-wrap gap-1">
-                      ${(sh.memberIds || []).map(mid => renderCrewBadgeInRowHtml(mid)).join('')}
-                      ${(sh.externalCrew || []).map((p, eIdx) => {
-                        const extLabel = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-                        return `<span class="as-crew-row-pill inline-flex items-center h-[19px] px-2 rounded-[5px] bg-[#eef0f7] text-[#22252f] text-[10px] font-semibold whitespace-nowrap shrink-0">CTV: ${escapeHtml(extLabel)}</span>`;
-                      }).join('')}
-                    </div>
-                  </td>
-                  <td class="as-col-owner py-1.5 px-2 text-center whitespace-nowrap">
-                    <span class="font-semibold text-slate-700">${escapeHtml(owner.name)}</span>
-                  </td>
-                  <td class="as-col-status py-1.5 px-2 text-center whitespace-nowrap">
-                    <span class="${st.textCls}">${st.label}</span>
-                  </td>
-                  <td class="as-col-creator py-1.5 px-2 text-center whitespace-nowrap">
-                    <span class="text-slate-500">${escapeHtml(creator.name)}</span>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-overflow-scrolling: touch;" class="bg-white border border-[#eaedf1] rounded-[5px] px-1.5 py-1 flex items-center gap-1.5 min-w-0 tabular-nums text-[11px]">
+      <div class="flex items-center gap-1 shrink-0">
+        ${(state.visibleYears || [2026, 2027]).map(y => {
+          const active = Number(state.selectedYear) === Number(y);
+          return `<button type="button" onclick="appActions.setYear(${y})" style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-bold transition cursor-pointer ${active ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3] hover:bg-slate-100'}">${y}</button>`;
+        }).join('')}
       </div>
+
+      <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
+
+      <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="as-month-scroller-sync flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+        ${showAllBtn ? `<button type="button" onclick="${allClick}" ${isAllActive ? 'data-month-active="1"' : ''} style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${isAllActive ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">${allLabel}</button>` : ''}
+        ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
+          const active = !isAllActive && Number(activeMonth) === m;
+          return `<button type="button" onclick="${monthClickFn}(${m})" ${active ? 'data-month-active="1"' : ''} style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${active ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
+        }).join('')}
+      </div>
+
+      ${showZenBtn ? `
+        <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
+        <button type="button" onclick="appActions.toggleZenFullscreen()" title="${isExpanded ? 'Thu gọn về bình thường' : 'Mở rộng bảng'}" style="border-radius: 5px !important;" class="shrink-0 h-6 px-2 text-[10px] font-semibold flex items-center justify-center transition cursor-pointer ${isExpanded ? 'bg-[#38cab3] text-white font-bold' : 'bg-[#f1f4f9] hover:bg-slate-200 text-[#22252f] border border-[#dce2ea]'}">
+          <span>${isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
+        </button>
+      ` : ''}
     </div>
   `;
 }
 
-function preserveSearchFocusAndCaret(inputEl, valueStr) {
-  if (!inputEl) return;
-  const start = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : valueStr.length;
-  const end = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : valueStr.length;
-  if (inputEl.value !== valueStr) {
-    inputEl.value = valueStr;
-  }
-  if (document.activeElement !== inputEl) {
-    inputEl.focus({ preventScroll: true });
-  }
+function getLiveNoticeKey(badge, sentence) {
+  return `${badge}::${sentence.replace(/<[^>]+>/g, '').trim()}`;
+}
+
+function isLiveNoticeDismissed(key) {
+  if (!key) return false;
   try {
-    inputEl.setSelectionRange(start, end);
-  } catch {}
+    return localStorage.getItem('as_live_marquee_dismissed_2026') === key;
+  } catch {
+    return false;
+  }
 }
 
-export function syncShowsSearchSmooth(nextQuery, sourceEl = null) {
-  const val = String(nextQuery ?? '');
-  state.searchQuery = val;
-  const filtered = getFilteredShows();
-  const tableRegion = document.getElementById('as-shows-table-region');
-  if (tableRegion) {
-    tableRegion.outerHTML = renderTableHtml(filtered);
-  }
-  const countEl = document.getElementById('as-shows-month-count');
-  if (countEl && !state.filterAllMonthsInList) {
-    countEl.textContent = `T${state.selectedMonth} (${filtered.length})`;
-  }
-  const targetInput = sourceEl || document.querySelector('input[data-as-search-input="1"]');
-  preserveSearchFocusAndCaret(targetInput, val);
-}
+function renderLiveMarqueeHtml() {
+  const uid = state.currentUserId;
+  const todayIso = getTodayISO();
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  const tmrIso = `${tmr.getFullYear()}-${String(tmr.getMonth()+1).padStart(2,'0')}-${String(tmr.getDate()).padStart(2,'0')}`;
 
-export function renderShowsTabHtml() {
-  const filtered = getFilteredShows();
-  const isLandscape = isLandscapePhoneNow();
-  const searchId = isLandscape ? 'search-input-box-portrait' : 'search-input-box';
-  const sortedFilterMembers = [...state.members].sort((a, b) =>
-    a.id === state.currentUserId ? -1 : b.id === state.currentUserId ? 1 : 0
-  );
+  const myActive = (state.shows || []).filter(s => s && !s.isCancelled && !s.isHold && (s.memberIds || []).includes(uid));
+  const todayShows = myActive.filter(s => s.startDate <= todayIso && s.endDate >= todayIso);
+  const tmrShows = myActive.filter(s => s.startDate <= tmrIso && s.endDate >= tmrIso);
+
+  let badge = 'TRỐNG LỊCH', isFree = true, sentence = '';
+  if (todayShows.length > 0) {
+    badge = 'HÔM NAY'; isFree = false;
+    sentence = `Bạn có <b>${todayShows.length} show</b> tại <b>${escapeHtml(todayShows[0].location)}</b> — Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng.`;
+  } else if (tmrShows.length > 0) {
+    badge = 'NGÀY MAI'; isFree = false;
+    sentence = `Ngày mai bạn có <b>${tmrShows.length} show</b> tại <b>${escapeHtml(tmrShows[0].location)}</b> — Chuẩn bị thiết bị sẵn sàng.`;
+  } else {
+    sentence = `Hôm nay &amp; Ngày mai không có show — Tranh thủ trả deadline hoặc nghỉ ngơi, rủ anh em cà phê lụm job thêm.`;
+  }
+
+  const noticeKey = getLiveNoticeKey(badge, sentence);
+  if (isLiveNoticeDismissed(noticeKey)) return '';
 
   return `
-    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa]">
-      ${state.zenFullscreen ? '' : `
-        <div class="as-shows-filter-bar bg-white px-2.5 py-1.5 border-b border-[#eaedf1] shrink-0 space-y-1.5">
-          <div class="as-shows-search-row flex items-center gap-1.5">
-            <div class="relative flex-1 min-w-0">
-              <span class="text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">${SVG.search}</span>
-              <input
-                id="${searchId}"
-                data-as-search-input="1"
-                type="text"
-                value="${escapeHtml(state.searchQuery || '')}"
-                oninput="window.asSyncSearchSmooth(this.value, this)"
-                placeholder="Tìm Hồ Tràm, Đà Nẵng, Phú Quốc, Golf..."
-                class="w-full h-7 pl-7 pr-2.5 bg-white border border-[#dce2ea] rounded-[5px] text-[11px] text-[#22252f] placeholder:text-slate-400 focus:outline-none focus:border-[#38cab3]"
-              />
-            </div>
-            <button type="button" onclick="appActions.openZaloTomorrowModal()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold bg-[#38cab3] hover:bg-[#2eb8a2] text-white inline-flex items-center gap-1 shrink-0 whitespace-nowrap transition cursor-pointer">
-              ${SVG.list}
-              <span>Điểm danh Mai</span>
-            </button>
-            <button type="button" onclick="appActions.toggleAllMonths()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold border shrink-0 whitespace-nowrap transition cursor-pointer ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-[#22252f] border-[#dce2ea] hover:bg-[#f8f9fa]'}">
-              <span id="as-shows-month-count">${state.filterAllMonthsInList ? `Tất cả (${state.shows.length})` : `T${state.selectedMonth} (${filtered.length})`}</span>
-            </button>
-          </div>
-
-          <div style="display: flex !important; -webkit-overflow-scrolling: touch; touch-action: pan-x;" class="as-member-filter-strip flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 min-w-0">
-            <button
-              type="button"
-              onclick="appActions.setFilterMember('all')"
-              class="h-[22px] px-2.5 rounded-[5px] text-[10px] font-bold uppercase tracking-wide whitespace-nowrap shrink-0 cursor-pointer transition ${
-                state.filterMemberId === 'all'
-                  ? 'bg-[#22252f] text-white'
-                  : 'bg-[#eef0f7] text-[#22252f] hover:bg-slate-200'
-              }"
-            >Tất cả (${state.members.length})</button>
-            ${sortedFilterMembers.map(m => renderFilterMemberPillHtml(m)).join('')}
-          </div>
-        </div>
-      `}
-
-      ${renderTableHtml(filtered)}
+    <div data-live-marquee="true" data-marquee-key="${escapeHtml(noticeKey)}" class="bg-slate-800/90 border border-slate-700/80 rounded-[5px] px-2 py-1 flex items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span class="px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-bold shrink-0 inline-flex items-center gap-1 ${isFree ? 'bg-[#38cab3]/20 text-[#5eead4]' : 'bg-[#f34343]/20 text-rose-300'}">
+          <span class="w-1.5 h-1.5 rounded-full ${isFree ? 'bg-[#38cab3]' : 'bg-[#f34343]'}"></span>
+          <span>${badge}</span>
+        </span>
+        <span class="text-slate-200 truncate">${sentence}</span>
+      </div>
+      <button
+        type="button"
+        onclick="appActions.dismissLiveMarquee()"
+        title="Ẩn dòng thông báo"
+        aria-label="Ẩn dòng thông báo"
+        class="w-5 h-5 rounded-[4px] bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition"
+      >✕</button>
     </div>
   `;
 }
 
-if (typeof window !== 'undefined') {
-  window.asSyncSearchSmooth = syncShowsSearchSmooth;
-}
+export function renderHeaderHtml(totalAlerts = 0) {
+  const curMem = getMember(state.currentUserId);
+  const prof = state.memberProfiles?.[state.currentUserId] || {};
+  const savedAvatars = JSON.parse(localStorage.getItem('as_member_avatars_2026') || '{}');
+  const avatarSrc = prof.avatarUrl || prof.avatar || savedAvatars[state.currentUserId] || '';
+  const logoSrc = getHeaderLogoSrc();
+  const isExpanded = !!state.zenFullscreen;
+  const isShowsTab = state.activeTab === 'shows';
+  const filteredShowsCount = isShowsTab ? getFilteredShows().length : 0;
 
-export function renderDetailModalHtml() {
-  if (!state.detailShowId) return '';
-  const sh = state.shows.find(s => s.id === state.detailShowId);
-  if (!sh) return '';
-  const editable = canEditShow(sh);
-  const owner = getMember(sh.ownerId);
-  const creator = getMember(sh.creatorId || sh.ownerId);
-  const curPost = sh.postStatus || 'pending';
-  const st = getStatusTextMeta(sh);
-  const dateRange = formatCompactDate(sh.startDate, sh.endDate);
+  const uid = state.currentUserId;
+  const activeHolds = (state.shows || []).filter(s =>
+    s && s.isHold && !s.isCancelled &&
+    (s.ownerId === uid || (s.memberIds || []).includes(uid))
+  );
+  const alertCount = totalAlerts > 0 ? totalAlerts : activeHolds.length;
 
   return `
-    <div onclick="appActions.closeShowDetail()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div onclick="event.stopPropagation()" class="ios-sheet bg-white w-full max-w-md rounded-t-xl sm:rounded-xl border border-[#eaedf1] p-4 space-y-2.5 shadow-xl text-[11.5px]">
-        <div class="flex items-start justify-between border-b border-[#eaedf1] pb-2">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-[10.5px] font-semibold text-slate-500 tabular-nums">STT ${sh.stt || '-'}</span>
-              <span class="text-[10.5px] ${st.textCls}">${st.label}</span>
-            </div>
-            <h3 class="text-xs font-bold text-[#22252f] mt-1">${escapeHtml(sh.location)}</h3>
-            ${getVisiblePartnerText(sh) ? `<p class="text-[11px] text-slate-500 mt-0.5">Đối tác: <b class="text-slate-700">${escapeHtml(getVisiblePartnerText(sh))}</b></p>` : ''}
+    <header style="padding-top: max(12px, env(safe-area-inset-top)); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-slate-900 text-white px-2 sm:px-2.5 pb-1.5 shrink-0 border-b border-slate-800 z-30 space-y-1.5 tabular-nums">
+      <div class="as-header-top-row flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0 shrink-0">
+          <div onclick="appActions.tapLogoSecret()" style="border-radius: 5px !important;" class="w-7 h-7 sm:w-8 sm:h-8 bg-black overflow-hidden flex items-center justify-center shrink-0 border border-slate-700 cursor-pointer active:scale-95">
+            <img data-brand-logo="true" src="${escapeHtml(logoSrc)}" onerror="this.onerror=null;this.src='${FALLBACK_LOGO_SVG}'" alt="Action x Say" class="w-full h-full object-cover" />
           </div>
-          <button type="button" onclick="appActions.closeShowDetail()" class="w-6 h-6 rounded-[5px] bg-[#f8f9fa] hover:bg-slate-100 border border-[#eaedf1] text-slate-600 inline-flex items-center justify-center">${SVG.close}</button>
-        </div>
-
-        ${sh.isCancelled ? `
-          <div class="p-2 rounded-[5px] bg-[#fff5f5] border border-[#f34343]/25 text-[#dc2626] text-[11px]">
-            <div class="font-bold uppercase text-[10px]">Show này đã báo hủy</div>
-            <div class="mt-0.5">Lý do: ${escapeHtml(sh.cancelReason || 'Đã hủy lịch')}</div>
-          </div>
-        ` : ''}
-
-        <div class="flex items-center justify-between text-[11px] bg-[#f8f9fa] border border-[#eaedf1] px-2.5 py-1.5 rounded-[5px] text-slate-600 tabular-nums">
-          <span>Ngày chạy</span>
-          <span class="text-[#22252f] font-bold">${escapeHtml(dateRange)}</span>
-        </div>
-
-        <div class="bg-[#f8f9fa] p-2.5 rounded-[5px] border border-[#eaedf1] space-y-1.5">
-          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nhân sự &amp; Nhiệm vụ</div>
-          <div class="space-y-1 text-[11px]">
-            ${(sh.memberIds || []).map(id => {
-              const roleStr = formatMemberRolesClean(sh.roles?.[id]);
-              return `<div class="flex items-center gap-1.5 text-slate-800"><span>-</span>${renderCrewBadgeInRowHtml(id)}${roleStr ? `<span>-</span><span class="text-slate-600">${escapeHtml(roleStr)}</span>` : ''}</div>`;
-            }).join('')}
-            ${(sh.externalCrew || []).length > 0 ? `
-              <div class="border-t border-[#eaedf1] pt-1.5 mt-1.5 space-y-1">
-                ${(sh.externalCrew || []).map((p, eIdx) => {
-                  const extLabel = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-                  const rStr = Array.isArray(p?.roles) ? p.roles.filter(Boolean).join(', ') : String(p?.roles || '').trim();
-                  return `<div class="flex items-center gap-1.5 text-slate-800"><span>-</span><span class="px-2 py-0.5 rounded-[5px] bg-[#eef0f7] text-[#22252f] text-[10px] font-semibold">CTV: ${escapeHtml(extLabel)}</span>${rStr ? `<span>-</span><span class="text-slate-600">${escapeHtml(rStr)}</span>` : ''}</div>`;
-                }).join('')}
-              </div>
-            ` : ''}
+          <div id="as-two-line-brand-title">
+            <span class="as-title-top">LỊCH SHOW</span>
+            <span class="as-title-bottom-row">
+              <span class="as-title-year">${state.selectedYear}</span>
+              <span id="as-compact-sync-pill" class="${state.cloudSynced ? 'is-cloud' : 'is-local'}">
+                <span class="as-sync-dot"></span>
+                <span>${state.cloudSynced ? 'Cloud' : 'Local'}</span>
+              </span>
+            </span>
           </div>
         </div>
 
-        <div class="space-y-1 pt-1 border-t border-[#eaedf1]">
-          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tiến độ Hậu kỳ</div>
-          <div class="grid grid-cols-3 gap-1.5">
-            ${POST_STATUS_OPTIONS.map(stOpt => `
-              <button type="button" onclick="appActions.updatePostStatus('${sh.id}', '${stOpt.id}')" class="py-1.5 px-2 rounded-[5px] text-[11px] font-semibold border transition ${curPost === stOpt.id ? 'bg-[#38cab3] text-white border-[#38cab3]' : 'bg-white text-slate-600 border-[#eaedf1] hover:bg-[#f8f9fa]'}">${escapeHtml(stOpt.label)}</button>
-            `).join('')}
-          </div>
+        <div class="flex items-center gap-1 shrink-0">
+          ${state.isAdminMode ? `
+            <button type="button" onclick="appActions.enterBackendPortal()" style="border-radius: 5px !important;" class="h-6 px-2 bg-[#38cab3] hover:bg-[#2eb8a2] text-white text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition">
+              ${H_SVG.shield}<span>ADMIN</span>
+            </button>
+          ` : ''}
+
+          <button
+            type="button"
+            onclick="appActions.openQuickExpenseModal()"
+            title="Note phát sinh"
+            style="border-radius: 5px !important;"
+            class="h-6 px-2 bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+          >
+            ${H_SVG.note}
+            <span>Note<span class="hidden sm:inline"> phát sinh</span></span>
+          </button>
+
+          <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" style="border-radius: 5px !important;" class="relative h-6 w-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
+            ${H_SVG.bell}
+            ${alertCount > 0 ? `<span id="as-header-bell-badge" style="color: #ffffff !important; background-color: #e11d48 !important;" class="absolute -top-1.5 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center leading-none">${alertCount}</span>` : ''}
+          </button>
+
+          <button type="button" onclick="appActions.openCrewPassModal()" title="Thẻ VIP & Hồ sơ" style="border-radius: 5px !important;" class="h-6 flex items-center bg-slate-800 hover:bg-slate-700 border border-slate-700 p-0.5 shrink-0 cursor-pointer">
+            ${avatarSrc
+              ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(curMem.name)}" style="border-radius: 4px !important;" class="w-5 h-5 object-cover shrink-0" />`
+              : `<span style="background-color:${curMem.bg};color:${curMem.text};border-radius:4px !important;" class="w-5 h-5 text-[9.5px] font-bold uppercase flex items-center justify-center shrink-0">${escapeHtml((curMem.shortLabel || curMem.name || 'AS').slice(0, 2))}</span>`
+            }
+          </button>
         </div>
-
-        <button type="button" onclick="appActions.exportShowToAppleCalendar('${sh.id}')" class="w-full py-1.5 px-3 bg-white hover:bg-[#f8f9fa] border border-[#eaedf1] text-[#22252f] rounded-[5px] font-semibold text-[11px] flex items-center justify-center gap-1.5 transition">
-          ${SVG.calPlus}<span>Lưu vào Lịch iPhone (.ics)</span>
-        </button>
-        <button type="button" onclick="appActions.openCrewManifestModal('${sh.id}')" class="w-full py-1.5 px-3 bg-[#f8f9fa] hover:bg-slate-100 border border-[#eaedf1] text-[#22252f] rounded-[5px] font-semibold text-[11px] flex items-center justify-center gap-1.5 transition">
-          ${SVG.users}<span>Danh sách nhân sự (CCCD / SĐT)</span>
-        </button>
-
-        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-          <span>Chủ show: <b class="text-slate-700">${escapeHtml(owner.name)}</b></span>
-          <span>Người tạo: <b class="text-slate-700">${escapeHtml(creator.name)}</b></span>
-        </div>
-
-        ${editable ? `
-          <div class="flex gap-1.5 pt-0.5">
-            <button type="button" onclick="appActions.openEditModal('${sh.id}')" class="flex-1 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-semibold py-1.5 rounded-[5px] text-[11px] transition">Chỉnh sửa</button>
-            <button type="button" onclick="appActions.toggleCancelShow('${sh.id}')" class="px-2.5 py-1.5 rounded-[5px] text-[11px] font-semibold border transition ${sh.isCancelled ? 'bg-[#38cab3] text-white border-[#38cab3]' : 'bg-[#f7b731]/15 text-[#b46905] border-[#f7b731]/40'}">${sh.isCancelled ? 'Khôi phục' : 'Báo Hủy'}</button>
-            <button type="button" onclick="appActions.deleteShow('${sh.id}')" title="Xóa show" class="px-2.5 py-1.5 bg-[#f34343] hover:bg-[#dc2626] text-white rounded-[5px] text-[11px] inline-flex items-center justify-center transition">${SVG.trash}</button>
-          </div>
-        ` : `<div class="bg-[#f8f9fa] border border-[#eaedf1] p-1.5 rounded-[5px] text-center text-[11px] text-slate-600">Chỉ Người tạo (${escapeHtml(creator.name)}) hoặc Admin mới được sửa</div>`}
       </div>
-    </div>
+
+      ${!isExpanded ? renderLiveMarqueeHtml() : ''}
+
+      ${!isExpanded && state.readonlyMaintenanceMode ? `
+        <div class="bg-[#fffbeb] border border-[#f7b731]/50 text-[#b46905] rounded-[5px] px-3 py-1 text-[11px] font-bold flex items-center gap-1.5">
+          ${H_SVG.shield}<span>Hệ thống đang khóa bảo trì (Chế độ chỉ xem)</span>
+        </div>
+      ` : ''}
+
+      ${!isExpanded && state.studioBroadcast?.enabled && state.studioBroadcast?.text ? `
+        <div data-studio-broadcast="true" class="bg-[#fff5f5] border border-[#f34343]/30 text-[#dc2626] rounded-[5px] px-3 py-1 text-[11px] font-bold flex items-center gap-2">
+          <span style="color: #ffffff !important; background-color: #f34343 !important;" class="text-white text-[9.5px] font-bold px-2 py-0.5 rounded-[4px] shrink-0">THÔNG BÁO</span>
+          <span class="flex-1 text-rose-700 font-semibold truncate">${escapeHtml(state.studioBroadcast.text)}</span>
+          <button
+            type="button"
+            onclick="if(window.appActions?.dismissBroadcast){window.appActions.dismissBroadcast();}else{document.querySelectorAll('[data-studio-broadcast]').forEach(el=>el.style.display='none');}"
+            title="Đóng thông báo"
+            aria-label="Đóng thông báo"
+            class="w-5 h-5 rounded-[4px] bg-rose-200/80 hover:bg-rose-300 text-rose-800 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition"
+          >✕</button>
+        </div>
+      ` : ''}
+
+      ${isShowsTab ? `
+        <div class="as-header-datebar-tray">
+          ${renderUnifiedDateBarHtml('shows')}
+          ${!isExpanded ? `
+            <div class="as-datebar-show-actions hidden items-center gap-1.5 shrink-0">
+              <button type="button" onclick="appActions.openZaloTomorrowModal()" style="border-radius: 5px !important;" class="h-6 px-2.5 text-[10px] font-semibold bg-[#38cab3] text-white inline-flex items-center gap-1 shrink-0 whitespace-nowrap">${H_SVG.list}<span>Điểm danh Mai</span></button>
+              <button type="button" onclick="appActions.toggleAllMonths()" style="border-radius: 5px !important;" class="h-6 px-2.5 text-[10px] font-semibold border shrink-0 whitespace-nowrap ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-slate-700 border-[#eaedf1]'}">
+                ${state.filterAllMonthsInList ? `Tất cả (${(state.shows || []).length})` : `T${state.selectedMonth} (${filteredShowsCount})`}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+    </header>
+  `;
+}
+
+export function renderBottomNavHtml() {
+  const isMatrixOrCrew = state.activeTab === 'matrix' || state.activeTab === 'free_finder';
+
+  return `
+    <nav style="padding-bottom: clamp(4px, env(safe-area-inset-bottom), 12px); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-white border-t border-[#eaedf1] px-2 sm:px-6 pt-2 shrink-0 z-30">
+      <div class="max-w-xl sm:max-w-none mx-auto w-full grid grid-cols-[1fr_auto_1fr] sm:flex sm:items-center sm:justify-around items-center gap-1.5 sm:gap-4">
+        <div class="flex items-center justify-around gap-1 min-w-0 sm:contents">
+          <button type="button" onclick="appActions.setTab('shows')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'shows' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
+            <i class="fa-solid fa-table-list text-[15px] sm:text-base transition-colors ${state.activeTab === 'shows' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">DS SHOW</span>
+          </button>
+          <button type="button" onclick="appActions.setTab('matrix')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${isMatrixOrCrew ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
+            <i class="fa-solid fa-calendar-days text-[15px] sm:text-base transition-colors ${isMatrixOrCrew ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">CÔNG TÁC T${state.selectedMonth}</span>
+          </button>
+        </div>
+
+        <button type="button" data-action="open-add-show" onclick="appActions.openAddModal()" style="border-radius: 5px !important;" class="active:scale-95 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold px-3.5 py-2 flex items-center justify-center gap-1 text-[10.5px] sm:text-xs whitespace-nowrap shrink-0 transition cursor-pointer">
+          <i class="fa-solid fa-bolt text-[10px]"></i><span>NỔ SHOW</span>
+        </button>
+
+        <div class="flex items-center justify-around gap-1 min-w-0 sm:contents">
+          <button type="button" onclick="appActions.setTab('ctp')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'ctp' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
+            <i class="fa-solid fa-file-invoice-dollar text-[15px] sm:text-base transition-colors ${state.activeTab === 'ctp' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">TÍNH CTP</span>
+          </button>
+          <button type="button" onclick="appActions.setTab('owner_stats')" class="flex flex-col items-center py-1 px-1.5 sm:px-2 rounded-[5px] whitespace-nowrap transition-colors cursor-pointer ${state.activeTab === 'owner_stats' ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-800 font-medium'}">
+            <i class="fa-solid fa-wallet text-[15px] sm:text-base transition-colors ${state.activeTab === 'owner_stats' ? 'text-[#38cab3]' : 'text-slate-400'}"></i>
+            <span class="text-[9px] sm:text-[10.5px] tracking-tight leading-none mt-1.5">CÔNG NỢ</span>
+          </button>
+        </div>
+      </div>
+    </nav>
   `;
 }
