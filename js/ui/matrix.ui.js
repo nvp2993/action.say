@@ -1,10 +1,7 @@
 import { state } from '../state/store.js';
 import { escapeHtml, getSortedMembers } from '../utils/helpers.js';
 import { getActiveNonCancelledShows } from '../services/show.service.js';
-
-const M_SVG = {
-  calendar: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>`
-};
+import { renderUnifiedDateBarHtml } from './header.ui.js';
 
 export function getMatrixData() {
   const daysInMonth = new Date(state.selectedYear, state.selectedMonth, 0).getDate();
@@ -37,37 +34,27 @@ export function renderMatrixTabHtml() {
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 bg-[#f8f9fa] tabular-nums">
-      <div class="as-matrix-subbar bg-white px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#eaedf1] shrink-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <div class="inline-flex p-0.5 rounded-[5px] bg-[#eef0f7] text-[11px] font-semibold">
-            <button
-              type="button"
-              onclick="appActions.setTab('matrix')"
-              class="h-6 px-2.5 rounded-[4px] inline-flex items-center gap-1.5 transition cursor-pointer ${
-                !isFreeFinder
-                  ? 'bg-[#38cab3] text-white font-bold'
-                  : 'text-[#4d5875] hover:text-[#22252f]'
-              }"
-            >
-              ${M_SVG.calendar}
-              <span>Bảng công tác</span>
-            </button>
-            <button
-              type="button"
-              onclick="appActions.setTab('free_finder')"
-              class="h-6 px-2.5 rounded-[4px] inline-flex items-center gap-1.5 transition cursor-pointer ${
-                isFreeFinder
-                  ? 'bg-[#38cab3] text-white font-bold'
-                  : 'text-[#4d5875] hover:text-[#22252f]'
-              }"
-            >
-              <span class="w-1.5 h-1.5 rounded-full ${isFreeFinder ? 'bg-white' : 'bg-[#38cab3]'}"></span>
-              <span>Nhân sự rảnh</span>
-            </button>
-          </div>
-          <span class="text-[11px] font-bold text-[#22252f] hidden sm:inline">
-            Tháng ${state.selectedMonth}/${state.selectedYear}
-          </span>
+      <!-- 1. SUB-BAR CHUYỂN TAB BẢNG CÔNG TÁC / NHÂN SỰ RẢNH -->
+      <div class="as-matrix-subbar bg-white px-2.5 py-1.5 flex items-center justify-between gap-2 border-b border-[#eaedf1] shrink-0">
+        <div class="inline-flex p-0.5 rounded-[5px] bg-[#eef0f7] text-[11px] font-semibold">
+          <button
+            type="button"
+            onclick="appActions.setTab('matrix')"
+            class="h-6 px-2.5 rounded-[4px] transition cursor-pointer ${
+              !isFreeFinder
+                ? 'bg-[#38cab3] text-white font-bold'
+                : 'text-[#4d5875] hover:text-[#22252f]'
+            }"
+          >Bảng công tác</button>
+          <button
+            type="button"
+            onclick="appActions.setTab('free_finder')"
+            class="h-6 px-2.5 rounded-[4px] transition cursor-pointer ${
+              isFreeFinder
+                ? 'bg-[#38cab3] text-white font-bold'
+                : 'text-[#4d5875] hover:text-[#22252f]'
+            }"
+          >Nhân sự rảnh</button>
         </div>
 
         <button
@@ -77,6 +64,12 @@ export function renderMatrixTabHtml() {
         >${compact ? 'Rộng cột' : 'Thu gọn cột'}</button>
       </div>
 
+      <!-- 2. THANH CHỌN NĂM / THÁNG ĐƯA XUỐNG DƯỚI -->
+      <div class="bg-white px-2.5 py-1.5 border-b border-[#eaedf1] shrink-0">
+        ${renderUnifiedDateBarHtml(isFreeFinder ? 'free_finder' : 'matrix')}
+      </div>
+
+      <!-- 3. BẢNG CÔNG TÁC -->
       <div onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" class="flex-1 min-h-0 overflow-auto custom-scroll relative bg-white p-2 sm:p-2.5">
         <div class="border border-[#eaedf1] rounded-[6px] overflow-hidden bg-white">
           <table class="as-matrix-table w-full border-collapse select-none table-fixed text-[11px]">
