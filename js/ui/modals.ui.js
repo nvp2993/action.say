@@ -896,19 +896,24 @@ export function renderQuickExpenseModalHtml() {
       </select>
     </div>
 
-    const selectedShow = activeShows.find(s => s.id === q.showId) || activeShows[0] || null;
-    const participantIds = Array.from(new Set([
-      ...(Array.isArray(selectedShow?.memberIds) ? selectedShow.memberIds : []),
-      ...(selectedShow?.ownerId ? [selectedShow.ownerId] : []),
-      ...(uid ? [uid] : [])
-    ].filter(Boolean)));
-    const activePayerId = participantIds.includes(q.payerId)
-      ? q.payerId
-      : (participantIds.includes(uid) ? uid : (participantIds[0] || uid));
-      <select onchange="appActions.selectQuickExpensePayer(this.value)" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
-        ${(state.members || []).map(m => `<option value="${escapeHtml(m.id)}" ${(q.payerId || uid) === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
-      </select>
-    </div>
+<label class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Người chi</label>
+      <div class="flex flex-wrap gap-1.5 p-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea]">
+        ${participantIds.map(pid => {
+          const pm = getMember(pid);
+          if (!pm) return '';
+          const picked = activePayerId === pid;
+          const bg = pm.bg || '#22252f';
+          const text = pm.text || '#ffffff';
+          return `
+            <button
+              type="button"
+              onclick="appActions.selectQuickExpensePayer('${escapeHtml(pid)}')"
+              style="${picked ? `background:${bg};color:${text};border-color:${bg};` : `border-left: 3px solid ${bg};`}"
+              class="h-[26px] px-2.5 rounded-[5px] text-[10.5px] font-bold uppercase border transition cursor-pointer inline-flex items-center ${picked ? 'shadow-xs' : 'bg-white text-[#22252f] border-[#dce2ea] hover:bg-slate-50'}"
+            >${escapeHtml(pm.name)}</button>
+          `;
+        }).join('')}
+      </div>
 
     <div class="space-y-1.5">
       <div class="flex items-center justify-between">
