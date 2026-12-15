@@ -1,6 +1,6 @@
 import { state } from '../state/store.js';
 import { POST_STATUS_OPTIONS } from '../config/constants.js';
-import { escapeHtml, formatDayMonth, getMember, renderPillHtml, formatMemberRolesClean } from '../utils/helpers.js';
+import { escapeHtml, formatDayMonth, getMember, formatMemberRolesClean } from '../utils/helpers.js';
 import { canEditShow, getFilteredShows, getVisiblePartnerText } from '../services/show.service.js';
 
 const SVG = {
@@ -54,16 +54,16 @@ function renderFilterMemberPillHtml(member) {
   const isActive = state.filterMemberId === member.id;
   const bg = member.bg || '#334155';
   const color = member.text || '#ffffff';
-  const activeStyle = isActive
+  const styleStr = isActive
     ? `background:${bg};color:${color};box-shadow:0 0 0 1.5px #22252f;`
-    : `background:${bg};color:${color};opacity:0.88;`;
+    : `background:${bg};color:${color};opacity:0.92;`;
 
   return `
     <button
       type="button"
       onclick="appActions.setFilterMember('${escapeHtml(member.id)}')"
-      style="${activeStyle}"
-      class="h-[22px] px-2.5 rounded-[5px] text-[10px] font-bold tracking-wide uppercase inline-flex items-center justify-center shrink-0 cursor-pointer transition hover:opacity-100"
+      style="${styleStr}"
+      class="h-[22px] px-2 rounded-[5px] text-[10px] font-bold tracking-wide uppercase inline-flex items-center justify-center shrink-0 cursor-pointer transition hover:opacity-100"
     >${escapeHtml(member.name)}</button>
   `;
 }
@@ -92,19 +92,24 @@ function renderTableHtml(filtered) {
   }
 
   return `
-    <div id="as-shows-table-region" onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" class="flex-1 min-h-0 overflow-auto custom-scroll relative bg-white p-2 sm:p-2.5">
-      <div class="border border-[#eaedf1] rounded-[6px] overflow-hidden bg-white">
-        <table class="w-full sm:table-fixed border-collapse text-[11px] min-w-[740px] tabular-nums">
+    <div
+      id="as-shows-table-region"
+      onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
+      style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
+      class="flex-1 min-h-0 min-w-0 relative bg-white p-2 sm:p-2.5"
+    >
+      <div class="inline-block min-w-full border border-[#dce2ea] rounded-[6px] overflow-hidden bg-white align-top">
+        <table style="min-width: 780px;" class="as-ledger-table w-full sm:table-fixed border-collapse text-[11px] tabular-nums">
           <thead class="sticky top-0 z-20">
-            <tr class="bg-white text-[#22252f] font-bold text-[11px]">
-              <th class="py-1.5 px-2 border-r border-b border-[#eaedf1] w-10 text-center">STT</th>
-              <th class="sticky left-0 z-20 bg-white py-1.5 px-2.5 border-r border-b border-[#eaedf1] text-left w-32 sm:w-40">Địa điểm</th>
-              <th class="py-1.5 px-2.5 border-r border-b border-[#eaedf1] text-left w-32 sm:w-36">Tên show - Đối tác</th>
-              <th class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center w-24 sm:w-28 whitespace-nowrap">Ngày</th>
-              <th class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-left min-w-[190px] sm:w-auto">Nhân sự</th>
-              <th class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center w-20 sm:w-24">Chủ show</th>
-              <th class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center w-20 sm:w-24">Người tạo</th>
-              <th class="py-1.5 px-2 border-b border-[#eaedf1] text-center w-20 whitespace-nowrap">Trạng thái</th>
+            <tr class="bg-[#f1f4f9] text-[#22252f] font-bold text-[11px] border-b border-[#dce2ea]">
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] w-10 text-center">STT</th>
+              <th class="sticky left-0 z-20 bg-[#f1f4f9] py-2 px-2.5 border-r border-[#dce2ea] text-left w-36 sm:w-44">Địa điểm</th>
+              <th class="py-2 px-2.5 border-r border-[#dce2ea] bg-[#f1f4f9] text-left w-32 sm:w-36">Tên show - Đối tác</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-24 sm:w-28 whitespace-nowrap">Ngày</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-left min-w-[190px] sm:w-auto">Nhân sự</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-20 sm:w-24">Chủ show</th>
+              <th class="py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center w-20 sm:w-24">Người tạo</th>
+              <th class="py-2 px-2 bg-[#f1f4f9] text-center w-20 whitespace-nowrap">Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -124,7 +129,7 @@ function renderTableHtml(filtered) {
               return `
                 <tr onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="cursor-pointer transition-colors ${st.rowCls}">
                   <td class="py-1.5 px-2 border-r border-b border-[#eaedf1] text-center text-[11px] text-slate-500">${idx + 1}</td>
-                  <td class="sticky left-0 z-10 ${st.stickyCls} py-1.5 px-2.5 border-r border-b border-[#eaedf1] font-bold text-[#22252f]">
+                  <td class="sticky left-0 z-10 ${st.stickyCls} py-1.5 px-2.5 border-r border-b border-[#dce2ea] font-bold text-[#22252f]">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="w-2 h-2 rounded-full shrink-0 border border-black/15" style="background-color:${sh.color || '#dbeafe'}"></span>
                       <span class="truncate ${sh.isCancelled ? 'line-through text-[#dc2626]' : ''}">${escapeHtml(cleanLoc)}</span>
@@ -205,7 +210,7 @@ export function renderShowsTabHtml() {
   );
 
   return `
-    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 bg-[#f8f9fa]">
+    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa]">
       ${state.zenFullscreen ? '' : `
         <div class="as-shows-filter-bar bg-white px-2.5 py-1.5 border-b border-[#eaedf1] shrink-0 space-y-1.5">
           <div class="as-shows-search-row flex items-center gap-1.5">
@@ -218,26 +223,26 @@ export function renderShowsTabHtml() {
                 value="${escapeHtml(state.searchQuery || '')}"
                 oninput="window.asSyncSearchSmooth(this.value, this)"
                 placeholder="Tìm Hồ Tràm, Đà Nẵng, Phú Quốc, Golf..."
-                class="w-full h-7 pl-7 pr-2.5 bg-white border border-[#eaedf1] rounded-[5px] text-[11px] text-[#22252f] placeholder:text-slate-400 focus:outline-none focus:border-[#38cab3]"
+                class="w-full h-7 pl-7 pr-2.5 bg-white border border-[#dce2ea] rounded-[5px] text-[11px] text-[#22252f] placeholder:text-slate-400 focus:outline-none focus:border-[#38cab3]"
               />
             </div>
             <button type="button" onclick="appActions.openZaloTomorrowModal()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold bg-[#38cab3] hover:bg-[#2eb8a2] text-white inline-flex items-center gap-1 shrink-0 transition cursor-pointer">
               ${SVG.list}
               <span>Điểm danh Mai</span>
             </button>
-            <button type="button" onclick="appActions.toggleAllMonths()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold border shrink-0 transition cursor-pointer ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-slate-700 border-[#eaedf1] hover:bg-[#f8f9fa]'}">
+            <button type="button" onclick="appActions.toggleAllMonths()" class="h-7 px-2.5 rounded-[5px] text-[11px] font-semibold border shrink-0 transition cursor-pointer ${state.filterAllMonthsInList ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-white text-[#22252f] border-[#dce2ea] hover:bg-[#f8f9fa]'}">
               <span id="as-shows-month-count">${state.filterAllMonthsInList ? `Tất cả (${state.shows.length})` : `T${state.selectedMonth} (${filtered.length})`}</span>
             </button>
           </div>
 
-          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+          <div style="display: flex !important; -webkit-overflow-scrolling: touch; touch-action: pan-x;" class="as-member-filter-strip flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 min-w-0">
             <button
               type="button"
               onclick="appActions.setFilterMember('all')"
               class="h-[22px] px-2.5 rounded-[5px] text-[10px] font-bold uppercase tracking-wide shrink-0 cursor-pointer transition ${
                 state.filterMemberId === 'all'
                   ? 'bg-[#22252f] text-white'
-                  : 'bg-[#eef0f7] text-[#4d5875] hover:bg-slate-200'
+                  : 'bg-[#eef0f7] text-[#22252f] hover:bg-slate-200'
               }"
             >Tất cả (${state.members.length})</button>
             ${sortedFilterMembers.map(m => renderFilterMemberPillHtml(m)).join('')}
