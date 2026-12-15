@@ -419,6 +419,7 @@ export function renderFormModalHtml() {
                 <!-- TẦNG 3: DÃY NGÀY ĐI (CHỈ HIỆN KHI BẬT SWITCH) -->
                 ${isDateOpen ? `
                   <div class="pt-1.5 border-t border-dashed border-[#eaedf1] flex flex-wrap items-center gap-1">
+                    <span class="text-[9.5px] font-bold uppercase text-slate-400 mr-0.5">NGÀY ĐI:</span>
                     ${activeDates.map(iso => {
                       const on = memDates.includes(iso);
                       return `<button type="button" onclick="appActions.toggleMemberDateInForm('${escapeHtml(mid)}', '${iso}')" class="h-[20px] px-1.5 rounded-[4px] text-[9.5px] font-bold border cursor-pointer transition ${on ? 'bg-[#22252f] text-white border-[#22252f]' : 'bg-[#f8f9fa] text-slate-400 border-[#eaedf1] line-through'}">${escapeHtml(formatDayMonth(iso))}</button>`;
