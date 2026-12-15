@@ -100,8 +100,7 @@ function isShowBodyExpanded(showId) {
 
 function formatCleanStatusLabel(label) {
   return String(label || '')
-    .replace(/^⏳\s*/, '')
-    .replace(/^✅\s*/, '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
     .replace(/Chủ Show\s*(trả)?/gi, 'trả')
     .replace(/\s+/g, ' ')
     .trim();
@@ -296,38 +295,38 @@ export function renderDebtTabHtml() {
   let statCards = [];
   if (filterMode === 'role_owner') {
     statCards = [
-      { label: 'DOANH THU KHÁCH', val: fmtMoney(ownerPriceSum), wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#f7b731]' },
-      { label: 'TỔNG CHI PHÍ', val: fmtMoney(ownerExpSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#dc2626]' },
-      { label: 'LÃI RÒNG CHỦ SHOW', val: `${ownerProfitSum >= 0 ? '+' : ''}${fmtMoney(ownerProfitSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
-      { label: 'KHÁCH CÒN NỢ', val: fmtMoney(ownerUnpaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' }
+      { label: 'Doanh thu khách', val: fmtMoney(ownerPriceSum), wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#f7b731]' },
+      { label: 'Tổng chi phí', val: fmtMoney(ownerExpSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#dc2626]' },
+      { label: 'Lãi ròng chủ show', val: `${ownerProfitSum >= 0 ? '+' : ''}${fmtMoney(ownerProfitSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
+      { label: 'Khách còn nợ', val: fmtMoney(ownerUnpaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' }
     ];
   } else if (filterMode === 'role_crew') {
     statCards = [
-      { label: 'TỔNG BILL CTP', val: fmtMoney(crewBillSum), wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#f7b731]' },
-      { label: 'CHI PHÍ PHÁT SINH', val: fmtMoney(crewExtraExpSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
-      { label: 'THỰC NHẬN VỀ', val: `${crewPocketSum >= 0 ? '+' : ''}${fmtMoney(crewPocketSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
-      { label: 'CTP CHƯA NHẬN', val: fmtMoney(crewUnpaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' }
+      { label: 'Tổng bill CTP', val: fmtMoney(crewBillSum), wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#f7b731]' },
+      { label: 'Chi phí phát sinh', val: fmtMoney(crewExtraExpSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
+      { label: 'Thực nhận về', val: `${crewPocketSum >= 0 ? '+' : ''}${fmtMoney(crewPocketSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
+      { label: 'CTP chưa nhận', val: fmtMoney(crewUnpaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' }
     ];
   } else if (filterMode === 'settled') {
     statCards = [
-      { label: 'ĐÃ NHẬN (RÒNG)', val: `${settledNetSum >= 0 ? '+' : ''}${fmtMoney(settledNetSum)}`, wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#5eead4]' },
-      { label: 'ĐÃ THU KHÁCH', val: fmtMoney(settledClientPaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
-      { label: 'ĐÃ NHẬN CTP', val: fmtMoney(settledCrewPaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
-      { label: 'SHOW HOÀN TẤT', val: `${settledCount} show`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' }
+      { label: 'Đã nhận (ròng)', val: `${settledNetSum >= 0 ? '+' : ''}${fmtMoney(settledNetSum)}`, wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#5eead4]' },
+      { label: 'Đã thu khách', val: fmtMoney(settledClientPaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
+      { label: 'Đã nhận CTP', val: fmtMoney(settledCrewPaidSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
+      { label: 'Show hoàn tất', val: `${settledCount} show`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' }
     ];
   } else if (filterMode === 'unsettled') {
     statCards = [
-      { label: 'TỔNG CÔNG NỢ', val: fmtMoney(totalUncollectedToWallet), wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-rose-400' },
-      { label: 'NỢ KHÁCH HÀNG', val: fmtMoney(unsettledClientDebtSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' },
-      { label: 'NỢ CTP', val: fmtMoney(unsettledCrewDebtSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
-      { label: 'SHOW CHƯA XONG', val: `${unsettledCount} show`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' }
+      { label: 'Tổng công nợ', val: fmtMoney(totalUncollectedToWallet), wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-rose-400' },
+      { label: 'Nợ khách hàng', val: fmtMoney(unsettledClientDebtSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' },
+      { label: 'Nợ CTP', val: fmtMoney(unsettledCrewDebtSum), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
+      { label: 'Show chưa xong', val: `${unsettledCount} show`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#b46905]' }
     ];
   } else {
     statCards = [
-      { label: 'TỔNG THU NHẬP', val: `${totalIncomeAll >= 0 ? '+' : ''}${fmtMoney(totalIncomeAll)}`, wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#f7b731]' },
-      { label: 'LÃI NHẬN KHÁCH', val: `${ownerProfitSum >= 0 ? '+' : ''}${fmtMoney(ownerProfitSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
-      { label: 'CTP ĐI LÀM', val: `${crewPocketSum >= 0 ? '+' : ''}${fmtMoney(crewPocketSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
-      { label: 'CHƯA THU VỀ VÍ', val: fmtMoney(totalUncollectedToWallet), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#dc2626]' }
+      { label: 'Tổng thu nhập', val: `${totalIncomeAll >= 0 ? '+' : ''}${fmtMoney(totalIncomeAll)}`, wrapCls: 'bg-[#22252f] border-[#22252f] text-white', labelCls: 'text-slate-300', valCls: 'text-[#f7b731]' },
+      { label: 'Lãi nhận khách', val: `${ownerProfitSum >= 0 ? '+' : ''}${fmtMoney(ownerProfitSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#22252f]' },
+      { label: 'CTP đi làm', val: `${crewPocketSum >= 0 ? '+' : ''}${fmtMoney(crewPocketSum)}`, wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#1d8f7d]' },
+      { label: 'Chưa thu về ví', val: fmtMoney(totalUncollectedToWallet), wrapCls: 'bg-white border-[#eaedf1] text-[#22252f]', labelCls: 'text-slate-400', valCls: 'text-[#dc2626]' }
     ];
   }
 
@@ -356,6 +355,14 @@ export function renderDebtTabHtml() {
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa] text-xs tabular-nums">
+      <style>
+        .as-debt-header-shell .as-debt-stat-card span,
+        .as-debt-content-inner .as-debt-stat-card span {
+          font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
+          letter-spacing: 0 !important;
+        }
+      </style>
+
       <div class="as-debt-header-shell bg-white px-2.5 sm:px-3 py-1.5 sm:py-2 border-b border-[#eaedf1] shrink-0 space-y-1.5">
         <div class="as-debt-top-row flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0 text-[#22252f]">
@@ -365,12 +372,12 @@ export function renderDebtTabHtml() {
           </div>
           <div class="as-ios-seg-bar as-debt-inline-seg hidden">${segItemsHtml}</div>
           <div class="as-debt-top-actions flex items-center gap-1.5 shrink-0">
-            ${hasDirty ? `<button type="button" onclick="ownerActions.saveShowFinanceNow()" class="h-6 px-2.5 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">${DEBT_SVG.save}<span>LƯU</span></button>` : ''}
-            <button type="button" onclick="ownerActions.openClientDebtBill()" class="as-debt-top-send-btn inline-flex items-center gap-1 h-6 px-2.5 rounded-[5px] bg-[#22252f] hover:bg-slate-800 text-[#f7b731] text-[10.5px] font-bold transition cursor-pointer">
+            ${hasDirty ? `<button type="button" onclick="ownerActions.saveShowFinanceNow()" style="border-radius: 5px !important;" class="h-6 px-2.5 bg-[#f7b731] hover:bg-[#e5a620] text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">${DEBT_SVG.save}<span>LƯU</span></button>` : ''}
+            <button type="button" onclick="ownerActions.openClientDebtBill()" style="border-radius: 5px !important;" class="as-debt-top-send-btn inline-flex items-center gap-1 h-6 px-2.5 bg-[#22252f] hover:bg-slate-800 text-[#f7b731] text-[10.5px] font-bold transition cursor-pointer">
               ${DEBT_SVG.send}
               <span>Gửi Phiếu Công Nợ</span>
             </button>
-            <button type="button" onclick="appActions.toggleHideMoneyMode()" title="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" aria-label="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" class="as-debt-hide-btn as-hide-money-btn w-6 h-6 rounded-[5px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] text-xs flex items-center justify-center text-[#22252f] transition cursor-pointer">
+            <button type="button" onclick="appActions.toggleHideMoneyMode()" title="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" aria-label="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" style="border-radius: 5px !important;" class="as-debt-hide-btn as-hide-money-btn w-6 h-6 bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] text-xs flex items-center justify-center text-[#22252f] transition cursor-pointer">
               ${hide
                 ? `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="m1 1 22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>`
                 : `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`
@@ -390,7 +397,7 @@ export function renderDebtTabHtml() {
         <aside class="hidden lg:flex flex-col gap-2.5 p-3 bg-[#f8f9fa] border-r border-[#eaedf1] overflow-y-auto custom-scroll">
           <div class="bg-white p-3 rounded-[6px] border border-[#eaedf1] space-y-2 text-[11px]">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Số show kỳ này</span>
+              <span class="text-[10.5px] font-bold text-slate-500">Số show kỳ này</span>
               <span class="font-bold text-[#22252f]">${allInvolved.length} show</span>
             </div>
             <div class="grid grid-cols-2 gap-1.5 pt-0.5">
@@ -415,7 +422,7 @@ export function renderDebtTabHtml() {
 
           <div class="bg-white p-3 rounded-[6px] border border-[#eaedf1] space-y-2">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Đối chiếu theo chủ show</span>
+              <span class="text-[10.5px] font-bold text-slate-500">Đối chiếu theo chủ show</span>
               ${selectedBossKey !== 'all' ? `
                 <button type="button" onclick="ownerActions.setBossFilter('all')" class="text-[10.5px] font-bold text-[#1d8f7d] hover:underline cursor-pointer">Bỏ lọc</button>
               ` : `
@@ -468,7 +475,7 @@ export function renderDebtTabHtml() {
 
           <div class="bg-white p-3 rounded-[6px] border border-[#eaedf1] space-y-2 text-[11px]">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Công nợ cộng dồn</span>
+              <span class="text-[10.5px] font-bold text-slate-500">Công nợ cộng dồn</span>
               <span class="font-semibold text-[10px] text-slate-400">${state.ownerAllMonths ? `Cả năm ${state.selectedYear}` : `T1–T${Math.max(0, Number(state.ownerMonth) - 1)}`}</span>
             </div>
             ${(() => {
@@ -531,7 +538,7 @@ export function renderDebtTabHtml() {
               <div onclick="appActions.toggleHideMoneyMode()" class="as-debt-stats-strip sticky top-0 z-20 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 bg-[#f8f9fa] -mx-2.5 sm:-mx-4 px-2.5 sm:px-4 pt-2 sm:pt-2.5 pb-1.5 sm:pb-2 border-b border-[#eaedf1] cursor-pointer">
                 ${statCards.map(c => `
                   <div class="as-debt-stat-card px-2.5 sm:px-3 py-1.5 rounded-[6px] border transition ${c.wrapCls}">
-                    <span class="text-[9.5px] font-bold uppercase tracking-wider block truncate ${c.labelCls}">${c.label}</span>
+                    <span class="text-[10px] font-bold block truncate ${c.labelCls}">${c.label}</span>
                     <span class="as-debt-stat-val font-bold text-xs sm:text-sm mt-0.5 block ${c.valCls}">${c.val}</span>
                   </div>
                 `).join('')}
@@ -613,7 +620,7 @@ export function renderDebtTabHtml() {
                                 </h4>
                               </div>
                               <div class="text-right shrink-0">
-                                <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">${isCounted ? 'TỔNG SHOW' : 'Tạm giữ'}</span>
+                                <span class="text-[10px] font-semibold text-slate-400 block">${isCounted ? 'Tổng show' : 'Tạm giữ'}</span>
                                 <span class="text-sm font-bold tracking-tight ${isCounted ? 'text-[#1d8f7d]' : 'text-slate-400'} block">${isCounted ? `${m.netProfit >= 0 ? '+' : ''}${fmtMoney(m.netProfit)}` : '0đ'}</span>
                               </div>
                             </div>
@@ -664,7 +671,7 @@ export function renderDebtTabHtml() {
 
                                 <div class="space-y-1.5">
                                   <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Dự kiến chi CTP (${crewMembers.length})</span>
+                                    <span class="text-[10.5px] font-semibold text-slate-400">Dự kiến chi CTP (${crewMembers.length})</span>
                                     ${crewMembers.length > 0 ? `
                                       <button
                                         type="button"
@@ -751,7 +758,7 @@ export function renderDebtTabHtml() {
                                 <div class="space-y-1.5">
                                   <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">PHÁT SINH</span>
+                                      <span class="text-[10.5px] font-semibold text-slate-400">Phát sinh</span>
                                       ${allExpList.length > 0 ? `
                                         <span id="debt-show-other-sum-${sh.id}" class="font-bold text-[10.5px] text-[#dc2626]">
                                           ${otherExpSum.toLocaleString('vi-VN')}đ
@@ -848,11 +855,11 @@ export function renderDebtTabHtml() {
                             <div class="pt-2 border-t ${sh.isHold ? 'border-[#f7b731]/40' : 'border-[#eaedf1]'} space-y-2">
                               <div class="flex items-center justify-between text-xs">
                                 <div>
-                                  <span class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Tổng chi</span>
+                                  <span class="text-[10px] font-semibold text-slate-400 block">Tổng chi</span>
                                   <span id="debt-show-total-exp-${sh.id}" class="font-bold text-[#dc2626]">${m.totalExpense.toLocaleString('vi-VN')}đ</span>
                                 </div>
                                 <div class="text-right">
-                                  <span class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Lãi chủ show</span>
+                                  <span class="text-[10px] font-semibold text-slate-400 block">Lãi chủ show</span>
                                   <span id="debt-show-net-profit-${sh.id}" class="text-sm font-bold text-[#1d8f7d]">${m.netProfit >= 0 ? '+' : ''}${m.netProfit.toLocaleString('vi-VN')}đ</span>
                                 </div>
                               </div>
@@ -894,7 +901,7 @@ export function renderDebtTabHtml() {
                                 </h4>
                               </div>
                               <div class="text-right shrink-0">
-                                <span class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">${sh.isHold && !sh.countHoldForBilling ? 'Tạm giữ' : 'TỔNG SHOW'}</span>
+                                <span class="text-[10px] font-semibold text-slate-400 block">${sh.isHold && !sh.countHoldForBilling ? 'Tạm giữ' : 'Tổng show'}</span>
                                 <span class="text-sm font-bold tracking-tight ${isCounted ? 'text-[#22252f]' : 'text-slate-400'} block">${isCounted ? fmtMoney(cm.grossCtp) : '0đ'}</span>
                               </div>
                             </div>
@@ -909,7 +916,7 @@ export function renderDebtTabHtml() {
 
                                 <div class="space-y-1.5">
                                   <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CTP</span>
+                                    <span class="text-[10.5px] font-semibold text-slate-400">CTP</span>
                                     <span class="font-bold text-[10.5px] text-slate-600">${cm.taskSum.toLocaleString('vi-VN')}đ</span>
                                   </div>
                                   <div class="grid grid-cols-3 gap-1">
@@ -945,7 +952,7 @@ export function renderDebtTabHtml() {
                                 <div class="pt-2 border-t ${sh.isHold ? 'border-[#f7b731]/40' : 'border-[#eaedf1]'} space-y-1.5">
                                   <div class="flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2 min-w-0">
-                                      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider shrink-0">PHÁT SINH</span>
+                                      <span class="text-[10.5px] font-semibold text-slate-400 shrink-0">Phát sinh</span>
                                       ${myExtras.length > 0 ? `
                                         <span id="ctp-show-extra-sum-${sh.id}" class="font-bold text-[10.5px] text-[#1d8f7d] shrink-0">
                                           ${myExtrasSum.toLocaleString('vi-VN')}đ
@@ -1035,11 +1042,11 @@ export function renderDebtTabHtml() {
                             <div class="pt-2 border-t ${sh.isHold ? 'border-[#f7b731]/40' : 'border-[#eaedf1]'} space-y-2">
                               <div class="flex items-center justify-between text-xs">
                                 <div>
-                                  <span class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">CTP + PS</span>
+                                  <span class="text-[10px] font-semibold text-slate-400 block">CTP + PS</span>
                                   <span class="font-bold text-[#22252f]">${cm.taskSum.toLocaleString('vi-VN')}đ + ${cm.extraBillSum.toLocaleString('vi-VN')}đ</span>
                                 </div>
                                 <div class="text-right">
-                                  <span class="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">TỔNG BILL</span>
+                                  <span class="text-[10px] font-semibold text-slate-400 block">Tổng bill</span>
                                   <span class="text-sm font-bold text-[#1d8f7d]">${cm.grossCtp.toLocaleString('vi-VN')}đ</span>
                                 </div>
                               </div>
