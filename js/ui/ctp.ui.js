@@ -124,6 +124,7 @@ export function renderCtpTabHtml() {
   let settledCtpSum = 0;
   let missingTaskShows = [];
   let holdShowsCount = 0;
+  const ownerSummaryMap = new Map();
 
   filteredShows.forEach(sh => {
     if (sh.isHold) holdShowsCount++;
@@ -140,11 +141,31 @@ export function renderCtpTabHtml() {
     grandTotal += rawTotal;
     totalExtraCost += extraSum;
 
+    const ownerKey = sh.ownerId || 'unknown';
+    const ownerObj = getMember(ownerKey);
+    if (!ownerSummaryMap.has(ownerKey)) {
+      ownerSummaryMap.set(ownerKey, {
+        id: ownerKey,
+        name: ownerObj?.name || 'Khác',
+        bg: ownerObj?.bg || '#334155',
+        text: ownerObj?.text || '#ffffff',
+        count: 0,
+        total: 0
+      });
+    }
+    const ownerEntry = ownerSummaryMap.get(ownerKey);
+    ownerEntry.count += 1;
+    ownerEntry.total += rawTotal;
+
     const rec = ensureOwnerFinRecord(sh);
     const isSettled = rec?.crewMemberMeta?.[uid]?.ctpStatus === 'settled';
     if (isSettled) settledCtpSum += rawTotal;
     else unpaidCtpSum += rawTotal;
   });
+
+  const ownerBreakdownList = Array.from(ownerSummaryMap.values()).sort(
+    (a, b) => b.total - a.total || b.count - a.count
+  );
 
   const hide = Boolean(state.hideMoneyMode);
   const fmtMoney = (n) => (hide ? '••••••đ' : `${Number(n || 0).toLocaleString('vi-VN')}đ`);
@@ -270,23 +291,44 @@ export function renderCtpTabHtml() {
 
           <div class="mt-auto p-3 rounded-[6px] bg-white border border-[#dce2ea] space-y-2 text-[10.5px]">
             <div class="flex items-center justify-between pb-1.5 border-b border-[#eaedf1]">
-              <span class="font-bold text-[#181a20]">Tổng quan T${state.ctpMonth}/${state.selectedYear}</span>
-              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] font-bold text-[9.5px]">${filteredShows.length} show</span>
+              <span class="font-bold text-[#181a20]">Bill theo Chủ show</span>
+              ${state.ctpOwnerId !== 'all' ? `
+                <button type="button" onclick="ctpActions.setOwner('all')" class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] hover:bg-slate-200 text-[#181a20] font-bold text-[9.5px] cursor-pointer transition">Xem tất cả</button>
+              ` : `
+                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] font-bold text-[9.5px]">${ownerBreakdownList.length} sếp</span>
+              `}
             </div>
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Tổng bill CTP</span>
-                <span class="font-extrabold text-[#181a20]">${fmtMoney(grandTotal)}</span>
+
+            ${ownerBreakdownList.length === 0 ? `
+              <div class="py-2 text-center text-[10.5px] text-slate-400">Chưa có bill trong tháng</div>
+            ` : `
+              <div class="space-y-1 max-h-44 overflow-y-auto custom-scroll pr-0.5">
+                ${ownerBreakdownList.map(ow => {
+                  const isPickedOwner = state.ctpOwnerId === ow.id;
+                  return `
+                    <button
+                      type="button"
+                      onclick="ctpActions.setOwner('${isPickedOwner ? 'all' : escapeHtml(ow.id)}')"
+                      class="w-full px-2 py-1.5 rounded-[5px] border flex items-center justify-between gap-2 text-left cursor-pointer transition ${
+                        isPickedOwner
+                          ? 'bg-[#f0fdfa] border-[#38cab3]'
+                          : 'bg-[#f8f9fa] hover:bg-slate-100 border-[#eaedf1]'
+                      }"
+                    >
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span style="background:${ow.bg}" class="w-2 h-2 rounded-full shrink-0"></span>
+                        <span class="font-bold text-[#181a20] truncate">${escapeHtml(ow.name)}</span>
+                        <span class="text-[9.5px] text-slate-400 shrink-0">(${ow.count})</span>
+                      </div>
+                      <span class="font-extrabold text-[#0f766e] shrink-0">${fmtMoney(ow.total)}</span>
+                    </button>
+                  `;
+                }).join('')}
               </div>
+            `}
+
+            <div class="pt-1.5 border-t border-[#eaedf1] space-y-1">
               <div class="flex items-center justify-between text-slate-600">
-                <span>Chưa nhận</span>
-                <span class="font-bold text-[#d97706]">${fmtMoney(unpaidCtpSum)}</span>
-              </div>
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Đã nhận</span>
-                <span class="font-bold text-[#0f766e]">${fmtMoney(settledCtpSum)}</span>
-              </div>
-              <div class="pt-1.5 border-t border-[#f1f5f9] flex items-center justify-between text-slate-600">
                 <span>Chưa nhập nhiệm vụ</span>
                 ${missingTaskShows.length > 0 ? `
                   <button type="button" onclick="${jumpToFirstMissingJs}" class="px-1.5 py-0.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] font-bold text-[9.5px] cursor-pointer">
@@ -309,7 +351,7 @@ export function renderCtpTabHtml() {
         </aside>
 
         <div id="ctp-shows-scroll-list" onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll px-2.5 sm:px-3.5 pb-4 bg-[#f4f6f9]">
-          <div class="as-ctp-content-inner max-w-[1600px] mx-auto space-y-2">
+          <div class="as-ctp-content-inner max-w-[1260px] mx-auto space-y-2">
             <div class="as-landscape-sidebar-col">
               <div onclick="appActions.toggleHideMoneyMode()" class="as-landscape-strip sm:sticky sm:top-0 z-20 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 bg-[#f4f6f9] sm:-mx-3.5 sm:px-3.5 pt-2 pb-1.5 border-b border-[#e5e9f0] cursor-pointer">
                 ${ctpStatCards.map(c => `
@@ -336,8 +378,8 @@ export function renderCtpTabHtml() {
                   <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="px-3.5 py-1.5 bg-[#38cab3] hover:bg-[#2eb8a2] text-white rounded-[5px] text-xs font-semibold transition cursor-pointer">Tự note thêm show ngoài</button>
                 </div>
               ` : `
-                <div class="as-ctp-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 items-stretch">
-                  ${filteredShows.map((sh) => {
+                <div class="as-ctp-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-2 items-stretch">
+                  ${filteredShows.map((sh, showIdx) => {
                     const item = state.ctpItems[sh.id] || { tasks: {}, extras: [] };
                     const myExtras = sh.ownerId === uid ? [] : getMemberExtrasForShow(sh.id, uid);
                     const days = Math.max(1, Number(getShowDays(sh) || 1));
@@ -360,36 +402,37 @@ export function renderCtpTabHtml() {
                     const hasEditingRow = myExtras.some((ex, exIdx) => state.ctpEditingExtraKey === `${sh.id}_${ex.id || exIdx}`);
 
                     const cardWrapCls = sh.isHold
-                      ? 'bg-[#fffbeb] border border-[#f7b731]'
+                      ? 'bg-[#fffbeb] border border-[#f7b731] shadow-[0_1px_3px_rgba(245,158,11,0.12)]'
                       : isShowDirty
-                      ? 'bg-white border border-[#38cab3] shadow-[0_2px_8px_-2px_rgba(56,202,179,0.22)]'
-                      : 'bg-white border border-[#cbd5e1] hover:border-[#94a3b8] shadow-[0_1px_2px_rgba(15,23,42,0.03)]';
+                      ? 'bg-white border border-[#38cab3] shadow-[0_2px_10px_-2px_rgba(56,202,179,0.28)]'
+                      : 'bg-white border border-[#cbd5e1] hover:border-[#94a3b8] shadow-[0_1px_3px_rgba(15,23,42,0.06)]';
 
                     const headWrapCls = sh.isHold
-                      ? 'bg-[#fef3c7] border-b border-[#f7b731]/50 border-l-[3px] border-l-[#f59e0b]'
-                      : 'bg-[#f4f6f9] border-b border-[#dce2ea] border-l-[3px] border-l-[#38cab3]';
+                      ? 'bg-[#fef3c7] border-b border-[#f7b731]/50'
+                      : 'bg-[#eef2f7] border-b border-[#d5dde7]';
 
                     return `
                       <article id="ctp-show-card-${escapeHtml(sh.id)}" class="${cardWrapCls} rounded-[6px] overflow-hidden flex flex-col justify-between min-w-0 transition-colors">
-                        <div class="flex items-start justify-between gap-2 px-2.5 py-1.5 ${headWrapCls}">
-                          <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1 text-[9.5px] text-slate-500">
-                              <span class="font-bold text-[#0f766e] shrink-0">${dateLabel}</span>
-                              <span class="text-slate-300">•</span>
-                              <span class="font-semibold text-slate-600 shrink-0">${days}n</span>
-                              <span class="text-slate-300">•</span>
-                              <span class="truncate">Sếp: <b class="text-[#181a20]">${escapeHtml(owner.name)}</b></span>
-                            </div>
-                            <div class="flex items-center gap-1 mt-0.5 min-w-0">
-                              <h4 class="font-bold text-[#181a20] text-[11.5px] leading-snug truncate" title="${escapeHtml(displayLocation)}${partnerText ? ` (${escapeHtml(partnerText)})` : ''}">
-                                ${escapeHtml(displayLocation)}${partnerText ? ` <span class="text-slate-500 font-normal text-[10px]">(${escapeHtml(partnerText)})</span>` : ''}
+                        <div class="px-2.5 py-2 ${headWrapCls} space-y-1">
+                          <div class="flex items-center justify-between gap-1.5 min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                              <span class="px-1.5 py-[2px] rounded-[4px] bg-[#181a20] text-white text-[9px] font-bold leading-none shrink-0">#${showIdx + 1}</span>
+                              <span class="text-[10px] font-bold text-[#0f766e] whitespace-nowrap shrink-0">${dateLabel} <span class="font-semibold text-slate-500">(${days}n)</span></span>
+                              <span class="text-slate-300 shrink-0">-</span>
+                              <h4 class="font-extrabold text-[#181a20] text-[11.5px] leading-snug truncate" title="${escapeHtml(displayLocation)}">
+                                ${escapeHtml(displayLocation)}
                               </h4>
-                              ${isCustomShow ? `<span class="px-1 py-0.5 rounded-[4px] bg-[#f7b731]/20 text-[#b46905] border border-[#f7b731]/40 text-[8.5px] font-bold uppercase shrink-0">Ngoài</span><button type="button" onclick="ctpActions.removeCustomShow('${escapeHtml(sh.id)}')" title="Xóa show ngoài lịch" class="w-4 h-4 rounded-[4px] bg-[#fff5f5] hover:bg-rose-100 text-[#dc2626] font-bold text-[9.5px] flex items-center justify-center shrink-0 transition cursor-pointer">✕</button>` : ''}
+                              ${isCustomShow ? `<span class="px-1 py-[1px] rounded-[4px] bg-[#f7b731]/25 text-[#b46905] border border-[#f7b731]/50 text-[8.5px] font-bold uppercase shrink-0">Ngoài</span><button type="button" onclick="ctpActions.removeCustomShow('${escapeHtml(sh.id)}')" title="Xóa show ngoài lịch" class="w-4 h-4 rounded-[4px] bg-[#fff5f5] hover:bg-rose-100 text-[#dc2626] font-bold text-[9.5px] flex items-center justify-center shrink-0 transition cursor-pointer">✕</button>` : ''}
                             </div>
+                            <span id="ctp-show-total-${sh.id}" class="text-[12px] font-extrabold tracking-tight shrink-0 ${isCounted ? 'text-[#181a20]' : 'text-slate-400'}">${subTotal.toLocaleString('vi-VN')}đ</span>
                           </div>
-                          <div class="text-right shrink-0">
-                            <span class="text-[9px] font-semibold text-slate-400 block leading-none">${sh.isHold && !sh.countHoldForBilling ? 'Tạm giữ' : 'Tổng show'}</span>
-                            <span id="ctp-show-total-${sh.id}" class="text-[12.5px] font-extrabold tracking-tight mt-0.5 block ${isCounted ? 'text-[#181a20]' : 'text-slate-400'}">${subTotal.toLocaleString('vi-VN')}đ</span>
+
+                          <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0 truncate">
+                              <span class="shrink-0">Sếp: <b class="text-[#181a20] font-semibold">${escapeHtml(owner.name)}</b></span>
+                              ${partnerText ? `<span class="text-slate-300 shrink-0">•</span><span class="truncate">Đối tác: <b class="text-slate-700 font-semibold">${escapeHtml(partnerText)}</b></span>` : ''}
+                            </div>
+                            ${sh.isHold && !sh.countHoldForBilling ? `<span class="text-[9px] font-bold text-[#b46905] shrink-0">Tạm giữ</span>` : ''}
                           </div>
                         </div>
 
