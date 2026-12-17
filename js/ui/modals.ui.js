@@ -1439,37 +1439,79 @@ export function renderDayShowsPickerModalHtml() {
 
   const bodyHtml = list.map((sh, idx) => {
     const partner = getVisiblePartnerText(sh);
-    return `
-      <button
-        type="button"
-        onclick="appActions.closeDayShowsPicker(); appActions.openShowDetail('${escapeHtml(sh.id)}');"
-        class="w-full p-2.5 rounded-[5px] bg-[#f8f9fa] hover:bg-[#38cab3]/10 border border-[#dce2ea] hover:border-[#38cab3] text-left flex items-center justify-between gap-2 cursor-pointer transition"
-      >
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="px-1.5 py-0.5 rounded-[4px] bg-[#181a20] text-[#38cab3] text-[9.5px] font-extrabold shrink-0">#${idx + 1}</span>
-            <span class="font-bold text-[11.5px] text-[#22252f] truncate">${escapeHtml(sh.location)}</span>
-          </div>
-          <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">${escapeHtml(formatShowDatesSmart(sh))}${partner ? ` • ${escapeHtml(partner)}` : ''}</div>
+    const owner = getMember(sh.ownerId);
+    const crewRowsHtml = (sh.memberIds || []).map(mid => {
+      const m = getMember(mid);
+      const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
+      const isFocusMem = picker.memberId && mid === picker.memberId;
+      return `
+        <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9] first:border-t-0">
+          <span class="text-[11px] truncate ${isFocusMem ? 'font-bold text-[#0f766e]' : 'font-medium text-[#1e293b]'}">${escapeHtml(m.name)}</span>
+          ${rolesArr.length
+            ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+            : `<span class="text-[10px] text-slate-400">Chưa gắn vai trò</span>`
+          }
         </div>
-        <span class="text-[10.5px] font-bold text-[#1d8f7d] shrink-0">Xem →</span>
-      </button>
+      `;
+    }).join('');
+
+    const extRowsHtml = (sh.externalCrew || []).map((p, eIdx) => {
+      const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
+      const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
+      return `
+        <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9]">
+          <span class="text-[11px] font-medium text-[#0f766e] truncate">CTV: ${escapeHtml(label)}</span>
+          ${rolesArr.length
+            ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+            : `<span class="text-[10px] text-slate-400">Freelancer</span>`
+          }
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div
+        onclick="appActions.closeDayShowsPicker(); appActions.openShowDetail('${escapeHtml(sh.id)}');"
+        class="w-full p-2.5 rounded-[6px] bg-white hover:bg-[#f8fafc] border border-[#e2e8f0] hover:border-[#38cab3] text-left space-y-1.5 cursor-pointer transition"
+      >
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2 min-w-0">
+            <span class="w-5 h-5 mt-0.5 rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[10px] font-bold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-[12px] text-[#181a20] leading-snug truncate">
+                ${escapeHtml(sh.location)}${partner ? ` <span class="font-normal text-slate-400">(${escapeHtml(partner)})</span>` : ''}
+              </div>
+              <div class="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <span class="font-semibold text-[#0f766e]">${escapeHtml(formatShowDatesSmart(sh))}</span>
+                <span class="text-slate-300">•</span>
+                <span>Chủ: <b class="text-[#181a20] font-semibold">${escapeHtml(owner.name)}</b></span>
+              </div>
+            </div>
+          </div>
+          <span class="text-[10px] font-semibold text-[#0f766e] shrink-0 mt-0.5">Chi tiết →</span>
+        </div>
+
+        <div class="pl-7 pt-1 border-t border-[#f1f5f9]">
+          ${crewRowsHtml}${extRowsHtml}
+          ${(!crewRowsHtml && !extRowsHtml) ? `<div class="text-[10.5px] text-slate-400 italic">Chưa phân công nhân sự</div>` : ''}
+        </div>
+      </div>
     `;
   }).join('');
 
   return renderModalShellHtml({
     onBackdropClick: 'appActions.closeDayShowsPicker()',
-    maxWidthCls: 'max-w-sm',
+    maxWidthCls: 'max-w-md',
     alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: formatDayMonth(picker.dateStr),
       title: memLabel ? `Show của ${memLabel}` : 'Danh sách show trong ngày',
-      subtitle: `${list.length} show trùng ngày`,
+      subtitle: `${list.length} show trùng ngày • Chạm thẻ để mở chi tiết`,
       onClose: 'appActions.closeDayShowsPicker()'
     }),
     bodyHtml,
     footerHtml: `
-      <button type="button" onclick="appActions.closeDayShowsPicker()" class="w-full py-2 rounded-[5px] bg-white border border-[#dce2ea] text-[11px] font-semibold cursor-pointer">Đóng</button>
+      <button type="button" onclick="appActions.closeDayShowsPicker()" class="w-full py-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[11px] font-semibold cursor-pointer transition">Đóng</button>
     `
   });
 }
