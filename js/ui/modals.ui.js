@@ -323,10 +323,10 @@ export function renderFormModalHtml() {
   );
   const conflictCount = selectedIds.filter(mid => (busyMap[mid] || []).length > 0).length;
   const externalCrewList = Array.isArray(f.externalCrew) ? f.externalCrew : [];
-  const desktopCols = Math.max(1, sortedMembers.length || 13);
+  // Thêm 1 cột cho ô + CTV ngay cuối hàng Avatar (Desktop: 14 cột 1 hàng | Mobile: 7 cột x 2 hàng)
+  const desktopCols = Math.max(2, (sortedMembers.length || 13) + 1);
 
-  // Cột trái: Sidebar thông tin cơ bản (Desktop 280px | Mobile xếp lên trên)
-  const sidebarHtml = `
+  // Cột trái: Sidebar thông tin cơ bản (Desktop 330px-350px | Mobile xếp lên trên)
     <aside class="bg-[#f6f7f9] border-b md:border-b-0 md:border-r border-[#dce2ea] p-3.5 flex flex-col gap-2.5 md:gap-3">
       ${f.error ? `
         <div class="px-2.5 py-1.5 rounded-[5px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] font-semibold text-[10.5px] flex items-center gap-1.5">
@@ -452,7 +452,7 @@ export function renderFormModalHtml() {
     </aside>
   `;
 
-  // Lưới Avatar nhân sự (Desktop: 1 hàng 13 cột | Mobile: 7 cột x 2 hàng, thấy đủ toàn bộ ekip)
+  // Lưới Avatar nhân sự (Desktop: 1 hàng | Mobile: 7 cột x 2 hàng, thấy đủ toàn bộ ekip + ô + CTV)
   const avatarItemsHtml = sortedMembers.map(m => {
     const picked = selectedIds.includes(m.id);
     const busyShows = busyMap[m.id] || [];
@@ -472,7 +472,7 @@ export function renderFormModalHtml() {
       >
         <span
           style="${av ? '' : (picked ? `background:${bg};color:${text};` : `background:#f1f5f9;color:#334155;`)}"
-          class="relative inline-flex items-center justify-center w-[32px] h-[32px] md:w-[34px] md:h-[34px] rounded-[5px] text-[10px] font-bold transition-all ${
+          class="relative inline-flex items-center justify-center w-[31px] h-[31px] md:w-[32px] md:h-[32px] rounded-[5px] text-[10px] font-bold transition-all ${
             picked
               ? 'ring-2 ring-[#181a20] ring-offset-1 shadow-xs opacity-100'
               : 'border border-[#dce2ea] opacity-80 hover:opacity-100'
@@ -490,10 +490,33 @@ export function renderFormModalHtml() {
     `;
   }).join('');
 
-  // Danh sách thẻ chi tiết nhân sự đã chọn (phẳng gọn, không dùng border-left)
-  const detailCardsHtml = selectedIds.length === 0 ? `
+  // Ô + CTV đặt cuối hàng Avatar (vừa khít lưới 7x2 trên Mobile và 1 hàng trên Desktop)
+  const ctvTileHtml = `
+    <button
+      type="button"
+      onclick="appActions.addExternalCrewDraft()"
+      title="Thêm CTV / nhân sự ngoài"
+      class="group flex flex-col items-center gap-1 cursor-pointer bg-transparent border-0 p-0.5 min-w-0 focus:outline-none"
+    >
+      <span class="relative inline-flex items-center justify-center w-[31px] h-[31px] md:w-[32px] md:h-[32px] rounded-[5px] border border-dashed transition-all ${
+        externalCrewList.length > 0
+          ? 'border-[#0f766e] bg-[#f0fdfa] text-[#0f766e]'
+          : 'border-[#94a3b8] bg-[#f8f9fa] text-slate-500 group-hover:border-[#181a20] group-hover:text-[#181a20] group-hover:bg-white'
+      }">
+        ${M_SVG.plus}
+        ${externalCrewList.length > 0 ? `
+          <span class="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-1 rounded-full bg-[#0f766e] text-white border-[1.5px] border-white text-[8.5px] font-bold flex items-center justify-center shadow-xs">${externalCrewList.length}</span>
+        ` : ''}
+      </span>
+      <span class="text-[9px] leading-none truncate w-full text-center transition-colors ${externalCrewList.length > 0 ? 'text-[#0f766e] font-bold' : 'text-slate-500 group-hover:text-[#181a20] font-medium'}">CTV</span>
+    </button>
+  `;
+
+  // Danh sách thẻ chi tiết nhân sự đã chọn theo kiểu Studio Pass tràn viền không padding trái
+  const hasAnyCrew = selectedIds.length > 0 || externalCrewList.length > 0;
+  const detailCardsHtml = !hasAnyCrew ? `
     <div class="py-4 px-3 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-center text-[11px] text-slate-500">
-      Chạm vào Avatar bên trên để chọn nhân sự tham gia.
+      Chạm vào Avatar bên trên để chọn nhân sự hoặc bấm <b>+ CTV</b> để thêm freelancer.
     </div>
   ` : selectedIds.map(mid => {
     const m = getMember(mid);
@@ -508,48 +531,65 @@ export function renderFormModalHtml() {
     const isDateOpen = activeDates.length > 1 && (f.memberDateOpen?.[mid] !== undefined ? Boolean(f.memberDateOpen[mid]) : isPartialDays);
 
     return `
-      <div class="p-2.5 rounded-[5px] border ${busyShows.length > 0 ? 'border-[#fda4af] bg-[#fff1f2]/25' : 'border-[#dce2ea] bg-white'} space-y-1.5">
-        <div class="flex items-center justify-between gap-2 min-w-0">
-          <div class="flex items-center gap-1.5 min-w-0 flex-1">
-            ${av
-              ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-5 h-5 rounded-[4px] object-cover border border-[#dce2ea] shrink-0" />`
-              : `<span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'};" class="w-5 h-5 rounded-[4px] text-[8.5px] font-bold flex items-center justify-center shrink-0">${escapeHtml(getMemberInitials(m))}</span>`
-            }
-            <span class="font-bold text-[11.5px] text-[#181a20] shrink-0">${escapeHtml(m.name)}</span>
-            ${isPartialDays ? `<span class="px-1.5 py-0.5 rounded-[4px] bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[9.5px] font-bold shrink-0">${memDates.length}/${activeDates.length} ngày</span>` : ''}
-            ${busyShows.length > 0 ? `
-              <span title="Trùng lịch: ${escapeHtml(busyShows.join(', '))}" class="px-1.5 py-0.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[9.5px] font-semibold inline-flex items-center gap-1 min-w-0 truncate">
-                <span class="shrink-0">${M_SVG.warn}</span>
-                <span class="truncate">Trùng: ${escapeHtml(busyShows.join(', '))}</span>
-              </span>
-            ` : (isPartialDays && !isDateOpen ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : '')}
+      <div class="rounded-[6px] border ${busyShows.length > 0 ? 'border-[#fda4af] bg-[#fff1f2]/25' : 'border-[#dce2ea] bg-white'} overflow-hidden shadow-[0_1px_2px_rgba(24,26,32,0.03)] transition hover:border-[#cbd5e1]">
+        <div class="flex items-stretch min-w-0">
+          <!-- Khối Avatar Studio Pass tràn viền sát 3 cạnh trên-trái-dưới -->
+          <div
+            style="${av ? '' : `background: linear-gradient(145deg, ${m.bg || '#334155'} 0%, #181a20 145%);`}"
+            class="relative w-11 sm:w-[52px] shrink-0 flex items-center justify-center select-none overflow-hidden"
+          >
+            ${av ? `
+              <img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover" />
+            ` : `
+              <span class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: repeating-linear-gradient(-45deg, #ffffff 0px, #ffffff 1px, transparent 1px, transparent 7px);"></span>
+              <span style="color:${m.text || '#ffffff'}" class="relative z-10 text-[12px] sm:text-[13px] font-extrabold tracking-tight drop-shadow-xs">${escapeHtml(getMemberInitials(m))}</span>
+            `}
+            ${busyShows.length > 0 ? `<span title="Trùng lịch" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#fb7185] ring-2 ring-white/80 z-10"></span>` : ''}
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            ${activeDates.length > 1 ? renderSwitchHtml({
-              checked: isDateOpen,
-              onclick: `appActions.toggleMemberDateSwitch('${escapeHtml(mid)}', ${!isDateOpen})`,
-              label: 'Đổi ngày',
-              activeBg: 'bg-[#22252f]'
-            }) : ''}
-            <button type="button" onclick="appActions.toggleFormMember('${escapeHtml(mid)}')" title="Bỏ chọn ${escapeHtml(m.name)}" class="w-5 h-5 rounded-[4px] bg-[#f4f6f9] hover:bg-[#ffe4e6] text-slate-500 hover:text-[#be123c] text-[10px] font-bold inline-flex items-center justify-center cursor-pointer transition">✕</button>
-          </div>
-        </div>
 
-        <div class="flex items-center gap-1 flex-wrap">
-          ${(ROLE_OPTIONS || []).map(r => {
-            const roleId = typeof r === 'string' ? r : r.id;
-            const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
-            const active = curRoles.includes(roleId);
-            return `<button type="button" onclick="appActions.toggleMemberRole('${escapeHtml(mid)}', '${escapeHtml(roleId)}')" class="h-[23px] px-2 rounded-[4px] border text-[10px] cursor-pointer transition ${active ? 'bg-[#38cab3] text-[#181a20] border-[#38cab3] font-bold' : 'bg-[#f8f9fa] text-slate-600 border-[#dce2ea] hover:bg-slate-100 font-medium'}">${escapeHtml(roleLabel)}</button>`;
-          }).join('')}
+          <!-- Nội dung 2 dòng bên phải -->
+          <div class="flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 sm:py-2 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1.5 min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <span class="font-extrabold text-[12px] text-[#181a20] tracking-tight leading-tight shrink-0">${escapeHtml(m.name)}</span>
+                ${isPartialDays ? `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[9px] font-bold leading-none shrink-0">${memDates.length}/${activeDates.length}d</span>` : ''}
+                ${busyShows.length > 0 ? `
+                  <span title="Trùng lịch: ${escapeHtml(busyShows.join(', '))}" class="px-1.5 py-[2px] rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] text-[9px] font-semibold leading-none inline-flex items-center gap-1 min-w-0 truncate">
+                    <span class="shrink-0">${M_SVG.warn}</span>
+                    <span class="truncate">Trùng: ${escapeHtml(busyShows.join(', '))}</span>
+                  </span>
+                ` : (isPartialDays && !isDateOpen ? `<span class="text-[9.5px] font-semibold text-slate-500 truncate">${escapeHtml(formatShowDatesSmart({ activeDates: memDates }))}</span>` : '')}
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${activeDates.length > 1 ? renderSwitchHtml({
+                  checked: isDateOpen,
+                  onclick: `appActions.toggleMemberDateSwitch('${escapeHtml(mid)}', ${!isDateOpen})`,
+                  label: 'Đổi ngày',
+                  activeBg: 'bg-[#22252f]'
+                }) : ''}
+                <button type="button" onclick="appActions.toggleFormMember('${escapeHtml(mid)}')" title="Bỏ chọn ${escapeHtml(m.name)}" class="w-5 h-5 rounded-[4px] bg-transparent hover:bg-[#ffe4e6] text-slate-400 hover:text-[#be123c] text-[10px] font-bold inline-flex items-center justify-center cursor-pointer transition">✕</button>
+              </div>
+            </div>
+
+            <!-- Dãy công việc gọn 1 hàng, màu xanh #38cab3 khi chọn -->
+            <div class="flex items-center gap-1 flex-wrap">
+              ${(ROLE_OPTIONS || []).map(r => {
+                const roleId = typeof r === 'string' ? r : r.id;
+                const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
+                const active = curRoles.includes(roleId);
+                return `<button type="button" onclick="appActions.toggleMemberRole('${escapeHtml(mid)}', '${escapeHtml(roleId)}')" class="h-[21px] px-1.5 sm:px-2 rounded-[4px] border text-[9.5px] sm:text-[10px] leading-none whitespace-nowrap cursor-pointer transition inline-flex items-center justify-center ${active ? 'bg-[#38cab3] text-[#181a20] border-[#38cab3] font-bold' : 'bg-[#f4f6f9] text-slate-600 border-[#e2e8f0] hover:bg-white font-medium'}">${escapeHtml(roleLabel)}</button>`;
+              }).join('')}
+            </div>
+          </div>
         </div>
 
         ${isDateOpen ? `
-          <div class="pt-1.5 border-t border-dashed border-[#eaedf1] flex flex-wrap items-center gap-1">
-            <span class="text-[10px] font-semibold text-slate-400 mr-0.5">Ngày đi:</span>
+          <div class="px-2.5 py-1.5 bg-[#f8f9fa] border-t border-[#eaedf1] flex flex-wrap items-center gap-1">
+            <span class="text-[9.5px] font-bold uppercase tracking-wide text-slate-400 mr-1">Ngày đi</span>
             ${activeDates.map(iso => {
               const on = memDates.includes(iso);
-              return `<button type="button" onclick="appActions.toggleMemberDateInForm('${escapeHtml(mid)}', '${iso}')" class="h-[21px] px-1.5 rounded-[4px] border text-[10px] cursor-pointer transition ${on ? 'bg-[#22252f] text-white border-[#22252f] font-bold' : 'bg-[#f8f9fa] text-slate-400 border-[#eaedf1] line-through font-medium'}">${escapeHtml(formatDayMonth(iso))}</button>`;
+              return `<button type="button" onclick="appActions.toggleMemberDateInForm('${escapeHtml(mid)}', '${iso}')" class="h-[20px] px-1.5 rounded-[4px] border text-[9.5px] cursor-pointer transition ${on ? 'bg-[#22252f] text-white border-[#22252f] font-bold' : 'bg-white text-slate-400 border-[#dce2ea] line-through font-medium'}">${escapeHtml(formatDayMonth(iso))}</button>`;
             }).join('')}
           </div>
         ` : ''}
@@ -557,59 +597,63 @@ export function renderFormModalHtml() {
     `;
   }).join('');
 
-  // Cột phải: Không gian chọn nhân sự & CTV
+  // Danh sách thẻ CTV cùng kiểu Studio Pass nối tiếp ngay dưới danh sách nhân sự
+  const externalCrewCardsHtml = externalCrewList.map((ext, idx) => {
+    const extRoles = Array.isArray(ext?.roles) ? ext.roles : [];
+    return `
+      <div class="rounded-[6px] border border-dashed border-[#94a3b8] bg-white overflow-hidden shadow-[0_1px_2px_rgba(24,26,32,0.03)] transition hover:border-[#64748b]">
+        <div class="flex items-stretch min-w-0">
+          <div class="relative w-11 sm:w-[52px] shrink-0 flex flex-col items-center justify-center select-none overflow-hidden bg-[#f1f5f9] border-r border-dashed border-[#cbd5e1] text-slate-600">
+            <span class="text-[10.5px] sm:text-[11px] font-extrabold tracking-tight leading-none">CTV</span>
+            <span class="text-[8.5px] font-bold text-slate-400 mt-0.5">#${idx + 1}</span>
+          </div>
+          <div class="flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 sm:py-2 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1.5 min-w-0">
+              <input
+                type="text"
+                value="${escapeHtml(ext?.name || '')}"
+                oninput="appActions.updateExternalCrewName(${idx}, this.value)"
+                placeholder="Nhập tên CTV / freelancer..."
+                class="flex-1 min-w-0 h-6 px-2 rounded-[4px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#181a20] text-[11px] font-bold text-[#181a20] focus:outline-none"
+              />
+              <button type="button" onclick="appActions.removeExternalCrewDraft(${idx})" title="Xóa CTV" class="w-5 h-5 rounded-[4px] bg-transparent hover:bg-[#ffe4e6] text-slate-400 hover:text-[#be123c] text-[10px] font-bold inline-flex items-center justify-center cursor-pointer transition shrink-0">✕</button>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">
+              ${(ROLE_OPTIONS || []).map(r => {
+                const roleId = typeof r === 'string' ? r : r.id;
+                const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
+                const active = extRoles.includes(roleId);
+                return `<button type="button" onclick="appActions.toggleExternalCrewRole(${idx}, '${escapeHtml(roleId)}')" class="h-[21px] px-1.5 sm:px-2 rounded-[4px] border text-[9.5px] sm:text-[10px] leading-none whitespace-nowrap cursor-pointer transition inline-flex items-center justify-center ${active ? 'bg-[#38cab3] text-[#181a20] border-[#38cab3] font-bold' : 'bg-[#f4f6f9] text-slate-600 border-[#e2e8f0] hover:bg-white font-medium'}">${escapeHtml(roleLabel)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Cột phải: Không gian chọn nhân sự & danh sách thẻ Studio Pass
   const workspaceHtml = `
     <section class="bg-white p-3.5 sm:p-4 space-y-3 min-w-0">
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-[#181a20]">Nhân sự tham gia (${selectedIds.length})</span>
+          <span class="text-[11px] font-bold text-[#181a20]">Nhân sự tham gia (${selectedIds.length}${externalCrewList.length ? ` + ${externalCrewList.length} CTV` : ''})</span>
           <div class="flex items-center gap-1">
             <button type="button" onclick="appActions.selectOnlyMeInForm()" class="h-6 px-2 rounded-[4px] bg-[#f4f6f9] hover:bg-[#e5e9f0] border border-[#dce2ea] text-[10px] font-semibold text-[#181a20] cursor-pointer transition">Chỉ mình tôi</button>
             <button type="button" onclick="appActions.selectAllMembersInForm()" class="h-6 px-2 rounded-[4px] bg-[#f4f6f9] hover:bg-[#e5e9f0] border border-[#dce2ea] text-[10px] font-semibold text-[#181a20] cursor-pointer transition">Cả ekip</button>
           </div>
         </div>
 
-        <!-- Hàng Avatar 13 cột trên Desktop / 7 cột (2 hàng) trên Mobile -->
-        <style>@media (min-width: 768px) { .as-form-crew-grid { grid-template-columns: repeat(var(--as-crew-cols, 13), minmax(0, 1fr)) !important; } }</style>
-        <div class="as-form-crew-grid grid grid-cols-7 gap-x-1 gap-y-2 md:gap-1.5" style="--as-crew-cols:${desktopCols};">
-          ${avatarItemsHtml}
+        <!-- Hàng Avatar + ô + CTV cuối lưới -->
+        <style>@media (min-width: 768px) { .as-form-crew-grid { grid-template-columns: repeat(var(--as-crew-cols, 14), minmax(0, 1fr)) !important; } }</style>
+        <div class="as-form-crew-grid grid grid-cols-7 gap-x-1 gap-y-2 md:gap-1" style="--as-crew-cols:${desktopCols};">
+          ${avatarItemsHtml}${ctvTileHtml}
         </div>
       </div>
 
-      <!-- Chi tiết vai trò từng nhân sự -->
+      <!-- Chi tiết vai trò từng nhân sự & CTV -->
       <div class="space-y-1.5 pt-2.5 border-t border-[#eaedf1]">
-        ${detailCardsHtml}
-      </div>
-
-      <!-- CTV / Nhân sự ngoài -->
-      <div class="p-2.5 rounded-[5px] bg-[#f6f7f9] border border-[#dce2ea] space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[10.5px] font-bold text-slate-600">CTV / Nhân sự ngoài${externalCrewList.length ? ` (${externalCrewList.length})` : ''}</span>
-          <button type="button" onclick="appActions.addExternalCrewDraft()" class="h-6 px-2.5 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[10px] font-bold text-[#181a20] inline-flex items-center gap-1 cursor-pointer transition">${M_SVG.plus}<span>Thêm CTV</span></button>
-        </div>
-        ${externalCrewList.length > 0 ? `
-          <div class="space-y-1.5">
-            ${externalCrewList.map((ext, idx) => {
-              const extRoles = Array.isArray(ext?.roles) ? ext.roles : [];
-              return `
-                <div class="p-2 rounded-[5px] bg-white border border-[#dce2ea] space-y-1.5">
-                  <div class="flex items-center gap-1.5">
-                    <input type="text" value="${escapeHtml(ext?.name || '')}" oninput="appActions.updateExternalCrewName(${idx}, this.value)" placeholder="Tên CTV / freelancer..." class="flex-1 min-w-0 h-7 px-2 rounded-[4px] bg-[#f8f9fa] focus:bg-white border border-[#dce2ea] focus:border-[#181a20] text-[11px] font-semibold focus:outline-none" />
-                    <button type="button" onclick="appActions.removeExternalCrewDraft(${idx})" class="h-7 px-2 rounded-[4px] bg-[#fff1f2] hover:bg-[#ffe4e6] border border-[#fda4af] text-[#be123c] text-[10.5px] font-bold cursor-pointer">✕</button>
-                  </div>
-                  <div class="flex items-center gap-1 flex-wrap">
-                    ${(ROLE_OPTIONS || []).map(r => {
-                      const roleId = typeof r === 'string' ? r : r.id;
-                      const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
-                      const active = extRoles.includes(roleId);
-                      return `<button type="button" onclick="appActions.toggleExternalCrewRole(${idx}, '${escapeHtml(roleId)}')" class="h-[22px] px-2 rounded-[4px] border text-[10px] cursor-pointer transition ${active ? 'bg-[#38cab3] text-[#181a20] border-[#38cab3] font-bold' : 'bg-white text-slate-600 border-[#dce2ea] hover:bg-slate-50 font-medium'}">${escapeHtml(roleLabel)}</button>`;
-                    }).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        ` : ''}
+        ${detailCardsHtml}${externalCrewCardsHtml}
       </div>
     </section>
   `;
