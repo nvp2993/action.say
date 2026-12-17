@@ -105,10 +105,12 @@ function renderTableHtml(filtered) {
           width: 132px;
           min-width: 132px;
           max-width: 132px;
-          box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.08);
+          box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.14);
         }
         .as-ledger-table {
           min-width: 860px;
+          border-collapse: separate;
+          border-spacing: 0;
         }
         .as-col-partner { width: 140px; }
         .as-col-date { width: 108px; }
@@ -175,18 +177,18 @@ function renderTableHtml(filtered) {
         }
       </style>
 
-      <div class="as-shows-table-shell inline-block min-w-full border border-[#dce2ea] rounded-[6px] overflow-hidden bg-white align-top">
-        <table class="as-ledger-table w-full border-collapse text-[11px] tabular-nums">
+      <div class="as-shows-table-shell inline-block min-w-full border border-[#dce2ea] rounded-[6px] bg-white align-top">
+        <table class="as-ledger-table w-full text-[11px] tabular-nums">
           <thead class="sticky top-0 z-20">
             <tr class="bg-[#f1f4f9] text-[#22252f] font-bold text-[11px] border-b border-[#dce2ea]">
-              <th class="as-shows-sticky-stt z-30 bg-[#f1f4f9] py-2 px-1 border-r border-[#dce2ea] text-center whitespace-nowrap">STT</th>
-              <th class="as-shows-sticky-loc z-30 bg-[#f1f4f9] py-2 px-2.5 border-r border-[#dce2ea] text-left whitespace-nowrap">Địa điểm</th>
-              <th class="as-col-partner py-2 px-2.5 border-r border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Tên show - Đối tác</th>
-              <th class="as-col-date py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Ngày</th>
-              <th class="as-col-crew py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Nhân sự</th>
-              <th class="as-col-owner py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Chủ show</th>
-              <th class="as-col-creator py-2 px-2 border-r border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Người tạo</th>
-              <th class="as-col-status py-2 px-2 bg-[#f1f4f9] text-center whitespace-nowrap">Trạng thái</th>
+              <th style="position: sticky; top: 0; left: 0; z-index: 30;" class="as-shows-sticky-stt bg-[#f1f4f9] py-2 px-1 border-r border-b border-[#dce2ea] text-center whitespace-nowrap">STT</th>
+              <th style="position: sticky; top: 0; left: 36px; z-index: 29;" class="as-shows-sticky-loc bg-[#f1f4f9] py-2 px-2.5 border-r border-b border-[#dce2ea] text-left whitespace-nowrap">Địa điểm</th>
+              <th class="as-col-partner py-2 px-2.5 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Tên show - Đối tác</th>
+              <th class="as-col-date py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Ngày</th>
+              <th class="as-col-crew py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Nhân sự</th>
+              <th class="as-col-owner py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Chủ show</th>
+              <th class="as-col-creator py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Người tạo</th>
+              <th class="as-col-status py-2 px-2 border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Trạng thái</th>
             </tr>
           </thead>
           <tbody>
@@ -205,8 +207,8 @@ function renderTableHtml(filtered) {
 
               return `
                 <tr onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="cursor-pointer transition-colors ${st.rowCls}">
-                  <td style="background-color:${st.stickyBg};${sh.isHold ? 'box-shadow: inset 3px 0 0 #f7b731;' : ''}" class="as-shows-sticky-stt z-10 py-1.5 px-1 border-r border-b border-[#eaedf1] text-center text-[11px] text-slate-500 font-semibold">${idx + 1}</td>
-                  <td style="background-color:${st.stickyBg};" class="as-shows-sticky-loc z-10 py-1.5 px-2.5 border-r border-b border-[#dce2ea] font-bold text-[#22252f]">
+                  <td style="position: sticky; left: 0; z-index: 15; background-color:${st.stickyBg};${sh.isHold ? 'box-shadow: inset 3px 0 0 #f7b731;' : ''}" class="as-shows-sticky-stt py-1.5 px-1 border-r border-b border-[#eaedf1] text-center text-[11px] text-slate-500 font-semibold">${idx + 1}</td>
+                  <td style="position: sticky; left: 36px; z-index: 14; background-color:${st.stickyBg};" class="as-shows-sticky-loc py-1.5 px-2.5 border-r border-b border-[#dce2ea] font-bold text-[#22252f]">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="w-2 h-2 rounded-full shrink-0 border border-black/15" style="background-color:${sh.color || '#dbeafe'}"></span>
                       <span class="truncate ${sh.isCancelled ? 'line-through text-[#dc2626]' : ''}">${escapeHtml(cleanLoc)}</span>
