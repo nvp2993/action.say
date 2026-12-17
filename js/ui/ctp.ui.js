@@ -655,56 +655,60 @@ export function renderCtpBillModalHtml() {
         </div>
 
         <div class="as-bill-modal-body flex-1 min-h-0 flex flex-col p-3.5 sm:p-4 gap-3 overflow-hidden bg-white">
-          <div style="-webkit-overflow-scrolling: touch;" class="as-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-[#dce2ea] rounded-[5px]">
-            <table class="ctp-bill-capture-table w-full min-w-[540px] border-collapse text-[10.5px]">
-              <thead class="sticky top-0 bg-[#f1f4f9] text-[#22252f] font-bold border-b border-[#dce2ea]">
-                <tr>
-                  <th class="py-1.5 px-2 text-center whitespace-nowrap">STT</th>
-                  <th class="py-1.5 px-2 text-center whitespace-nowrap">Ngày</th>
-                  <th class="py-1.5 px-2 text-left whitespace-nowrap">Show</th>
-                  <th class="py-1.5 px-2 text-left whitespace-nowrap">Nhiệm vụ</th>
-                  <th class="py-1.5 px-2 text-left whitespace-nowrap">Phát sinh</th>
-                  <th class="py-1.5 px-2 text-right whitespace-nowrap">Tổng</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#eaedf1] bg-white">
-                ${bm.rows.map(r => `
+          <div class="as-bill-left-col flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+            <div style="-webkit-overflow-scrolling: touch;" class="as-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-[#dce2ea] rounded-[5px]">
+              <table class="ctp-bill-capture-table w-full min-w-[540px] border-collapse text-[10.5px]">
+                <thead class="sticky top-0 bg-[#f1f4f9] text-[#22252f] font-bold border-b border-[#dce2ea]">
                   <tr>
-                    <td class="py-1.5 px-2 text-center align-top whitespace-nowrap text-slate-400 font-semibold">${r.stt}</td>
-                    <td class="py-1.5 px-2 text-center font-semibold text-[#181a20] align-top whitespace-nowrap">${escapeHtml(r.dateLabel)}</td>
-                    <td class="py-1.5 px-2 font-bold text-[#181a20] align-top">${escapeHtml(r.location)}</td>
-                    <td class="py-1.5 px-2 text-slate-700 align-top">${renderFullLines(r.taskBullets, r.taskBulletsCompact)}</td>
-                    <td class="py-1.5 px-2 text-slate-600 align-top">${renderFullLines(r.extraBullets, r.extraBulletsCompact)}</td>
-                    <td class="py-1.5 px-2 text-right font-bold text-[#0f766e] align-top whitespace-nowrap">${Number(r.showSum || 0).toLocaleString('vi-VN')}đ</td>
+                    <th class="py-1.5 px-2 text-center whitespace-nowrap">STT</th>
+                    <th class="py-1.5 px-2 text-center whitespace-nowrap">Ngày</th>
+                    <th class="py-1.5 px-2 text-left whitespace-nowrap">Show</th>
+                    <th class="py-1.5 px-2 text-left whitespace-nowrap">Nhiệm vụ</th>
+                    <th class="py-1.5 px-2 text-left whitespace-nowrap">Phát sinh</th>
+                    <th class="py-1.5 px-2 text-right whitespace-nowrap">Tổng</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <div class="px-3 py-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] flex items-center justify-between gap-2 text-[11.5px] font-bold shrink-0">
-            <span class="text-slate-500">Tổng cộng (${bm.rows.length} show)</span>
-            <span class="text-[#0f766e] text-[13px] font-extrabold">${Number(bm.total || 0).toLocaleString('vi-VN')}đ</span>
-          </div>
-
-          ${qrUrl ? `
-            <div class="as-bill-qr-box flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] shrink-0">
-              <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
-                <div class="font-bold text-[#181a20] uppercase whitespace-nowrap inline-flex items-center gap-1.5">${CTP_SVG.qr}<span>Quét mã VietQR</span></div>
-                <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#181a20]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
-                <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#181a20]">${escapeHtml(bankHolderName)}</b></div>
-                <div class="truncate text-slate-600">Số TK: <b class="text-[#0f766e]">${escapeHtml(prof.bankAcc)}</b></div>
-              </div>
-              <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#dce2ea] shrink-0" />
+                </thead>
+                <tbody class="divide-y divide-[#eaedf1] bg-white">
+                  ${bm.rows.map(r => `
+                    <tr>
+                      <td class="py-1.5 px-2 text-center align-top whitespace-nowrap text-slate-400 font-semibold">${r.stt}</td>
+                      <td class="py-1.5 px-2 text-center font-semibold text-[#181a20] align-top whitespace-nowrap">${escapeHtml(r.dateLabel)}</td>
+                      <td class="py-1.5 px-2 font-bold text-[#181a20] align-top">${escapeHtml(r.location)}</td>
+                      <td class="py-1.5 px-2 text-slate-700 align-top">${renderFullLines(r.taskBullets, r.taskBulletsCompact)}</td>
+                      <td class="py-1.5 px-2 text-slate-600 align-top">${renderFullLines(r.extraBullets, r.extraBulletsCompact)}</td>
+                      <td class="py-1.5 px-2 text-right font-bold text-[#0f766e] align-top whitespace-nowrap">${Number(r.showSum || 0).toLocaleString('vi-VN')}đ</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
             </div>
-          ` : ''}
-        </div>
 
-        <div data-html2canvas-ignore="true" style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="as-bill-actions-grid px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
-          <button type="button" onclick="ctpActions.captureBillImage()" class="h-8 bg-[#f7b731] hover:bg-[#e5a620] text-[#181a20] font-bold rounded-[5px] text-[11px] inline-flex items-center justify-center gap-1 transition cursor-pointer">${CTP_SVG.camera}<span>Chụp Ảnh</span></button>
-          <button type="button" onclick="ctpActions.copyBillText()" class="h-8 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Zalo</button>
-          <button type="button" onclick="ctpActions.copyExcelTable()" class="h-8 bg-[#181a20] hover:bg-slate-800 text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Bảng</button>
-          <button type="button" onclick="ctpActions.exportBillExcelFile()" class="h-8 bg-white hover:bg-slate-100 text-[#181a20] border border-[#dce2ea] font-bold rounded-[5px] text-[11px] transition cursor-pointer">Tải .XLSX</button>
+            <div class="px-3 py-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] flex items-center justify-between gap-2 text-[11.5px] font-bold shrink-0">
+              <span class="text-slate-500">Tổng cộng (${bm.rows.length} show)</span>
+              <span class="text-[#0f766e] text-[13px] font-extrabold">${Number(bm.total || 0).toLocaleString('vi-VN')}đ</span>
+            </div>
+          </div>
+
+          <div class="as-bill-right-col flex flex-col gap-2.5 shrink-0">
+            ${qrUrl ? `
+              <div class="as-bill-qr-box flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] shrink-0">
+                <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
+                  <div class="font-bold text-[#181a20] uppercase whitespace-nowrap inline-flex items-center gap-1.5">${CTP_SVG.qr}<span>Quét mã VietQR</span></div>
+                  <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#181a20]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
+                  <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#181a20]">${escapeHtml(bankHolderName)}</b></div>
+                  <div class="truncate text-slate-600">Số TK: <b class="text-[#0f766e]">${escapeHtml(prof.bankAcc)}</b></div>
+                </div>
+                <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#dce2ea] shrink-0" />
+              </div>
+            ` : ''}
+
+            <div data-html2canvas-ignore="true" style="padding-bottom: max(4px, env(safe-area-inset-bottom));" class="as-bill-actions-grid pt-2 border-t border-[#eaedf1] grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
+              <button type="button" onclick="ctpActions.captureBillImage()" class="h-8 bg-[#f7b731] hover:bg-[#e5a620] text-[#181a20] font-bold rounded-[5px] text-[11px] inline-flex items-center justify-center gap-1 transition cursor-pointer">${CTP_SVG.camera}<span>Chụp Ảnh</span></button>
+              <button type="button" onclick="ctpActions.copyBillText()" class="h-8 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Zalo</button>
+              <button type="button" onclick="ctpActions.copyExcelTable()" class="h-8 bg-[#181a20] hover:bg-slate-800 text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Bảng</button>
+              <button type="button" onclick="ctpActions.exportBillExcelFile()" class="h-8 bg-white hover:bg-slate-100 text-[#181a20] border border-[#dce2ea] font-bold rounded-[5px] text-[11px] transition cursor-pointer">Tải .XLSX</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
