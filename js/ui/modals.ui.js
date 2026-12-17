@@ -1341,3 +1341,49 @@ export function renderQuickExpenseModalHtml() {
     `
   });
 }
+
+export function renderDayShowsPickerModalHtml() {
+  const picker = state.dayShowsPickerModal;
+  if (!picker) return '';
+
+  const list = Array.isArray(picker.shows) ? picker.shows : [];
+  const member = picker.memberId ? getMember(picker.memberId) : null;
+  const dateLabel = picker.dateStr ? formatDayMonth(picker.dateStr) : '';
+
+  const bodyHtml = list.length === 0 ? `
+    <div class="py-6 text-center text-[11px] text-slate-500 bg-[#f8f9fa] rounded-[5px] border border-[#eaedf1]">
+      Không có show nào trong ngày này.
+    </div>
+  ` : list.map((sh, idx) => {
+    const partner = getVisiblePartnerText(sh);
+    return `
+      <button
+        type="button"
+        onclick="appActions.closeDayShowsPicker && appActions.closeDayShowsPicker(); appActions.openShowDetail('${escapeHtml(sh.id)}')"
+        class="w-full p-2.5 rounded-[5px] bg-[#f8f9fa] hover:bg-[#f0fdfa] border border-[#dce2ea] hover:border-[#38cab3] flex items-center justify-between gap-2 text-left cursor-pointer transition"
+      >
+        <div class="min-w-0">
+          <div class="font-bold text-[11.5px] text-[#181a20] truncate">${idx + 1}. ${escapeHtml(sh.location || '-')}</div>
+          ${partner ? `<div class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(partner)}</div>` : ''}
+        </div>
+        <span class="px-1.5 py-0.5 rounded-[4px] bg-white border border-[#dce2ea] text-[9.5px] font-bold text-[#0f766e] shrink-0">Xem</span>
+      </button>
+    `;
+  }).join('');
+
+  return renderModalShellHtml({
+    onBackdropClick: 'appActions.closeDayShowsPicker()',
+    maxWidthCls: 'max-w-sm',
+    alwaysCenter: true,
+    headerHtml: renderModalHeaderHtml({
+      badge: dateLabel || 'CHỌN SHOW',
+      title: member ? `Show của ${member.name}` : 'Chọn show trong ngày',
+      subtitle: `${list.length} show trùng ngày`,
+      onClose: 'appActions.closeDayShowsPicker()'
+    }),
+    bodyHtml,
+    footerHtml: `
+      <button type="button" onclick="appActions.closeDayShowsPicker()" class="w-full py-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[11px] font-semibold cursor-pointer transition">Đóng</button>
+    `
+  });
+}
