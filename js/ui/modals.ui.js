@@ -12,8 +12,18 @@ const M_SVG = {
   copy: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
   camera: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
   trash: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
-  check: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
+  check: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+  calendar: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 shrink-0 pointer-events-none"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`
 };
+
+/**
+ * Định dạng chuỗi ISO (YYYY-MM-DD) sang DD/MM/YYYY gọn nét, đồng bộ iOS/Android
+ */
+function formatIsoToDmy(isoStr) {
+  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return '--/--/----';
+  return `${String(m[3]).padStart(2, '0')}/${String(m[2]).padStart(2, '0')}/${m[1]}`;
+}
 
 /**
  * Rút gọn tên hiển thị dưới avatar (VD: "Phú lớn" -> "P.Lớn", "Đức nhỏ" -> "Đ.Nhỏ")
@@ -369,25 +379,42 @@ export function renderFormModalHtml() {
 
         ${isSplit ? renderSplitMiniCalendarHtml(f) : `
           <div class="grid grid-cols-2 gap-1.5">
-            <div class="space-y-0.5 min-w-0">
-              <span class="text-[9.5px] font-semibold text-slate-500">Từ ngày</span>
+            <label
+              title="Chọn ngày bắt đầu"
+              class="relative flex items-stretch h-8 rounded-[5px] border border-[#dce2ea] hover:border-[#94a3b8] focus-within:border-[#181a20] bg-white overflow-hidden min-w-0 cursor-pointer transition select-none"
+            >
+              <span class="px-1.5 sm:px-2 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Từ</span>
+              <span class="flex-1 min-w-0 px-1.5 flex items-center justify-between gap-1">
+                <span class="text-[10.5px] sm:text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap truncate">${escapeHtml(formatIsoToDmy(f.startDate))}</span>
+                ${M_SVG.calendar}
+              </span>
               <input
                 type="date"
+                aria-label="Từ ngày"
                 value="${escapeHtml(f.startDate || '')}"
                 onchange="appActions.updateFormField('startDate', this.value)"
-                class="w-full h-8 px-2 rounded-[5px] bg-white border border-[#dce2ea] focus:border-[#181a20] text-[11px] font-semibold text-[#181a20] focus:outline-none"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
               />
-            </div>
-            <div class="space-y-0.5 min-w-0">
-              <span class="text-[9.5px] font-semibold text-slate-500">Đến ngày</span>
+            </label>
+
+            <label
+              title="Chọn ngày kết thúc"
+              class="relative flex items-stretch h-8 rounded-[5px] border border-[#dce2ea] hover:border-[#94a3b8] focus-within:border-[#181a20] bg-white overflow-hidden min-w-0 cursor-pointer transition select-none"
+            >
+              <span class="px-1.5 sm:px-2 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Đến</span>
+              <span class="flex-1 min-w-0 px-1.5 flex items-center justify-between gap-1">
+                <span class="text-[10.5px] sm:text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap truncate">${escapeHtml(formatIsoToDmy(f.endDate || f.startDate))}</span>
+                ${M_SVG.calendar}
+              </span>
               <input
                 type="date"
+                aria-label="Đến ngày"
                 min="${escapeHtml(f.startDate || '')}"
                 value="${escapeHtml(f.endDate || f.startDate || '')}"
                 onchange="appActions.updateFormField('endDate', this.value)"
-                class="w-full h-8 px-2 rounded-[5px] bg-white border border-[#dce2ea] focus:border-[#181a20] text-[11px] font-semibold text-[#181a20] focus:outline-none"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
               />
-            </div>
+            </label>
           </div>
         `}
       </div>
