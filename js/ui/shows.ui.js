@@ -349,20 +349,31 @@ export function renderDetailModalHtml() {
   const st = getStatusTextMeta(sh);
   const dateRange = formatShowDatesSmart(sh);
   const fullDates = getShowActiveDates(sh);
+  const partnerText = getVisiblePartnerText(sh);
+
+  const postIconSvg = (id) => {
+    if (id === 'editing') return `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" x2="8.12" y1="4" y2="15.88"/><line x1="14.47" x2="20" y1="14.48" y2="20"/><line x1="8.12" x2="12" y1="8.12" y2="12"/></svg>`;
+    if (id === 'done') return `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`;
+  };
+  const cleanPostLabel = (lbl) => String(lbl || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
 
   return `
-    <div onclick="appActions.closeShowDetail()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
-      <div onclick="event.stopPropagation()" class="ios-sheet bg-white w-full max-w-md rounded-t-[10px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden text-[11.5px] text-[#22252f]">
-        <div class="flex items-start justify-between gap-2.5 px-3.5 py-2.5 bg-[#22252f] text-white border-b border-slate-800 shrink-0">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#22252f] text-[9.5px] font-bold">STT ${sh.stt || '-'}</span>
-              <span class="text-[10.5px] font-semibold text-slate-300">${st.label}</span>
+    <div onclick="appActions.closeShowDetail()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden text-[11.5px] text-[#22252f]">
+        <div class="flex items-start justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="w-[3.5px] h-9 rounded-[2px] ${sh.isCancelled ? 'bg-[#e11d48]' : sh.isHold ? 'bg-[#f7b731]' : 'bg-[#38cab3]'} shrink-0 mt-0.5"></span>
+            <div class="min-w-0">
+              <h3 class="text-[13.5px] font-extrabold text-[#181a20] leading-tight truncate">${escapeHtml(sh.location)}</h3>
+              <div class="flex items-center gap-1.5 mt-1 flex-wrap text-[10px]">
+                <span class="px-1.5 py-[1px] rounded-[4px] bg-[#22252f] text-white font-bold">STT ${sh.stt || '-'}</span>
+                <span class="px-1.5 py-[1px] rounded-[4px] bg-white border border-[#dce2ea] ${st.textCls}">${st.label}</span>
+                ${partnerText ? `<span class="text-slate-500 truncate">Đối tác: <b class="text-[#181a20]">${escapeHtml(partnerText)}</b></span>` : ''}
+              </div>
             </div>
-            <h3 class="text-xs sm:text-[13px] font-bold text-white mt-1 truncate">${escapeHtml(sh.location)}</h3>
-            ${getVisiblePartnerText(sh) ? `<p class="text-[10.5px] text-slate-300 mt-0.5 truncate">Đối tác: <b class="text-white">${escapeHtml(getVisiblePartnerText(sh))}</b></p>` : ''}
           </div>
-          <button type="button" onclick="appActions.closeShowDetail()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer">${SVG.close}</button>
+          <button type="button" onclick="appActions.closeShowDetail()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] inline-flex items-center justify-center shrink-0 cursor-pointer">${SVG.close}</button>
         </div>
 
         <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-3.5 sm:p-4 space-y-2.5 bg-white">
@@ -405,7 +416,7 @@ export function renderDetailModalHtml() {
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tiến độ Hậu kỳ</div>
             <div class="grid grid-cols-3 gap-1.5">
               ${POST_STATUS_OPTIONS.map(stOpt => `
-                <button type="button" onclick="appActions.updatePostStatus('${sh.id}', '${stOpt.id}')" class="py-1.5 px-2 rounded-[5px] text-[11px] font-semibold border cursor-pointer transition ${curPost === stOpt.id ? 'bg-[#38cab3] text-white border-[#38cab3]' : 'bg-white text-slate-600 border-[#eaedf1] hover:bg-[#f8f9fa]'}">${escapeHtml(stOpt.label)}</button>
+                <button type="button" onclick="appActions.updatePostStatus('${sh.id}', '${stOpt.id}')" class="py-1.5 px-2 rounded-[5px] text-[10.5px] font-semibold border cursor-pointer transition inline-flex items-center justify-center gap-1 ${curPost === stOpt.id ? 'bg-[#38cab3] text-[#181a20] border-[#38cab3] font-bold' : 'bg-white text-slate-600 border-[#eaedf1] hover:bg-[#f8f9fa]'}">${postIconSvg(stOpt.id)}<span class="truncate">${escapeHtml(cleanPostLabel(stOpt.label))}</span></button>
               `).join('')}
             </div>
           </div>
