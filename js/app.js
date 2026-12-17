@@ -128,89 +128,99 @@ function buildZaloTomorrowText() {
   return lines.join('\n');
 }
 
+// ... existing code ...
 function renderZaloTomorrowModalHtml() {
   if (!state.zaloTomorrowModal) return '';
   const tomorrowIso = getTomorrowISO();
   const activeShows = getTomorrowShowsList();
+  const closeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+  const copySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 
   return `
-    <div onclick="appActions.closeZaloTomorrowModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4">
-      <div onclick="event.stopPropagation()" class="ios-sheet bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 space-y-3.5 text-xs shadow-2xl max-h-[88dvh] flex flex-col">
-        <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100 shrink-0">
-          <div>
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase">
-              <span>📅 Ngày mai • ${escapeHtml(formatDayMonth(tomorrowIso))}</span>
+    <div onclick="appActions.closeZaloTomorrowModal()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" class="as-sheet-slide-up bg-white w-full max-w-md rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl max-h-[86dvh] flex flex-col overflow-hidden text-[11.5px] text-[#22252f]">
+        <div class="flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#22252f] text-white text-[9px] font-bold uppercase tracking-wide shrink-0">NGÀY MAI • ${escapeHtml(formatDayMonth(tomorrowIso))}</span>
+                <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Điểm danh ngày mai</h3>
+              </div>
+              <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">${activeShows.length} show chính thức đang chạy</p>
             </div>
-            <h3 class="font-black text-base text-slate-900 mt-1">📋 Điểm danh ngày mai</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">${activeShows.length} show chính thức đang chạy</p>
           </div>
-          <button type="button" onclick="appActions.closeZaloTomorrowModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 flex items-center justify-center shrink-0">✕</button>
+          <button type="button" onclick="appActions.closeZaloTomorrowModal()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] inline-flex items-center justify-center shrink-0 cursor-pointer transition">${closeSvg}</button>
         </div>
 
-        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll space-y-2.5 pr-0.5">
+        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-2 bg-white">
           ${activeShows.length === 0 ? `
-            <div class="py-10 px-4 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200 space-y-1.5">
-              <div class="text-2xl">🌤️</div>
-              <div class="font-bold text-slate-700">Chưa có show chính thức nào cho ngày mai</div>
-              <div class="text-[11px] text-slate-400">Các lịch giữ chỗ tạm thời không tính vào điểm danh chính thức</div>
+            <div class="py-7 px-4 text-center rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] space-y-1">
+              <div class="font-bold text-[#181a20]">Chưa có show chính thức nào cho ngày mai</div>
+              <div class="text-[10.5px] text-slate-400">Các lịch giữ chỗ tạm không tính vào điểm danh chính thức</div>
             </div>
           ` : activeShows.map((sh, idx) => {
             const partner = getVisiblePartnerText(sh);
             const owner = getMember(sh.ownerId);
             const membersHtml = (sh.memberIds || []).map(mid => {
               const m = getMember(mid);
-              const roles = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean).join(', ') : '';
+              const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
               return `
-                <div class="flex items-center justify-between gap-2 py-1 px-2.5 rounded-xl bg-white border border-slate-200/80">
-                  <span class="font-extrabold text-slate-800">${escapeHtml(m.name)}</span>
-                  <span class="text-[10.5px] font-semibold text-indigo-700 text-right">${escapeHtml(roles || 'Chưa gắn vai trò')}</span>
+                <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9] first:border-t-0">
+                  <span class="font-bold text-[11px] text-[#181a20] truncate">${escapeHtml(m.name)}</span>
+                  ${rolesArr.length
+                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#38cab3] text-[#181a20] text-[9px] font-bold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+                    : `<span class="text-[9.5px] font-medium text-slate-400">Chưa gắn vai trò</span>`
+                  }
                 </div>
               `;
             }).join('');
 
             const extHtml = (sh.externalCrew || []).map((p, eIdx) => {
               const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-              const roles = Array.isArray(p?.roles) ? p.roles.filter(Boolean).join(', ') : '';
+              const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
               return `
-                <div class="flex items-center justify-between gap-2 py-1 px-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
-                  <span class="font-extrabold text-indigo-900">🤝 ${escapeHtml(label)}</span>
-                  <span class="text-[10.5px] font-semibold text-indigo-700 text-right">${escapeHtml(roles || 'Freelancer')}</span>
+                <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9]">
+                  <span class="font-bold text-[11px] text-[#0f766e] truncate">CTV: ${escapeHtml(label)}</span>
+                  ${rolesArr.length
+                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[9px] font-bold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+                    : `<span class="text-[9.5px] font-medium text-slate-400">Freelancer</span>`
+                  }
                 </div>
               `;
             }).join('');
 
             return `
-              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white font-mono font-black text-[10px]">#${idx + 1}</span>
-                      <span class="text-[10.5px] font-bold text-slate-500">Chủ show: <b class="text-slate-800">${escapeHtml(owner.name)}</b></span>
+              <div class="rounded-[6px] border border-[#dce2ea] bg-white overflow-hidden">
+                <div class="flex items-stretch min-w-0">
+                  <div class="w-9 shrink-0 bg-[#181a20] text-[#38cab3] flex items-center justify-center font-extrabold text-[11px] select-none">#${idx + 1}</div>
+                  <div class="flex-1 min-w-0 px-2.5 py-2 space-y-1">
+                    <div class="flex items-baseline justify-between gap-2">
+                      <div class="font-extrabold text-[12px] text-[#181a20] truncate">
+                        ${escapeHtml(sh.location)}${partner ? ` <span class="font-medium text-slate-400">(${escapeHtml(partner)})</span>` : ''}
+                      </div>
+                      <span class="text-[10px] text-slate-500 shrink-0">Chủ: <b class="text-[#181a20]">${escapeHtml(owner.name)}</b></span>
                     </div>
-                    <div class="font-black text-slate-900 text-sm mt-1">
-                      ${escapeHtml(sh.location)}
-                      ${partner ? `<span class="text-slate-500 font-bold text-xs">(${escapeHtml(partner)})</span>` : ''}
+                    <div>
+                      ${membersHtml}${extHtml}
+                      ${(!membersHtml && !extHtml) ? `<div class="text-[10.5px] text-slate-400 italic py-0.5">Chưa phân công nhân sự</div>` : ''}
                     </div>
                   </div>
-                </div>
-
-                <div class="space-y-1.5">
-                  ${membersHtml}${extHtml}
-                  ${(!membersHtml && !extHtml) ? `<div class="text-[11px] text-slate-400 italic">Chưa phân công nhân sự</div>` : ''}
                 </div>
               </div>
             `;
           }).join('')}
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
-          <button type="button" onclick="appActions.copyZaloTomorrowText()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-xs transition">📋 Copy gửi Zalo</button>
-          <button type="button" onclick="appActions.closeZaloTomorrowModal()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition">Đóng</button>
+        <div style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] flex items-center gap-2 shrink-0">
+          <button type="button" onclick="appActions.copyZaloTomorrowText()" class="flex-1 h-8 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition">${copySvg}<span>Copy gửi Zalo</span></button>
+          <button type="button" onclick="appActions.closeZaloTomorrowModal()" class="h-8 px-4 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] font-semibold text-[11px] cursor-pointer transition">Đóng</button>
         </div>
       </div>
     </div>
   `;
 }
+// ... existing code ...
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const radius = Math.max(0, Math.min(r, w / 2, h / 2));
