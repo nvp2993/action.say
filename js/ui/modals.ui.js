@@ -1312,63 +1312,32 @@ export function renderQuickExpenseModalHtml() {
 
   return renderModalShellHtml({
     maxWidthCls: 'max-w-md',
-    alwaysCenter: true,
-    headerHtml: renderModalHeaderHtml({
-      badge: 'PHÁT SINH',
-      title: 'Note chi phí phát sinh',
-      onClose: 'appActions.closeQuickExpenseModal()',
-      tone: 'amber'
-    }),
-    bodyHtml,
-    footerHtml: `
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="appActions.closeQuickExpenseModal()" class="px-3 py-2 rounded-[5px] bg-white border border-[#dce2ea] text-[11px] font-semibold cursor-pointer">Đóng</button>
-        <button type="button" ${q.isSubmitting ? 'disabled' : ''} onclick="appActions.submitQuickExpense()" class="flex-1 py-2 rounded-[5px] bg-[#f7b731] text-[#22252f] font-bold text-[11px] cursor-pointer disabled:opacity-60">
-          ${q.isSubmitting ? 'Đang lưu...' : 'Lưu Phát Sinh'}
-        </button>
-      </div>
-    `
-  });
-}
-
-export function renderDayShowsPickerModalHtml() {
-  const picker = state.dayShowsPickerModal;
-  if (!picker || !Array.isArray(picker.showIds) || !picker.showIds.length) return '';
-  const list = picker.showIds
-    .map(id => (state.shows || []).find(s => s && s.id === id))
-    .filter(Boolean);
-  if (!list.length) return '';
-
-  const memLabel = picker.memberId ? getMember(picker.memberId).name : '';
-
-  const bodyHtml = list.map(sh => {
-    const partner = getVisiblePartnerText(sh);
-    return `
-      <button
-        type="button"
-        onclick="appActions.closeDayShowsPicker(); appActions.openShowDetail('${escapeHtml(sh.id)}');"
-        class="w-full p-2.5 rounded-[5px] bg-[#f8f9fa] hover:bg-[#38cab3]/10 border border-[#eaedf1] hover:border-[#38cab3]/40 text-left flex items-center justify-between gap-2 cursor-pointer transition"
-      >
-        <div class="min-w-0">
-          <div class="font-bold text-[11.5px] text-[#22252f] truncate">${escapeHtml(sh.location)}</div>
-          <div class="text-[10.5px] text-slate-500 truncate">${escapeHtml(formatShowDatesSmart(sh))}${partner ? ` • ${escapeHtml(partner)}` : ''}</div>
+    headerHtml: `
+      <div class="flex items-center justify-between gap-2.5 px-4 py-3 bg-[#141821] text-white border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#141821] text-[9px] font-extrabold uppercase tracking-wider shrink-0">ACTION × SAY</span>
+              <h3 class="font-bold text-[13.5px] text-white leading-tight truncate">Chọn nhân sự đăng nhập</h3>
+            </div>
+            <p class="text-[10.5px] text-slate-400 mt-0.5 truncate">Chạm vào avatar của bạn để nhập mã PIN 4 số</p>
+          </div>
         </div>
-        <span class="text-[10.5px] font-bold text-[#1d8f7d] shrink-0">Xem →</span>
-      </button>
-    `;
-  }).join('');
-
-  return renderModalShellHtml({
-    onBackdropClick: 'appActions.closeDayShowsPicker()',
-    maxWidthCls: 'max-w-sm',
-    headerHtml: renderModalHeaderHtml({
-      badge: formatDayMonth(picker.dateStr),
-      title: memLabel ? `Show của ${memLabel}` : 'Danh sách show trong ngày',
-      onClose: 'appActions.closeDayShowsPicker()'
-    }),
+        <button
+          type="button"
+          onclick="appActions.enterBackendPortal()"
+          aria-label="Đóng"
+          class="w-7 h-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+        >${M_SVG.close}</button>
+      </div>
+    `,
     bodyHtml,
     footerHtml: `
-      <button type="button" onclick="appActions.closeDayShowsPicker()" class="w-full py-2 rounded-[5px] bg-white border border-[#dce2ea] text-[11px] font-semibold cursor-pointer">Đóng</button>
+      <div class="flex items-center justify-between text-[10.5px] text-slate-500">
+        <span>Ekip ${(state.members || []).length} thành viên</span>
+        <button type="button" onclick="appActions.enterBackendPortal()" class="font-bold text-[#22252f] hover:underline cursor-pointer">Cổng Admin →</button>
+      </div>
     `
   });
 }
