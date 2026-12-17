@@ -70,6 +70,24 @@ function getTomorrowShowsList() {
   );
 }
 
+function formatBillDateRange(sh) {
+  const dates = getShowActiveDates(sh);
+  if (!dates.length) return formatDayMonth(sh?.startDate || '');
+  if (dates.length === 1) return formatDayMonth(dates[0]);
+  if (!isContiguousIsoList(dates)) {
+    return dates.map(d => formatDayMonth(d)).join(', ');
+  }
+  const s = dates[0].split('-').map(Number);
+  const e = dates[dates.length - 1].split('-').map(Number);
+  if (s.length === 3 && e.length === 3) {
+    if (s[0] === e[0] && s[1] === e[1]) {
+      return `${s[2]}-${e[2]}/${s[1]}`;
+    }
+    return `${s[2]}/${s[1]}-${e[2]}/${e[1]}`;
+  }
+  return formatDayMonth(sh?.startDate || '');
+}
+
 function parseFlexibleMoneyInput(rawInput) {
   const cleaned = String(rawInput ?? '')
     .trim()
@@ -128,7 +146,6 @@ function buildZaloTomorrowText() {
   return lines.join('\n');
 }
 
-// ... existing code ...
 function renderZaloTomorrowModalHtml() {
   if (!state.zaloTomorrowModal) return '';
   const tomorrowIso = getTomorrowISO();
@@ -136,89 +153,91 @@ function renderZaloTomorrowModalHtml() {
   const closeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
   const copySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 
+  const cardsHtml = activeShows.length === 0 ? `
+    <div class="py-8 px-4 text-center rounded-[6px] bg-[#f8f9fa] border border-[#e2e8f0] space-y-1">
+      <div class="font-bold text-[12px] text-[#181a20]">Chưa có show chính thức nào cho ngày mai</div>
+      <div class="text-[10.5px] text-slate-400">Các lịch giữ chỗ tạm thời không tính vào điểm danh</div>
+    </div>
+  ` : activeShows.map((sh, idx) => {
+    const partner = getVisiblePartnerText(sh);
+    const owner = getMember(sh.ownerId);
+
+    const membersHtml = (sh.memberIds || []).map(mid => {
+      const m = getMember(mid);
+      const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
+      return `
+        <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9] first:border-t-0">
+          <span class="font-medium text-[11px] text-[#1e293b] truncate">${escapeHtml(m.name)}</span>
+          ${rolesArr.length
+            ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+            : `<span class="text-[10px] text-slate-400">Chưa gắn vai trò</span>`
+          }
+        </div>
+      `;
+    }).join('');
+
+    const extHtml = (sh.externalCrew || []).map((p, eIdx) => {
+      const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
+      const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
+      return `
+        <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9]">
+          <span class="font-medium text-[11px] text-[#0f766e] truncate">CTV: ${escapeHtml(label)}</span>
+          ${rolesArr.length
+            ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+            : `<span class="text-[10px] text-slate-400">Freelancer</span>`
+          }
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="p-2.5 rounded-[6px] bg-white border border-[#e2e8f0] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-5 h-5 rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[10px] font-bold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
+            <div class="font-bold text-[12px] text-[#181a20] truncate">
+              ${escapeHtml(sh.location)}${partner ? ` <span class="text-slate-400 font-normal">(${escapeHtml(partner)})</span>` : ''}
+            </div>
+          </div>
+          <span class="text-[10px] text-slate-500 shrink-0">Chủ: <b class="text-[#181a20] font-semibold">${escapeHtml(owner.name)}</b></span>
+        </div>
+        <div class="pl-7 pt-1 border-t border-[#f1f5f9]">
+          ${membersHtml}${extHtml}
+          ${(!membersHtml && !extHtml) ? `<div class="text-[10.5px] text-slate-400 italic">Chưa phân công nhân sự</div>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
   return `
     <div onclick="appActions.closeZaloTomorrowModal()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4 tabular-nums">
-      <div onclick="event.stopPropagation()" class="as-sheet-slide-up bg-white w-full max-w-md rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl max-h-[86dvh] flex flex-col overflow-hidden text-[11.5px] text-[#22252f]">
+      <div onclick="event.stopPropagation()" class="as-sheet-slide-up bg-white w-full max-w-md rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl flex flex-col max-h-[85dvh] overflow-hidden text-[11.5px] text-[#22252f]">
         <div class="flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-[3px] h-7 rounded-full bg-[#38cab3] shrink-0"></span>
+            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
-                <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Điểm danh ngày mai</h3>
-                <span class="px-1.5 py-[2px] rounded-[4px] bg-white border border-[#dce2ea] text-[#0f766e] text-[9.5px] font-bold shrink-0">${escapeHtml(formatDayMonth(tomorrowIso))}</span>
+                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[9px] font-bold uppercase shrink-0">Ngày mai • ${escapeHtml(formatDayMonth(tomorrowIso))}</span>
+                <h3 class="font-bold text-[13px] text-[#181a20] leading-tight truncate">Điểm danh ngày mai</h3>
               </div>
               <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">${activeShows.length} show chính thức đang chạy</p>
             </div>
           </div>
-          <button type="button" onclick="appActions.closeZaloTomorrowModal()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] inline-flex items-center justify-center shrink-0 cursor-pointer transition">${closeSvg}</button>
+          <button type="button" onclick="appActions.closeZaloTomorrowModal()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] inline-flex items-center justify-center shrink-0 cursor-pointer transition">${closeSvg}</button>
         </div>
 
-        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-2 bg-[#f8fafc]">
-          ${activeShows.length === 0 ? `
-            <div class="py-7 px-4 text-center rounded-[6px] bg-white border border-[#e2e8f0] space-y-1">
-              <div class="font-semibold text-[#181a20]">Chưa có show chính thức nào cho ngày mai</div>
-              <div class="text-[10.5px] text-slate-400">Các lịch giữ chỗ tạm không tính vào điểm danh chính thức</div>
-            </div>
-          ` : activeShows.map((sh, idx) => {
-            const partner = getVisiblePartnerText(sh);
-            const owner = getMember(sh.ownerId);
-            const membersHtml = (sh.memberIds || []).map(mid => {
-              const m = getMember(mid);
-              const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
-              return `
-                <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9] first:border-t-0">
-                  <span class="font-semibold text-[11px] text-[#1e293b] truncate">${escapeHtml(m.name)}</span>
-                  ${rolesArr.length
-                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
-                    : `<span class="text-[10px] text-slate-400">Chưa gắn vai trò</span>`
-                  }
-                </div>
-              `;
-            }).join('');
-
-            const extHtml = (sh.externalCrew || []).map((p, eIdx) => {
-              const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-              const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
-              return `
-                <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9]">
-                  <span class="font-semibold text-[11px] text-[#0f766e] truncate">CTV: ${escapeHtml(label)}</span>
-                  ${rolesArr.length
-                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
-                    : `<span class="text-[10px] text-slate-400">Freelancer</span>`
-                  }
-                </div>
-              `;
-            }).join('');
-
-            return `
-              <div class="rounded-[6px] border border-[#e2e8f0] bg-white px-3 py-2.5 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="w-5 h-5 rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[10px] font-bold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
-                    <div class="font-bold text-[12px] text-[#181a20] truncate">
-                      ${escapeHtml(sh.location)}${partner ? ` <span class="font-normal text-slate-400">(${escapeHtml(partner)})</span>` : ''}
-                    </div>
-                  </div>
-                  <span class="text-[10px] text-slate-500 shrink-0">Chủ: <b class="text-[#181a20] font-semibold">${escapeHtml(owner.name)}</b></span>
-                </div>
-                <div class="pl-6">
-                  ${membersHtml}${extHtml}
-                  ${(!membersHtml && !extHtml) ? `<div class="text-[10.5px] text-slate-400 italic py-0.5">Chưa phân công nhân sự</div>` : ''}
-                </div>
-              </div>
-            `;
-          }).join('')}
+        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3 space-y-2 bg-[#f8fafc]">
+          ${cardsHtml}
         </div>
 
-        <div style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] flex items-center gap-2 shrink-0">
-          <button type="button" onclick="appActions.copyZaloTomorrowText()" class="flex-1 h-8 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition">${copySvg}<span>Copy gửi Zalo</span></button>
+        <div style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="px-3.5 pt-2.5 border-t border-[#eaedf1] bg-white shrink-0 flex items-center gap-2">
+          <button type="button" onclick="appActions.copyZaloTomorrowText()" class="flex-1 h-8 rounded-[5px] bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition">${copySvg}<span>Copy gửi Zalo</span></button>
           <button type="button" onclick="appActions.closeZaloTomorrowModal()" class="h-8 px-4 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] font-semibold text-[11px] cursor-pointer transition">Đóng</button>
         </div>
       </div>
     </div>
   `;
 }
-// ... existing code ...
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const radius = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -514,7 +533,7 @@ function renderApp() {
 
   let main = '';
   if (state.activeTab === 'shows') main = renderShowsTabHtml();
-else if (state.activeTab === 'matrix') main = renderMatrixTabHtml();
+  else if (state.activeTab === 'matrix') main = renderMatrixTabHtml();
   else if (state.activeTab === 'free_finder') main = renderCrewBoardTabHtml();
   else if (state.activeTab === 'ctp') main = renderCtpTabHtml();
   else if (state.activeTab === 'owner_stats') main = renderDebtTabHtml();
@@ -639,7 +658,7 @@ window.appActions = {
   dismissBroadcast() {
     hideBroadcastBannerNow();
   },
- openMatrixCell(day, memId) {
+  openMatrixCell(day, memId) {
     const dateStr = `${state.selectedYear}-${String(state.selectedMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     this.openDayShowsPicker(dateStr, memId);
   },
@@ -1353,7 +1372,8 @@ window.ctpActions = {
     if (state.ctpItems?.[showId]) {
       delete state.ctpItems[showId];
     }
-    state.hasDirtyFinanceChanges = false;
+    if (state.ctpDirtyShows?.[showId]) delete state.ctpDirtyShows[showId];
+    state.hasDirtyFinanceChanges = Object.keys(state.ctpDirtyShows || {}).length > 0;
     await saveCtpState(true);
     renderApp();
     showToast('🗑️ Đã xóa show ngoài lịch!');
@@ -1371,7 +1391,7 @@ window.ctpActions = {
   },
   setMonth(m) { state.ctpMonth = Number(m); renderApp(); },
   setOwner(o) { state.ctpOwnerId = o; renderApp(); },
-    _markShowDirty(id) {
+  _markShowDirty(id) {
     if (!id) return;
     if (!state.ctpDirtyShows || typeof state.ctpDirtyShows !== 'object') state.ctpDirtyShows = {};
     state.ctpDirtyShows[id] = true;
@@ -1381,27 +1401,10 @@ window.ctpActions = {
       bar.classList.remove('hidden');
       bar.classList.add('flex');
     }
-  },
-  async saveShowCtp(showId) {
-    if (!showId) return;
-    if (state.ctpDirtyShows && typeof state.ctpDirtyShows === 'object') {
-      delete state.ctpDirtyShows[showId];
-    }
-    if (state.ctpEditingExtraKey && String(state.ctpEditingExtraKey).startsWith(`${showId}_`)) {
-      state.ctpEditingExtraKey = null;
-      state._ctpEditingExtraMeta = null;
-    }
-    state.isTypingFinanceInput = false;
-    state.hasDirtyFinanceChanges = Object.keys(state.ctpDirtyShows || {}).length > 0;
-    const sh = findAnyCtpShow(showId);
-    try {
-      await saveCtpState(true);
-      renderApp();
-      showToast(`Đã lưu CTP show "${sh?.location || ''}"!`);
-    } catch (err) {
-      this._markShowDirty(showId);
-      renderApp();
-      showToast('Lỗi lưu CTP: ' + (err?.message || err), 'error');
+    const debtBar = document.getElementById(`debt-save-show-bar-${id}`);
+    if (debtBar) {
+      debtBar.classList.remove('hidden');
+      debtBar.classList.add('flex');
     }
   },
   toggleTask(id, k) {
@@ -1414,6 +1417,7 @@ window.ctpActions = {
       state.ctpItems[id].tasks[k] = getDefaultRateForTask(k, findAnyCtpShow(id));
     }
     this._markShowDirty(id);
+    saveCtpState();
     renderApp();
   },
   handleTaskPriceInput(id, k, el) {
@@ -1432,6 +1436,7 @@ window.ctpActions = {
     this._markShowDirty(id);
     state.isTypingFinanceInput = false;
     this._refreshLiveTotals(id);
+    saveCtpState();
   },
   startEditExtra(key, shId = '', expId = '') {
     state.ctpEditingExtraKey = key;
@@ -1445,6 +1450,7 @@ window.ctpActions = {
   async finishEditExtra() {
     const activeKey = state.ctpEditingExtraKey;
     const meta = state._ctpEditingExtraMeta;
+    let resolvedShId = meta?.shId || '';
 
     if (activeKey) {
       const nameInp = document.getElementById(`ctp-extra-name-${activeKey}`);
@@ -1464,6 +1470,7 @@ window.ctpActions = {
           shId = activeKey.slice(0, lastIdx);
         }
       }
+      resolvedShId = shId;
 
       if (shId) {
         const myList = getMemberExtrasForShow(shId, state.currentUserId);
@@ -1479,13 +1486,17 @@ window.ctpActions = {
 
     state.ctpEditingExtraKey = null;
     state._ctpEditingExtraMeta = null;
-    state.hasDirtyFinanceChanges = false;
+    if (resolvedShId && state.ctpDirtyShows?.[resolvedShId]) delete state.ctpDirtyShows[resolvedShId];
+    state.hasDirtyFinanceChanges =
+      Object.keys(state.ctpDirtyShows || {}).length > 0 ||
+      Object.keys(state.ownerDirtyShows || {}).length > 0;
     renderApp();
     try {
       await saveCtpState(true);
       showToast('✅ Đã lưu phát sinh!');
     } catch (err) {
       console.error('SAVE_CTP_EXTRA_ERR:', err);
+      if (resolvedShId) this._markShowDirty(resolvedShId);
       state.hasDirtyFinanceChanges = true;
       showToast('❌ Lỗi lưu phát sinh: ' + (err?.message || err), 'error');
     }
@@ -1497,7 +1508,7 @@ window.ctpActions = {
     state.ctpItems[id].extras.push({ id: newId, name: '', amount: 0, payerId: state.currentUserId });
     state.ctpEditingExtraKey = `${id}_${newId}`;
     state._ctpEditingExtraMeta = { shId: id, expId: newId };
-    state.hasDirtyFinanceChanges = true;
+    this._markShowDirty(id);
     renderApp();
     requestAnimationFrame(() => {
       const inp = document.getElementById(`ctp-extra-name-${id}_${newId}`);
@@ -1508,7 +1519,7 @@ window.ctpActions = {
     const myList = getMemberExtrasForShow(id, state.currentUserId);
     const target = expId ? myList.find(x => x.id === expId) : myList[idx];
     if (!target) return;
-    state.hasDirtyFinanceChanges = true;
+    this._markShowDirty(id);
 
     if (f === 'amount') {
       const val = parseFlexibleMoneyInput(el.value);
@@ -1532,7 +1543,10 @@ window.ctpActions = {
       }
     }
     state.ctpEditingExtraKey = null;
-    state.hasDirtyFinanceChanges = true;
+    if (state.ctpDirtyShows?.[id]) delete state.ctpDirtyShows[id];
+    state.hasDirtyFinanceChanges =
+      Object.keys(state.ctpDirtyShows || {}).length > 0 ||
+      Object.keys(state.ownerDirtyShows || {}).length > 0;
     saveCtpState(true);
     renderApp();
   },
@@ -1653,33 +1667,44 @@ window.ctpActions = {
     renderApp();
     showToast(count > 0 ? `⚡ Đã tự điền ${count} nhiệm vụ theo vai trò!` : 'ℹ️ Không có nhiệm vụ mới nào cần điền thêm.');
   },
- saveNow() {
+  async saveShowCtp(id) {
+    if (state.ctpEditingExtraKey) {
+      await this.finishEditExtra();
+    }
+    if (state.ctpDirtyShows && typeof state.ctpDirtyShows === 'object') {
+      delete state.ctpDirtyShows[id];
+    }
+    state.hasDirtyFinanceChanges =
+      Object.keys(state.ctpDirtyShows || {}).length > 0 ||
+      Object.keys(state.ownerDirtyShows || {}).length > 0;
+    const sh = findAnyCtpShow(id);
+    try {
+      await saveCtpState(true);
+      renderApp();
+      showToast(sh ? `Đã lưu CTP show "${sh.location}"!` : 'Đã lưu CTP lên Cloud!');
+    } catch (err) {
+      this._markShowDirty(id);
+      showToast('Lỗi lưu CTP: ' + (err?.message || err), 'error');
+    }
+  },
+  async saveNow() {
     state.ctpEditingExtraKey = null;
     state.ctpDirtyShows = {};
-    state.hasDirtyFinanceChanges = false;
-    saveCtpState(true);
-    renderApp();
-    showToast('Đã lưu toàn bộ CTP lên Cloud!');
+    state.hasDirtyFinanceChanges = Object.keys(state.ownerDirtyShows || {}).length > 0;
+    try {
+      await saveCtpState(true);
+      renderApp();
+      showToast('Đã lưu CTP lên Cloud!');
+    } catch (err) {
+      state.hasDirtyFinanceChanges = true;
+      showToast('Lỗi lưu CTP: ' + (err?.message || err), 'error');
+    }
   },
   generateBill() {
     playStudioSound('lum');
     const uid = state.currentUserId;
     const shows = getCombinedCtpShows();
     const labelMap = { quay: 'Quay', dung: 'Dựng', chup: 'Chụp', lamhinh: 'Làm hình', flycam: 'Flycam', gimbal: 'Gimbal' };
-    const formatBillDateRange = (sh) => {
-      const dates = getShowActiveDates(sh);
-      if (!dates.length) return formatDayMonth(sh.startDate);
-      if (dates.length === 1) return formatDayMonth(dates[0]);
-      if (isContiguousIsoList(dates)) {
-        const first = dates[0].split('-').map(Number);
-        const last = dates[dates.length - 1].split('-').map(Number);
-        if (first[1] === last[1] && first[0] === last[0]) {
-          return `${first[2]}-${last[2]}/${first[1]}`;
-        }
-        return `${first[2]}/${first[1]}-${last[2]}/${last[1]}`;
-      }
-      return dates.map(d => formatDayMonth(d)).join(', ');
-    };
     let total = 0;
     const rows = shows.map((sh, i) => {
       const it = state.ctpItems[sh.id] || { tasks: {}, extras: [] };
@@ -1952,7 +1977,7 @@ window.ctpActions = {
     }
 
     const fileName = `CTP_T${state.ctpMonth}_${state.selectedYear}.png`;
-try {
+    try {
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
       if (blob && isMobile && typeof File !== 'undefined' && navigator.canShare) {
@@ -2052,6 +2077,17 @@ try {
 };
 
 window.ownerActions = {
+  _markDebtShowDirty(id) {
+    if (!id) return;
+    if (!state.ownerDirtyShows || typeof state.ownerDirtyShows !== 'object') state.ownerDirtyShows = {};
+    state.ownerDirtyShows[id] = true;
+    state.hasDirtyFinanceChanges = true;
+    const bar = document.getElementById(`debt-save-show-bar-${id}`);
+    if (bar) {
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+    }
+  },
   toggleCrewRowExpand(shId, mid) {
     if (!state.ownerExpandedCrewRows || typeof state.ownerExpandedCrewRows !== 'object') {
       state.ownerExpandedCrewRows = {};
@@ -2079,8 +2115,17 @@ window.ownerActions = {
   setMonth(m) { state.ownerMonth = Number(m); state.ownerAllMonths = false; renderApp(); },
   toggleAllMonths() { state.ownerAllMonths = !state.ownerAllMonths; renderApp(); },
   setFilterStatus(s) { state.ownerFilterStatus = s; renderApp(); },
-  toggleExpandShow(id) { state.ownerExpandedShowId = state.ownerExpandedShowId === id ? null : id; renderApp(); },
+  toggleExpandShow(id) {
+    if (!state.ownerCollapsedShowIds || typeof state.ownerCollapsedShowIds !== 'object') {
+      state.ownerCollapsedShowIds = {};
+    }
+    state.ownerCollapsedShowIds[id] = !state.ownerCollapsedShowIds[id];
+    renderApp();
+  },
   focusShow(id) {
+    if (state.ownerCollapsedShowIds && state.ownerCollapsedShowIds[id]) {
+      state.ownerCollapsedShowIds[id] = false;
+    }
     state.ownerExpandedShowId = id;
     renderApp();
     requestAnimationFrame(() => {
@@ -2091,28 +2136,29 @@ window.ownerActions = {
       }
     });
   },
-  setStatus(id, s) { ensureOwnerFinRecord(id).status = s; saveOwnerFinanceState(); renderApp(); },
+  setStatus(id, s) { ensureOwnerFinRecord(id).status = s; this._markDebtShowDirty(id); saveOwnerFinanceState(); renderApp(); },
   setCrewCtpStatus(id, s) {
     const r = ensureOwnerFinRecord(id);
     if (!r.crewMemberMeta[state.currentUserId]) r.crewMemberMeta[state.currentUserId] = { ctpStatus: 'unpaid', selfExpense: 0, selfExpenseNote: '' };
     r.crewMemberMeta[state.currentUserId].ctpStatus = s;
+    this._markDebtShowDirty(id);
     saveOwnerFinanceState();
     renderApp();
   },
-handleMoneyInput(id, f, el) {
+  handleMoneyInput(id, f, el) {
     state.isTypingFinanceInput = true;
     const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
     const rec = ensureOwnerFinRecord(id);
     rec[f] = n;
     el.value = n ? n.toLocaleString('vi-VN') : '';
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(id);
   },
   finishMoneyInput(id, f, el) {
     const n = parseInt(String(el.value).replace(/\D/g, ''), 10) || 0;
     const rec = ensureOwnerFinRecord(id);
     rec[f] = n;
     el.value = n ? n.toLocaleString('vi-VN') : '';
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(id);
 
     if (f === 'depositPaid') {
       const depositOpt = OWNER_STATUS_OPTIONS.find(s => /cọc/i.test(s.label));
@@ -2134,14 +2180,14 @@ handleMoneyInput(id, f, el) {
     if (!r.crewMemberMeta[state.currentUserId]) r.crewMemberMeta[state.currentUserId] = { ctpStatus: 'unpaid', selfExpense: 0, selfExpenseNote: '' };
     r.crewMemberMeta[state.currentUserId].selfExpense = n;
     el.value = n ? n.toLocaleString('vi-VN') : '';
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(id);
     saveOwnerFinanceState();
   },
   handleCrewNoteInput(id, val) {
     const r = ensureOwnerFinRecord(id);
     if (!r.crewMemberMeta[state.currentUserId]) r.crewMemberMeta[state.currentUserId] = { ctpStatus: 'unpaid', selfExpense: 0, selfExpenseNote: '' };
     r.crewMemberMeta[state.currentUserId].selfExpenseNote = val;
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(id);
     saveOwnerFinanceState();
   },
   _recalcMemberCost(shId, mid) {
@@ -2161,7 +2207,7 @@ handleMoneyInput(id, f, el) {
       rec.crewTasks[mid][taskKey] = getDefaultRateForTask(taskKey, sh);
     }
     this._recalcMemberCost(shId, mid);
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
     saveOwnerFinanceState();
     renderApp();
   },
@@ -2172,7 +2218,7 @@ handleMoneyInput(id, f, el) {
     if (!rec.crewTasks[mid]) rec.crewTasks[mid] = {};
     rec.crewTasks[mid][taskKey] = num;
     this._recalcMemberCost(shId, mid);
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
   },
   finishOwnerCrewTaskInput(shId, mid, taskKey, el) {
     const num = parseFlexibleMoneyInput(el.value);
@@ -2181,7 +2227,7 @@ handleMoneyInput(id, f, el) {
     rec.crewTasks[mid][taskKey] = num;
     this._recalcMemberCost(shId, mid);
     el.value = formatCompactMoneyPlain(num);
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
     state.isTypingFinanceInput = false;
     saveOwnerFinanceState();
     renderApp();
@@ -2196,7 +2242,7 @@ handleMoneyInput(id, f, el) {
     } else {
       state.ctpItems[shId].tasks[taskKey] = getDefaultRateForTask(taskKey, sh);
     }
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
     saveCtpState();
     renderApp();
   },
@@ -2206,7 +2252,7 @@ handleMoneyInput(id, f, el) {
     if (!state.ctpItems[shId]) state.ctpItems[shId] = { tasks: {}, extras: [] };
     if (!state.ctpItems[shId].tasks) state.ctpItems[shId].tasks = {};
     state.ctpItems[shId].tasks[taskKey] = num;
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
   },
   finishSyncedCtpTaskInput(shId, taskKey, el) {
     const num = parseFlexibleMoneyInput(el.value);
@@ -2214,7 +2260,7 @@ handleMoneyInput(id, f, el) {
     if (!state.ctpItems[shId].tasks) state.ctpItems[shId].tasks = {};
     state.ctpItems[shId].tasks[taskKey] = num;
     el.value = formatCompactMoneyPlain(num);
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
     state.isTypingFinanceInput = false;
     saveCtpState();
     renderApp();
@@ -2231,6 +2277,7 @@ handleMoneyInput(id, f, el) {
   async finishEditOwnerExpense() {
     const activeKey = state.ownerEditingExpenseKey;
     const meta = state._ownerEditingExpenseMeta;
+    let resolvedShId = meta?.shId || '';
 
     if (activeKey) {
       const nameInp = document.getElementById(`debt-exp-name-${activeKey}`);
@@ -2248,6 +2295,7 @@ handleMoneyInput(id, f, el) {
         const lastIdx = activeKey.lastIndexOf('_');
         if (lastIdx > 0) shId = activeKey.slice(0, lastIdx);
       }
+      resolvedShId = shId;
 
       if (shId) {
         const rec = ensureOwnerFinRecord(shId);
@@ -2265,7 +2313,10 @@ handleMoneyInput(id, f, el) {
 
     state.ownerEditingExpenseKey = null;
     state._ownerEditingExpenseMeta = null;
-    state.hasDirtyFinanceChanges = false;
+    if (resolvedShId && state.ownerDirtyShows?.[resolvedShId]) delete state.ownerDirtyShows[resolvedShId];
+    state.hasDirtyFinanceChanges =
+      Object.keys(state.ownerDirtyShows || {}).length > 0 ||
+      Object.keys(state.ctpDirtyShows || {}).length > 0;
     state.isTypingFinanceInput = false;
     renderApp();
     try {
@@ -2273,6 +2324,7 @@ handleMoneyInput(id, f, el) {
       showToast('✅ Đã lưu khoản chi!');
     } catch (err) {
       console.error('SAVE_OWNER_EXP_ERR:', err);
+      if (resolvedShId) this._markDebtShowDirty(resolvedShId);
       state.hasDirtyFinanceChanges = true;
       showToast('❌ Lỗi lưu khoản chi: ' + (err?.message || err), 'error');
     }
@@ -2285,7 +2337,7 @@ handleMoneyInput(id, f, el) {
     rec.otherExpenses.push({ id: newId, name: '', amount: 0, payerId: state.currentUserId });
     state.ownerEditingExpenseKey = `${shId}_${newId}`;
     state._ownerEditingExpenseMeta = { shId, expId: newId };
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
     renderApp();
     requestAnimationFrame(() => {
       const inp = document.getElementById(`debt-exp-name-${shId}_${newId}`);
@@ -2296,7 +2348,7 @@ handleMoneyInput(id, f, el) {
     const rec = ensureOwnerFinRecord(shId);
     const target = expId ? rec.otherExpenses.find(x => x && x.id === expId) : rec.otherExpenses[idx];
     if (!target) return;
-    state.hasDirtyFinanceChanges = true;
+    this._markDebtShowDirty(shId);
 
     if (field === 'amount') {
       const val = parseFlexibleMoneyInput(el.value);
@@ -2325,11 +2377,14 @@ handleMoneyInput(id, f, el) {
       rec.otherExpenses.splice(idx, 1);
     }
     state.ownerEditingExpenseKey = null;
-    state.hasDirtyFinanceChanges = true;
+    if (state.ownerDirtyShows?.[shId]) delete state.ownerDirtyShows[shId];
+    state.hasDirtyFinanceChanges =
+      Object.keys(state.ownerDirtyShows || {}).length > 0 ||
+      Object.keys(state.ctpDirtyShows || {}).length > 0;
     saveOwnerFinanceState(true);
     renderApp();
   },
-  async saveShowFinanceNow() {
+  async saveShowFinanceNow(showId = null) {
     if (state.ownerEditingExpenseKey) {
       await this.finishEditOwnerExpense();
     }
@@ -2340,17 +2395,31 @@ handleMoneyInput(id, f, el) {
     state._ownerEditingExpenseMeta = null;
     state.ctpEditingExtraKey = null;
     state._ctpEditingExtraMeta = null;
-    state.hasDirtyFinanceChanges = false;
+
+    if (showId) {
+      if (state.ownerDirtyShows && typeof state.ownerDirtyShows === 'object') delete state.ownerDirtyShows[showId];
+      if (state.ctpDirtyShows && typeof state.ctpDirtyShows === 'object') delete state.ctpDirtyShows[showId];
+    } else {
+      state.ownerDirtyShows = {};
+      state.ctpDirtyShows = {};
+    }
+
+    state.hasDirtyFinanceChanges =
+      Object.keys(state.ownerDirtyShows || {}).length > 0 ||
+      Object.keys(state.ctpDirtyShows || {}).length > 0;
     state.isTypingFinanceInput = false;
-    state.ownerExpandedShowId = null;
     renderApp();
+
+    const targetShow = showId ? (state.shows || []).find(s => s.id === showId) : null;
     try {
       await Promise.all([saveCtpState(true), saveOwnerFinanceState(true)]);
-      showToast('💾 Đã lưu & đồng bộ thông tin Công nợ + CTP!');
+      showToast(targetShow ? `Đã lưu công nợ show "${targetShow.location}"!` : 'Đã lưu & đồng bộ thông tin Công nợ + CTP!');
     } catch (err) {
       console.error('SAVE_SHOW_FIN_ERR:', err);
+      if (showId) this._markDebtShowDirty(showId);
       state.hasDirtyFinanceChanges = true;
-      showToast('❌ Lỗi đồng bộ Cloud: ' + (err?.message || err), 'error');
+      renderApp();
+      showToast('Lỗi đồng bộ Cloud: ' + (err?.message || err), 'error');
     }
   },
   openClientDebtBill() {
@@ -2382,7 +2451,7 @@ handleMoneyInput(id, f, el) {
       return {
         showId: sh.id,
         stt: i + 1,
-        dateLabel: formatDayMonth(sh.startDate),
+        dateLabel: formatBillDateRange(sh),
         title: `${sh.location}${rawPartner ? ` (${rawPartner})` : ''}`,
         content: defaultContent,
         clientKey,
