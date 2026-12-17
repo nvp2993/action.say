@@ -122,7 +122,7 @@ function renderTableHtml(filtered) {
         @media (orientation: landscape) and (max-height: 560px) {
           #as-shows-table-region {
             overflow-x: hidden !important;
-            padding: 4px 6px !important;
+            padding: 0 !important;
           }
           .as-shows-table-shell {
             display: block !important;
