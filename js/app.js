@@ -2156,6 +2156,24 @@ window.ownerActions = {
     state.ownerBossFilterKey = state.ownerBossFilterKey === nextKey ? 'all' : nextKey;
     renderApp();
   },
+  openCarryDebtFilter(bossKey = 'all') {
+    const targetKey = bossKey || 'all';
+    const isAlreadySame =
+      Boolean(state.ownerAllMonths) &&
+      state.ownerFilterStatus === 'unsettled' &&
+      (state.ownerBossFilterKey || 'all') === targetKey;
+
+    if (isAlreadySame) {
+      state.ownerBossFilterKey = 'all';
+    } else {
+      state.ownerAllMonths = true;
+      state.ownerFilterStatus = 'unsettled';
+      state.ownerBossFilterKey = targetKey;
+    }
+    renderApp();
+    const listEl = document.getElementById('owner-debt-scroll-list');
+    if (listEl) listEl.scrollTo({ top: 0, behavior: 'smooth' });
+  },
   setMonth(m) { state.ownerMonth = Number(m); state.ownerAllMonths = false; renderApp(); },
   toggleAllMonths() { state.ownerAllMonths = !state.ownerAllMonths; renderApp(); },
   setFilterStatus(s) { state.ownerFilterStatus = s; renderApp(); },
