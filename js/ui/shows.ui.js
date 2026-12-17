@@ -89,7 +89,7 @@ function renderTableHtml(filtered) {
       id="as-shows-table-region"
       onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
       style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
-      class="flex-1 min-h-0 min-w-0 relative bg-white p-2 sm:p-2.5"
+      class="flex-1 min-h-0 min-w-0 relative bg-white p-0"
     >
       <style>
         .as-shows-sticky-stt {
@@ -177,18 +177,18 @@ function renderTableHtml(filtered) {
         }
       </style>
 
-      <div class="as-shows-table-shell inline-block min-w-full border border-[#dce2ea] rounded-[6px] bg-white align-top">
+      <div class="as-shows-table-shell inline-block min-w-full bg-white align-top">
         <table class="as-ledger-table w-full text-[11px] tabular-nums">
           <thead class="sticky top-0 z-20">
-            <tr class="bg-[#f1f4f9] text-[#22252f] font-bold text-[11px] border-b border-[#dce2ea]">
-              <th style="position: sticky; top: 0; left: 0; z-index: 30;" class="as-shows-sticky-stt bg-[#f1f4f9] py-2 px-1 border-r border-b border-[#dce2ea] text-center whitespace-nowrap">STT</th>
-              <th style="position: sticky; top: 0; left: 36px; z-index: 29;" class="as-shows-sticky-loc bg-[#f1f4f9] py-2 px-2.5 border-r border-b border-[#dce2ea] text-left whitespace-nowrap">Địa điểm</th>
-              <th class="as-col-partner py-2 px-2.5 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Tên show - Đối tác</th>
-              <th class="as-col-date py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Ngày</th>
-              <th class="as-col-crew py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-left whitespace-nowrap">Nhân sự</th>
-              <th class="as-col-owner py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Chủ show</th>
-              <th class="as-col-creator py-2 px-2 border-r border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Người tạo</th>
-              <th class="as-col-status py-2 px-2 border-b border-[#dce2ea] bg-[#f1f4f9] text-center whitespace-nowrap">Trạng thái</th>
+            <tr class="bg-[#f1f4f9] text-[#22252f] font-bold text-[11px]">
+              <th style="position: sticky; top: 0; left: 0; z-index: 30; background: #f1f4f9;" class="as-shows-sticky-stt py-2 px-1 border-r border-b border-[#dce2ea] text-center whitespace-nowrap">STT</th>
+              <th style="position: sticky; top: 0; left: 36px; z-index: 29; background: #f1f4f9;" class="as-shows-sticky-loc py-2 px-2.5 border-r border-b border-[#dce2ea] text-left whitespace-nowrap">Địa điểm</th>
+              <th style="position: sticky; top: 0; z-index: 20; background: #f1f4f9;" class="as-col-partner py-2 px-2.5 border-r border-b border-[#dce2ea] text-left whitespace-nowrap">Tên show - Đối tác</th>
+              <th style="position: sticky; top: 0; z-index: 20; background: #f1f4f9;" class="as-col-date py-2 px-2 border-r border-b border-[#dce2ea] text-center whitespace-nowrap">Ngày</th>
+              <th style="position: sticky; top: 0; z-index: 20; background: #f1f4f9;" class="as-col-crew py-2 px-2 border-r border-b border-[#dce2ea] text-left whitespace-nowrap">Nhân sự</th>
+              <th style="position: sticky; top: 0; z-index: 20; background: #f1f4f9;" class="as-col-owner py-2 px-2 border-r border-b border-[#dce2ea] text-center whitespace-nowrap">Chủ show</th>
+              <th style="position: sticky; top: 0; z-index: 20; background: #f1f4f9;" class="as-col-creator py-2 px-2 border-r border-b border-[#dce2ea] text-center whitespace-nowrap">Người tạo</th>
+              <th style="position: sticky; top: 0; z-index: 20; background: #f1f4f9;" class="as-col-status py-2 px-2 border-b border-[#dce2ea] text-center whitespace-nowrap">Trạng thái</th>
             </tr>
           </thead>
           <tbody>
