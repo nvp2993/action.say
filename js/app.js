@@ -2528,7 +2528,8 @@ window.ownerActions = {
       ownerName: ownerFullName,
       clientFilter: 'all',
       clients: Object.values(clientCounts),
-      rows
+      rows,
+      _skipAnim: false
     };
     renderApp();
   },
@@ -2543,6 +2544,7 @@ window.ownerActions = {
   setClientDebtFilter(clientKey) {
     if (!state.clientDebtBillModal) return;
     state.clientDebtBillModal.clientFilter = clientKey || 'all';
+    state.clientDebtBillModal._skipAnim = true;
     renderApp();
   },
   closeClientDebtBill() {
