@@ -4,50 +4,6 @@ import { getActiveNonCancelledShows } from '../services/show.service.js';
 import { renderUnifiedDateBarHtml } from './header.ui.js';
 
 /**
- * Thanh chuyển tab dùng chung cho cả "BẢNG CÔNG TÁC" và "NHÂN SỰ RẢNH".
- * Giữ cố định vị trí cụm nút bên trái và chiều cao thanh để khi bấm chuyển tab
- * hoàn toàn không bị nhảy layout trên cả Desktop lẫn Mobile.
- */
-export function renderWorkSubHeaderHtml(activeTab = 'matrix', rightControlsHtml = '') {
-  const isMatrix = activeTab === 'matrix';
-  const isCrew = activeTab === 'free_finder';
-
-  return `
-    <div
-      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
-      class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2.5 sm:px-3 py-1.5 shrink-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-h-[42px]"
-    >
-      <!-- Cụm chuyển tab cố định bên trái -->
-      <div class="inline-flex items-center p-0.5 rounded-[5px] bg-[#edf0f5] border border-[#dce2ea] shrink-0">
-        <button
-          type="button"
-          onclick="appActions.setTab('matrix')"
-          class="h-7 px-2.5 sm:px-3 rounded-[4px] text-[10px] sm:text-[10.5px] font-bold uppercase tracking-tight transition cursor-pointer whitespace-nowrap ${
-            isMatrix
-              ? 'bg-[#38cab3] text-white shadow-2xs'
-              : 'text-slate-600 hover:text-[#181a20]'
-          }"
-        >BẢNG CÔNG TÁC</button>
-        <button
-          type="button"
-          onclick="appActions.setTab('free_finder')"
-          class="h-7 px-2.5 sm:px-3 rounded-[4px] text-[10px] sm:text-[10.5px] font-bold uppercase tracking-tight transition cursor-pointer whitespace-nowrap ${
-            isCrew
-              ? 'bg-[#38cab3] text-white shadow-2xs'
-              : 'text-slate-600 hover:text-[#181a20]'
-          }"
-        >NHÂN SỰ RẢNH</button>
-      </div>
-
-      <!-- Cụm bộ lọc bên phải (Tháng/Năm cho Matrix hoặc Từ/Đến cho Nhân sự rảnh) -->
-      <div class="flex items-center justify-end gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-        ${rightControlsHtml}
-      </div>
-    </div>
-  `;
-}
-
-/**
  * Lấy danh sách ngày chạy của từng thành viên trong show
  * (hỗ trợ cả lịch liên tục, lịch cách ngày và đổi ngày lẻ theo nhân sự).
  */
@@ -100,26 +56,36 @@ export function renderMatrixTabHtml() {
   const compact = Boolean(state.compactMatrix);
   const colMinWidth = compact ? 58 : 82;
 
-  const rightControlsHtml = `
-    <div class="flex items-center gap-1.5 min-w-0 max-w-full">
-      <div class="min-w-0 overflow-x-auto no-scrollbar">
-        ${renderUnifiedDateBarHtml('matrix')}
-      </div>
-      <button
-        type="button"
-        onclick="appActions.toggleCompactMatrix()"
-        title="${compact ? 'Mở rộng độ rộng cột' : 'Thu gọn độ rộng cột'}"
-        class="sm:hidden h-7 px-2 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[9.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition"
-      >${compact ? 'Rộng' : 'Gọn'}</button>
-    </div>
-  `;
-
   return `
     <div
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
       class="flex-1 flex flex-col min-h-0 bg-white tabular-nums"
     >
-      ${renderWorkSubHeaderHtml('matrix', rightControlsHtml)}
+      <!-- Thanh công cụ ngữ cảnh: Ưu tiên không gian cho Năm/Tháng + nút Check NS rảnh -->
+      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2.5 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-1.5 min-h-[40px]">
+        <div class="flex-1 min-w-0 overflow-x-auto no-scrollbar">
+          ${renderUnifiedDateBarHtml('matrix')}
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onclick="appActions.setTab('free_finder')"
+            title="Kiểm tra nhân sự rảnh / bận theo khoảng ngày"
+            class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-white hover:bg-[#f0fdfa] border border-[#dce2ea] hover:border-[#38cab3] text-[#181a20] hover:text-[#0f766e] text-[10px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0"></span>
+            <span>Check NS rảnh</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="appActions.toggleCompactMatrix()"
+            title="${compact ? 'Mở rộng độ rộng cột' : 'Thu gọn độ rộng cột'}"
+            class="sm:hidden h-7 px-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[9.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition"
+          >${compact ? 'Rộng' : 'Gọn'}</button>
+        </div>
+      </div>
 
       <!-- Khung cuộn ngang/dọc riêng biệt để Sticky cột NGÀY hoạt động chuẩn trên iOS & Android -->
       <div
