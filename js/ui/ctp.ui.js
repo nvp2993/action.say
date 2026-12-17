@@ -264,7 +264,7 @@ export function renderCtpTabHtml() {
         </div>
       </div>
 
-      <div class="as-ctp-body-grid flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)]">
+      <div class="as-ctp-body-grid flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside class="hidden lg:flex flex-col gap-3 p-3.5 bg-[#f6f7f9] border-r border-[#dce2ea] overflow-y-auto custom-scroll">
           <div class="space-y-1">
             <div class="flex items-center justify-between">
@@ -344,14 +344,14 @@ export function renderCtpTabHtml() {
           </div>
 
           <div class="space-y-1.5">
-            <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="w-full h-9 px-3 bg-[#181a20] hover:bg-[#272b36] text-white font-bold text-[11.5px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
-              <span class="text-[#38cab3]">${CTP_SVG.receipt}</span><span>LỤM CTP</span>
+            <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="w-full h-9 px-3 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[11.5px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
+              <span class="text-[#ccfbf1]">${CTP_SVG.receipt}</span><span>LỤM CTP</span>
             </button>
           </div>
         </aside>
 
         <div id="ctp-shows-scroll-list" onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll px-2.5 sm:px-3.5 pb-4 bg-[#f4f6f9]">
-          <div class="as-ctp-content-inner max-w-[1260px] mx-auto space-y-2">
+          <div class="as-ctp-content-inner max-w-[1420px] mx-auto space-y-2">
             <div class="as-landscape-sidebar-col">
               <div onclick="appActions.toggleHideMoneyMode()" class="as-landscape-strip sm:sticky sm:top-0 z-20 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 bg-[#f4f6f9] sm:-mx-3.5 sm:px-3.5 pt-2 pb-1.5 border-b border-[#e5e9f0] cursor-pointer">
                 ${ctpStatCards.map(c => `
@@ -366,7 +366,7 @@ export function renderCtpTabHtml() {
               </div>
 
               <div class="as-landscape-side-actions hidden">
-                <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="w-full h-8 px-2 bg-[#181a20] hover:bg-[#272b36] text-white font-bold text-[10.5px] uppercase inline-flex items-center justify-center gap-1"><span class="text-[#38cab3]">${CTP_SVG.receipt}</span><span>LỤM CTP</span></button>
+                <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="w-full h-8 px-2 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[10.5px] uppercase inline-flex items-center justify-center gap-1"><span class="text-[#ccfbf1]">${CTP_SVG.receipt}</span><span>LỤM CTP</span></button>
               </div>
             </div>
 
@@ -379,7 +379,7 @@ export function renderCtpTabHtml() {
                 </div>
               ` : `
                 <div class="as-ctp-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-2 items-stretch">
-                  ${filteredShows.map((sh, showIdx) => {
+                  ${filteredShows.map((sh) => {
                     const item = state.ctpItems[sh.id] || { tasks: {}, extras: [] };
                     const myExtras = sh.ownerId === uid ? [] : getMemberExtrasForShow(sh.id, uid);
                     const days = Math.max(1, Number(getShowDays(sh) || 1));
@@ -416,8 +416,7 @@ export function renderCtpTabHtml() {
                         <div class="px-2.5 py-2 ${headWrapCls} space-y-1">
                           <div class="flex items-center justify-between gap-1.5 min-w-0">
                             <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                              <span class="px-1.5 py-[2px] rounded-[4px] bg-[#181a20] text-white text-[9px] font-bold leading-none shrink-0">#${showIdx + 1}</span>
-                              <span class="text-[10px] font-bold text-[#0f766e] whitespace-nowrap shrink-0">${dateLabel} <span class="font-semibold text-slate-500">(${days}n)</span></span>
+                              <span class="text-[10.5px] font-bold text-[#0f766e] whitespace-nowrap shrink-0">${dateLabel} <span class="font-semibold text-slate-500">(${days}n)</span></span>
                               <span class="text-slate-300 shrink-0">-</span>
                               <h4 class="font-extrabold text-[#181a20] text-[11.5px] leading-snug truncate" title="${escapeHtml(displayLocation)}">
                                 ${escapeHtml(displayLocation)}
@@ -615,7 +614,7 @@ export function renderCtpTabHtml() {
       </div>
 
       <div class="as-ctp-bottom-bar lg:hidden px-3 py-1.5 bg-white border-t border-[#dce2ea] shrink-0 flex items-center gap-2">
-        <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="as-ctp-lum-btn flex-1 h-8 bg-[#181a20] hover:bg-[#272b36] text-white font-bold px-3 text-[11px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition cursor-pointer"><span class="text-[#38cab3]">${CTP_SVG.receipt}</span><span>LỤM CTP</span></button>
+        <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="as-ctp-lum-btn flex-1 h-8 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold px-3 text-[11px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition cursor-pointer"><span class="text-[#ccfbf1]">${CTP_SVG.receipt}</span><span>LỤM CTP</span></button>
       </div>
     </div>
   `;
