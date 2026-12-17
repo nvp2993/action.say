@@ -1789,16 +1789,20 @@ window.ctpActions = {
       };
     });
 
-    const headerBandH = 74;
-    const tableY = headerBandH + 18;
-    const theadH = 36;
+    const topBarH = 6;
+    const headerBandH = 76;
+    const tableY = topBarH + headerBandH + 18;
+    const theadH = 38;
     const rowsH = rowMetrics.reduce((s, m) => s + m.h, 0) || 44;
     const tableTotalH = theadH + rowsH;
-    const summaryY = tableY + tableTotalH + 12;
-    const summaryH = 44;
-    const qrBoxY = summaryY + summaryH + 12;
-    const qrBoxH = 118;
-    const H = qrData ? (qrBoxY + qrBoxH + 24) : (summaryY + summaryH + 24);
+    const summaryY = tableY + tableTotalH + 14;
+    const summaryH = 58;
+    const qrBoxY = summaryY + summaryH + 14;
+    const qrBoxH = 122;
+    const contentBottomY = qrData ? (qrBoxY + qrBoxH) : (summaryY + summaryH);
+    const footerNoteH = 34;
+    const bottomBarH = 6;
+    const H = contentBottomY + footerNoteH + bottomBarH;
 
     const canvas = document.createElement('canvas');
     canvas.width = W * 2;
@@ -1810,54 +1814,75 @@ window.ctpActions = {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
+    // Dải nhấn đôi vàng #f7b731 | xanh mint #38cab3 ở cạnh trên
+    ctx.fillStyle = '#f7b731';
+    ctx.fillRect(0, 0, W / 2, topBarH);
+    ctx.fillStyle = '#38cab3';
+    ctx.fillRect(W / 2, 0, W / 2, topBarH);
+
     // Header Studio Pass nền #f4f6f9 + viền đáy #dce2ea
     ctx.fillStyle = '#f4f6f9';
-    ctx.fillRect(0, 0, W, headerBandH);
+    ctx.fillRect(0, topBarH, W, headerBandH);
     ctx.strokeStyle = '#dce2ea';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(0, headerBandH);
-    ctx.lineTo(W, headerBandH);
+    ctx.moveTo(0, topBarH + headerBandH);
+    ctx.lineTo(W, topBarH + headerBandH);
     ctx.stroke();
 
-    // Thanh nhấn dọc #38cab3
+    // Thanh nhấn dọc chia đôi 2 màu vàng / xanh mint
     ctx.save();
-    drawRoundedRect(ctx, padX, 17, 4, 40, 2);
+    drawRoundedRect(ctx, padX, topBarH + 17, 4.5, 42, 2);
+    ctx.clip();
+    ctx.fillStyle = '#f7b731';
+    ctx.fillRect(padX, topBarH + 17, 4.5, 21);
     ctx.fillStyle = '#38cab3';
-    ctx.fill();
+    ctx.fillRect(padX, topBarH + 38, 4.5, 21);
     ctx.restore();
 
     // Tiêu đề & phụ đề
     ctx.fillStyle = '#181a20';
-    ctx.font = `800 19px ${ui}`;
-    ctx.fillText(`Bảng CTP Tháng ${bm.month}/${state.selectedYear}`, padX + 14, 35);
+    ctx.font = `800 19.5px ${ui}`;
+    ctx.fillText(`Bảng CTP Tháng ${bm.month}/${state.selectedYear}`, padX + 15, topBarH + 36);
 
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#475569';
     ctx.font = `500 12.5px ${ui}`;
-    ctx.fillText(`Nhân sự: ${bm.memberName}   •   Sếp: ${bm.ownerTitle}`, padX + 14, 55);
+    ctx.fillText(`Nhân sự: ${bm.memberName}   •   Sếp: ${bm.ownerTitle}`, padX + 15, topBarH + 56);
 
-    // Badge thương hiệu bên phải
+    // Badge thương hiệu bên phải kèm 2 chấm màu đồng bộ
     const brandText = 'ACTION × SAY';
     ctx.font = `800 10.5px ${ui}`;
-    const brandW = ctx.measureText(brandText).width + 20;
+    const brandTextW = ctx.measureText(brandText).width;
+    const brandW = brandTextW + 40;
+    const brandX = W - padX - brandW;
+    const brandY = topBarH + 25;
+    const brandH = 26;
     ctx.save();
-    drawRoundedRect(ctx, W - padX - brandW, 24, brandW, 26, 5);
+    drawRoundedRect(ctx, brandX, brandY, brandW, brandH, 5);
     ctx.fillStyle = '#181a20';
     ctx.fill();
     ctx.restore();
+    ctx.fillStyle = '#f7b731';
+    ctx.beginPath();
+    ctx.arc(brandX + 13, brandY + brandH / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#38cab3';
+    ctx.beginPath();
+    ctx.arc(brandX + 21, brandY + brandH / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.fillText(brandText, W - padX - brandW / 2, 41);
     ctx.textAlign = 'left';
+    ctx.fillText(brandText, brandX + 30, brandY + 17);
 
-    // Bảng dữ liệu sáng, bo góc 6px, bỏ đường kẻ dọc
+    // Bảng dữ liệu sáng, bo góc 6px, đỉnh bảng nhấn xanh #38cab3
     ctx.save();
     drawRoundedRect(ctx, tableX, tableY, tableW, tableTotalH, 6);
     ctx.clip();
 
-    // Thead nền #f1f4f9
     ctx.fillStyle = '#f1f4f9';
     ctx.fillRect(tableX, tableY, tableW, theadH);
+    ctx.fillStyle = '#38cab3';
+    ctx.fillRect(tableX, tableY, tableW, 3);
     ctx.strokeStyle = '#dce2ea';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -1871,22 +1896,21 @@ window.ctpActions = {
     headers.forEach((h, idx) => {
       if (idx === 5) {
         ctx.textAlign = 'right';
-        ctx.fillText(h, cx + cols[idx] - 12, tableY + 22);
+        ctx.fillText(h, cx + cols[idx] - 12, tableY + 24);
         ctx.textAlign = 'left';
       } else if (idx === 0 || idx === 1) {
         ctx.textAlign = 'center';
-        ctx.fillText(h, cx + cols[idx] / 2, tableY + 22);
+        ctx.fillText(h, cx + cols[idx] / 2, tableY + 24);
         ctx.textAlign = 'left';
       } else {
-        ctx.fillText(h, cx + 10, tableY + 22);
+        ctx.fillText(h, cx + 10, tableY + 24);
       }
       cx += cols[idx];
     });
 
-    // Các dòng dữ liệu
     let ry = tableY + theadH;
     rowMetrics.forEach((rm, i) => {
-      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#fafbfc';
+      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#f9fafb';
       ctx.fillRect(tableX, ry, tableW, rm.h);
 
       if (i < rowMetrics.length - 1) {
@@ -1943,75 +1967,109 @@ window.ctpActions = {
     });
     ctx.restore();
 
-    // Viền ngoài bảng
     drawRoundedRect(ctx, tableX, tableY, tableW, tableTotalH, 6);
     ctx.strokeStyle = '#dce2ea';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Thanh Tổng cộng sáng gọn đồng bộ modal
+    // 2 thẻ KPI tổng kết đồng bộ màu vàng #f7b731 và xanh mint #38cab3 của nút bấm trên web
+    const kpiGap = 12;
+    const leftKpiW = 300;
+    const rightKpiW = tableW - leftKpiW - kpiGap;
+
+    // Thẻ trái: Số lượng show (vàng #f7b731)
     ctx.save();
-    drawRoundedRect(ctx, tableX, summaryY, tableW, summaryH, 6);
-    ctx.fillStyle = '#f8f9fa';
+    drawRoundedRect(ctx, tableX, summaryY, leftKpiW, summaryH, 6);
+    ctx.fillStyle = '#f7b731';
     ctx.fill();
-    ctx.strokeStyle = '#dce2ea';
-    ctx.stroke();
     ctx.restore();
+    ctx.fillStyle = '#452c00';
+    ctx.font = `700 10.5px ${ui}`;
+    ctx.fillText('SỐ SHOW TRONG THÁNG', tableX + 18, summaryY + 22);
+    ctx.fillStyle = '#181a20';
+    ctx.font = `800 18px ${ui}`;
+    ctx.fillText(`${(bm.rows || []).length} show`, tableX + 18, summaryY + 45);
 
-    ctx.fillStyle = '#64748b';
-    ctx.font = `700 13px ${ui}`;
-    ctx.fillText(`Tổng cộng (${(bm.rows || []).length} show)`, tableX + 16, summaryY + 27);
-
-    ctx.fillStyle = '#0f766e';
-    ctx.font = `800 16px ${ui}`;
+    // Thẻ phải: Tổng cộng CTP (xanh mint #38cab3)
+    const rightKpiX = tableX + leftKpiW + kpiGap;
+    ctx.save();
+    drawRoundedRect(ctx, rightKpiX, summaryY, rightKpiW, summaryH, 6);
+    ctx.fillStyle = '#38cab3';
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#064e44';
+    ctx.font = `700 10.5px ${ui}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('TỔNG CỘNG THANH TOÁN CTP', rightKpiX + 18, summaryY + 22);
+    ctx.fillStyle = '#181a20';
+    ctx.font = `800 19px ${ui}`;
     ctx.textAlign = 'right';
-    ctx.fillText(Number(bm.total || 0).toLocaleString('vi-VN') + 'đ', tableX + tableW - 16, summaryY + 28);
+    ctx.fillText(Number(bm.total || 0).toLocaleString('vi-VN') + 'đ', rightKpiX + rightKpiW - 18, summaryY + 45);
     ctx.textAlign = 'left';
 
-    // Khung VietQR
+    // Khung VietQR phối nền chuyển sắc xám → xanh mint dịu
     if (qrData) {
       ctx.save();
       drawRoundedRect(ctx, tableX, qrBoxY, tableW, qrBoxH, 8);
-      ctx.fillStyle = '#f8f9fa';
+      const qrGrad = ctx.createLinearGradient(tableX, 0, tableX + tableW, 0);
+      qrGrad.addColorStop(0, '#f8fafc');
+      qrGrad.addColorStop(1, '#f0fdfa');
+      ctx.fillStyle = qrGrad;
       ctx.fill();
-      ctx.strokeStyle = '#dce2ea';
+      ctx.strokeStyle = '#99f6e4';
+      ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
 
+      // Badge vàng nhỏ làm điểm nhấn
+      const qrBadgeText = 'QUÉT VIETQR';
+      ctx.font = `800 10px ${ui}`;
+      const qrBadgeW = ctx.measureText(qrBadgeText).width + 18;
+      ctx.save();
+      drawRoundedRect(ctx, tableX + 18, qrBoxY + 15, qrBadgeW, 21, 4);
+      ctx.fillStyle = '#f7b731';
+      ctx.fill();
+      ctx.restore();
       ctx.fillStyle = '#181a20';
-      ctx.font = `800 12px ${ui}`;
-      ctx.fillText('QUÉT MÃ VIETQR THANH TOÁN CTP', tableX + 18, qrBoxY + 26);
+      ctx.textAlign = 'center';
+      ctx.fillText(qrBadgeText, tableX + 18 + qrBadgeW / 2, qrBoxY + 29);
+      ctx.textAlign = 'left';
 
-      ctx.fillStyle = '#64748b';
-      ctx.font = `500 12px ${ui}`;
-      ctx.fillText('Ngân hàng:', tableX + 18, qrBoxY + 51);
-      ctx.fillStyle = '#181a20';
-      ctx.font = `700 12px ${ui}`;
-      ctx.fillText(qrData.bankLabel, tableX + 92, qrBoxY + 51);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = `500 12px ${ui}`;
-      ctx.fillText('Chủ TK:', tableX + 18, qrBoxY + 74);
-      ctx.fillStyle = '#181a20';
-      ctx.font = `700 12px ${ui}`;
-      ctx.fillText(qrData.holder, tableX + 92, qrBoxY + 74);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = `500 12px ${ui}`;
-      ctx.fillText('Số TK:', tableX + 18, qrBoxY + 97);
       ctx.fillStyle = '#0f766e';
-      ctx.font = `800 13px ${ui}`;
-      ctx.fillText(qrData.acc, tableX + 92, qrBoxY + 97);
+      ctx.font = `700 11.5px ${ui}`;
+      ctx.fillText('THANH TOÁN CTP', tableX + 18 + qrBadgeW + 10, qrBoxY + 29);
 
-      const qrCardSize = 96;
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 12px ${ui}`;
+      ctx.fillText('Ngân hàng:', tableX + 18, qrBoxY + 58);
+      ctx.fillStyle = '#181a20';
+      ctx.font = `700 12px ${ui}`;
+      ctx.fillText(qrData.bankLabel, tableX + 94, qrBoxY + 58);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 12px ${ui}`;
+      ctx.fillText('Chủ TK:', tableX + 18, qrBoxY + 80);
+      ctx.fillStyle = '#181a20';
+      ctx.font = `700 12px ${ui}`;
+      ctx.fillText(qrData.holder, tableX + 94, qrBoxY + 80);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 12px ${ui}`;
+      ctx.fillText('Số TK:', tableX + 18, qrBoxY + 103);
+      ctx.fillStyle = '#0f766e';
+      ctx.font = `800 13.5px ${ui}`;
+      ctx.fillText(qrData.acc, tableX + 94, qrBoxY + 103);
+
+      const qrCardSize = 98;
       const qrCardX = tableX + tableW - qrCardSize - 14;
-      const qrCardY = qrBoxY + 11;
+      const qrCardY = qrBoxY + 12;
 
       ctx.save();
       drawRoundedRect(ctx, qrCardX, qrCardY, qrCardSize, qrCardSize, 6);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
-      ctx.strokeStyle = '#dce2ea';
+      ctx.strokeStyle = '#38cab3';
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.clip();
       if (qrData.img) {
@@ -2019,6 +2077,18 @@ window.ctpActions = {
       }
       ctx.restore();
     }
+
+    // Dòng chân trang & dải nhấn đôi vàng | xanh mint ở cạnh dưới
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `500 10.5px ${ui}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Action Media × Say Studios   •   Bảng tổng hợp CTP tự động', W / 2, contentBottomY + 22);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#f7b731';
+    ctx.fillRect(0, H - bottomBarH, W / 2, bottomBarH);
+    ctx.fillStyle = '#38cab3';
+    ctx.fillRect(W / 2, H - bottomBarH, W / 2, bottomBarH);
 
     const fileName = `CTP_T${state.ctpMonth}_${state.selectedYear}.png`;
     try {
@@ -2601,17 +2671,21 @@ window.ownerActions = {
     const padX = 28;
     const tableX = padX;
     const tableW = W - padX * 2;
-    const headerBandH = 74;
-    const tableY = headerBandH + 18;
-    const theadH = 36;
+    const topBarH = 6;
+    const headerBandH = 76;
+    const tableY = topBarH + headerBandH + 18;
+    const theadH = 38;
     const rowH = 44;
     const rowsH = Math.max(1, visibleRows.length) * rowH;
     const tableTotalH = theadH + rowsH;
-    const summaryY = tableY + tableTotalH + 12;
-    const summaryH = 44;
-    const qrBoxY = summaryY + summaryH + 12;
-    const qrBoxH = 118;
-    const H = qrData ? (qrBoxY + qrBoxH + 24) : (summaryY + summaryH + 24);
+    const summaryY = tableY + tableTotalH + 14;
+    const summaryH = 58;
+    const qrBoxY = summaryY + summaryH + 14;
+    const qrBoxH = 122;
+    const contentBottomY = qrData ? (qrBoxY + qrBoxH) : (summaryY + summaryH);
+    const footerNoteH = 34;
+    const bottomBarH = 6;
+    const H = contentBottomY + footerNoteH + bottomBarH;
 
     const canvas = document.createElement('canvas');
     canvas.width = W * 2;
@@ -2623,45 +2697,65 @@ window.ownerActions = {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
+    // Dải nhấn đôi vàng #f7b731 | xanh mint #38cab3 ở cạnh trên
+    ctx.fillStyle = '#f7b731';
+    ctx.fillRect(0, 0, W / 2, topBarH);
+    ctx.fillStyle = '#38cab3';
+    ctx.fillRect(W / 2, 0, W / 2, topBarH);
+
     // Header Studio Pass nền #f4f6f9 + viền đáy #dce2ea
     ctx.fillStyle = '#f4f6f9';
-    ctx.fillRect(0, 0, W, headerBandH);
+    ctx.fillRect(0, topBarH, W, headerBandH);
     ctx.strokeStyle = '#dce2ea';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(0, headerBandH);
-    ctx.lineTo(W, headerBandH);
+    ctx.moveTo(0, topBarH + headerBandH);
+    ctx.lineTo(W, topBarH + headerBandH);
     ctx.stroke();
 
-    // Thanh nhấn dọc #38cab3
+    // Thanh nhấn dọc chia đôi 2 màu vàng / xanh mint
     ctx.save();
-    drawRoundedRect(ctx, padX, 17, 4, 40, 2);
+    drawRoundedRect(ctx, padX, topBarH + 17, 4.5, 42, 2);
+    ctx.clip();
+    ctx.fillStyle = '#f7b731';
+    ctx.fillRect(padX, topBarH + 17, 4.5, 21);
     ctx.fillStyle = '#38cab3';
-    ctx.fill();
+    ctx.fillRect(padX, topBarH + 38, 4.5, 21);
     ctx.restore();
 
     // Tiêu đề & phụ đề
     ctx.fillStyle = '#181a20';
-    ctx.font = `800 19px ${ui}`;
-    ctx.fillText(`Công nợ khách hàng (${dbm.periodLabel})`, padX + 14, 35);
+    ctx.font = `800 19.5px ${ui}`;
+    ctx.fillText(`Công nợ khách hàng (${dbm.periodLabel})`, padX + 15, topBarH + 36);
 
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#475569';
     ctx.font = `500 12.5px ${ui}`;
-    ctx.fillText(`Khách hàng: ${headerClient}   •   Phụ trách: ${ownerFullName}`, padX + 14, 55);
+    ctx.fillText(`Khách hàng: ${headerClient}   •   Phụ trách: ${ownerFullName}`, padX + 15, topBarH + 56);
 
-    // Badge thương hiệu bên phải
+    // Badge thương hiệu bên phải kèm 2 chấm màu đồng bộ
     const brandText = 'ACTION × SAY';
     ctx.font = `800 10.5px ${ui}`;
-    const brandW = ctx.measureText(brandText).width + 20;
+    const brandTextW = ctx.measureText(brandText).width;
+    const brandW = brandTextW + 40;
+    const brandX = W - padX - brandW;
+    const brandY = topBarH + 25;
+    const brandH = 26;
     ctx.save();
-    drawRoundedRect(ctx, W - padX - brandW, 24, brandW, 26, 5);
+    drawRoundedRect(ctx, brandX, brandY, brandW, brandH, 5);
     ctx.fillStyle = '#181a20';
     ctx.fill();
     ctx.restore();
+    ctx.fillStyle = '#f7b731';
+    ctx.beginPath();
+    ctx.arc(brandX + 13, brandY + brandH / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#38cab3';
+    ctx.beginPath();
+    ctx.arc(brandX + 21, brandY + brandH / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.fillText(brandText, W - padX - brandW / 2, 41);
     ctx.textAlign = 'left';
+    ctx.fillText(brandText, brandX + 30, brandY + 17);
 
     const cols = [46, 82, 224, 232, 134, 124, tableW - 46 - 82 - 224 - 232 - 134 - 124];
     const headers = ['STT', 'Ngày', 'Show / Khách hàng', 'Nội dung', 'Báo giá', 'Đã thu', 'Còn nợ'];
@@ -2670,9 +2764,11 @@ window.ownerActions = {
     drawRoundedRect(ctx, tableX, tableY, tableW, tableTotalH, 6);
     ctx.clip();
 
-    // Thead nền #f1f4f9
+    // Thead nền #f1f4f9 có đường nhấn xanh #38cab3 ở đỉnh bảng
     ctx.fillStyle = '#f1f4f9';
     ctx.fillRect(tableX, tableY, tableW, theadH);
+    ctx.fillStyle = '#38cab3';
+    ctx.fillRect(tableX, tableY, tableW, 3);
     ctx.strokeStyle = '#dce2ea';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -2686,21 +2782,21 @@ window.ownerActions = {
     headers.forEach((h, idx) => {
       if (idx >= 4) {
         ctx.textAlign = 'right';
-        ctx.fillText(h, cx + cols[idx] - 12, tableY + 22);
+        ctx.fillText(h, cx + cols[idx] - 12, tableY + 24);
         ctx.textAlign = 'left';
       } else if (idx === 0 || idx === 1) {
         ctx.textAlign = 'center';
-        ctx.fillText(h, cx + cols[idx] / 2, tableY + 22);
+        ctx.fillText(h, cx + cols[idx] / 2, tableY + 24);
         ctx.textAlign = 'left';
       } else {
-        ctx.fillText(h, cx + 10, tableY + 22);
+        ctx.fillText(h, cx + 10, tableY + 24);
       }
       cx += cols[idx];
     });
 
     let ry = tableY + theadH;
     visibleRows.forEach((r, i) => {
-      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#fafbfc';
+      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#f9fafb';
       ctx.fillRect(tableX, ry, tableW, rowH);
 
       if (i < visibleRows.length - 1) {
@@ -2737,7 +2833,7 @@ window.ownerActions = {
           ctx.fillText(txt, xPos + cols[cIdx] / 2, ry + 27);
           ctx.textAlign = 'left';
         } else if (cIdx === 6) {
-          ctx.fillStyle = '#dc2626';
+          ctx.fillStyle = Number(r.remaining || 0) > 0 ? '#dc2626' : '#0f766e';
           ctx.font = `700 12.5px ${ui}`;
           ctx.textAlign = 'right';
           ctx.fillText(txt, xPos + cols[cIdx] - 12, ry + 27);
@@ -2767,80 +2863,122 @@ window.ownerActions = {
     });
     ctx.restore();
 
-    // Viền ngoài bảng
     drawRoundedRect(ctx, tableX, tableY, tableW, tableTotalH, 6);
     ctx.strokeStyle = '#dce2ea';
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Thanh Tổng cộng sáng gọn đồng bộ modal Công nợ
+    // 3 thẻ KPI màu sắc (vàng #f7b731 • xanh mint #38cab3 • đen #181a20)
+    const kpiGap = 12;
+    const kpiW = (tableW - kpiGap * 2) / 3;
+    const k1X = tableX;
+    const k2X = k1X + kpiW + kpiGap;
+    const k3X = k2X + kpiW + kpiGap;
+
+    // Thẻ 1: Báo giá (vàng #f7b731)
     ctx.save();
-    drawRoundedRect(ctx, tableX, summaryY, tableW, summaryH, 6);
-    ctx.fillStyle = '#f8f9fa';
+    drawRoundedRect(ctx, k1X, summaryY, kpiW, summaryH, 6);
+    ctx.fillStyle = '#f7b731';
     ctx.fill();
-    ctx.strokeStyle = '#dce2ea';
-    ctx.stroke();
     ctx.restore();
-
+    ctx.fillStyle = '#452c00';
+    ctx.font = `700 10.5px ${ui}`;
+    ctx.fillText('TỔNG BÁO GIÁ', k1X + 18, summaryY + 22);
     ctx.fillStyle = '#181a20';
-    ctx.font = `700 13px ${ui}`;
-    ctx.fillText(`Báo giá: ${totalPrice.toLocaleString('vi-VN')}đ`, tableX + 16, summaryY + 27);
+    ctx.font = `800 18px ${ui}`;
+    ctx.fillText(totalPrice.toLocaleString('vi-VN') + 'đ', k1X + 18, summaryY + 45);
 
-    ctx.fillStyle = '#0f766e';
-    ctx.font = `700 13px ${ui}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`Đã thu: ${totalPaid.toLocaleString('vi-VN')}đ`, tableX + tableW / 2, summaryY + 27);
+    // Thẻ 2: Đã thu (xanh mint #38cab3)
+    ctx.save();
+    drawRoundedRect(ctx, k2X, summaryY, kpiW, summaryH, 6);
+    ctx.fillStyle = '#38cab3';
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#064e44';
+    ctx.font = `700 10.5px ${ui}`;
+    ctx.fillText('ĐÃ THU / ĐÃ CỌC', k2X + 18, summaryY + 22);
+    ctx.fillStyle = '#181a20';
+    ctx.font = `800 18px ${ui}`;
+    ctx.fillText(totalPaid.toLocaleString('vi-VN') + 'đ', k2X + 18, summaryY + 45);
 
-    ctx.fillStyle = '#dc2626';
-    ctx.font = `800 14.5px ${ui}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(`Còn nợ: ${totalRemaining.toLocaleString('vi-VN')}đ`, tableX + tableW - 16, summaryY + 27);
-    ctx.textAlign = 'left';
+    // Thẻ 3: Còn nợ (đen Studio Pass #181a20 kèm vạch đỏ hoặc mint)
+    ctx.save();
+    drawRoundedRect(ctx, k3X, summaryY, kpiW, summaryH, 6);
+    ctx.clip();
+    ctx.fillStyle = '#181a20';
+    ctx.fillRect(k3X, summaryY, kpiW, summaryH);
+    ctx.fillStyle = totalRemaining > 0 ? '#f43f5e' : '#38cab3';
+    ctx.fillRect(k3X, summaryY, 5, summaryH);
+    ctx.restore();
+    ctx.fillStyle = totalRemaining > 0 ? '#fda4af' : '#5eead4';
+    ctx.font = `700 10.5px ${ui}`;
+    ctx.fillText(totalRemaining > 0 ? 'CÒN NỢ THANH TOÁN' : 'ĐÃ THANH TOÁN ĐỦ', k3X + 20, summaryY + 22);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 18px ${ui}`;
+    ctx.fillText(totalRemaining.toLocaleString('vi-VN') + 'đ', k3X + 20, summaryY + 45);
 
-    // Khung VietQR
+    // Khung VietQR phối nền chuyển sắc xám → xanh mint dịu
     if (qrData) {
       ctx.save();
       drawRoundedRect(ctx, tableX, qrBoxY, tableW, qrBoxH, 8);
-      ctx.fillStyle = '#f8f9fa';
+      const qrGrad = ctx.createLinearGradient(tableX, 0, tableX + tableW, 0);
+      qrGrad.addColorStop(0, '#f8fafc');
+      qrGrad.addColorStop(1, '#f0fdfa');
+      ctx.fillStyle = qrGrad;
       ctx.fill();
-      ctx.strokeStyle = '#dce2ea';
+      ctx.strokeStyle = '#99f6e4';
+      ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
 
+      const qrBadgeText = 'QUÉT VIETQR';
+      ctx.font = `800 10px ${ui}`;
+      const qrBadgeW = ctx.measureText(qrBadgeText).width + 18;
+      ctx.save();
+      drawRoundedRect(ctx, tableX + 18, qrBoxY + 15, qrBadgeW, 21, 4);
+      ctx.fillStyle = '#f7b731';
+      ctx.fill();
+      ctx.restore();
       ctx.fillStyle = '#181a20';
-      ctx.font = `800 12px ${ui}`;
-      ctx.fillText('QUÉT MÃ VIETQR THANH TOÁN', tableX + 18, qrBoxY + 26);
+      ctx.textAlign = 'center';
+      ctx.fillText(qrBadgeText, tableX + 18 + qrBadgeW / 2, qrBoxY + 29);
+      ctx.textAlign = 'left';
 
-      ctx.fillStyle = '#64748b';
-      ctx.font = `500 12px ${ui}`;
-      ctx.fillText('Ngân hàng:', tableX + 18, qrBoxY + 51);
-      ctx.fillStyle = '#181a20';
-      ctx.font = `700 12px ${ui}`;
-      ctx.fillText(qrData.bankLabel, tableX + 92, qrBoxY + 51);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = `500 12px ${ui}`;
-      ctx.fillText('Chủ TK:', tableX + 18, qrBoxY + 74);
-      ctx.fillStyle = '#181a20';
-      ctx.font = `700 12px ${ui}`;
-      ctx.fillText(qrData.holder, tableX + 92, qrBoxY + 74);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = `500 12px ${ui}`;
-      ctx.fillText('Số TK:', tableX + 18, qrBoxY + 97);
       ctx.fillStyle = '#0f766e';
-      ctx.font = `800 13px ${ui}`;
-      ctx.fillText(qrData.acc, tableX + 92, qrBoxY + 97);
+      ctx.font = `700 11.5px ${ui}`;
+      ctx.fillText('THANH TOÁN CÔNG NỢ', tableX + 18 + qrBadgeW + 10, qrBoxY + 29);
 
-      const qrCardSize = 96;
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 12px ${ui}`;
+      ctx.fillText('Ngân hàng:', tableX + 18, qrBoxY + 58);
+      ctx.fillStyle = '#181a20';
+      ctx.font = `700 12px ${ui}`;
+      ctx.fillText(qrData.bankLabel, tableX + 94, qrBoxY + 58);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 12px ${ui}`;
+      ctx.fillText('Chủ TK:', tableX + 18, qrBoxY + 80);
+      ctx.fillStyle = '#181a20';
+      ctx.font = `700 12px ${ui}`;
+      ctx.fillText(qrData.holder, tableX + 94, qrBoxY + 80);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 12px ${ui}`;
+      ctx.fillText('Số TK:', tableX + 18, qrBoxY + 103);
+      ctx.fillStyle = '#0f766e';
+      ctx.font = `800 13.5px ${ui}`;
+      ctx.fillText(qrData.acc, tableX + 94, qrBoxY + 103);
+
+      const qrCardSize = 98;
       const qrCardX = tableX + tableW - qrCardSize - 14;
-      const qrCardY = qrBoxY + 11;
+      const qrCardY = qrBoxY + 12;
 
       ctx.save();
       drawRoundedRect(ctx, qrCardX, qrCardY, qrCardSize, qrCardSize, 6);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
-      ctx.strokeStyle = '#dce2ea';
+      ctx.strokeStyle = '#38cab3';
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.clip();
       if (qrData.img) {
@@ -2848,6 +2986,18 @@ window.ownerActions = {
       }
       ctx.restore();
     }
+
+    // Dòng chân trang & dải nhấn đôi vàng | xanh mint ở cạnh dưới
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `500 10.5px ${ui}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Action Media × Say Studios   •   Bảng đối chiếu công nợ khách hàng', W / 2, contentBottomY + 22);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#f7b731';
+    ctx.fillRect(0, H - bottomBarH, W / 2, bottomBarH);
+    ctx.fillStyle = '#38cab3';
+    ctx.fillRect(W / 2, H - bottomBarH, W / 2, bottomBarH);
 
     const fileName = `CongNo_KhachHang_${state.selectedYear}.png`;
     try {
