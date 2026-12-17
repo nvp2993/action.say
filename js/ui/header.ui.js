@@ -70,14 +70,14 @@ export function renderUnifiedDateBarHtml(mode = 'shows', options = {}) {
 
   return `
     <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-overflow-scrolling: touch;" class="bg-white border border-[#eaedf1] rounded-[5px] px-1.5 py-1 flex items-center gap-1.5 min-w-0 tabular-nums text-[11px]">
-      <div class="flex items-center gap-1 shrink-0">
+      <div class="inline-flex items-center gap-0.5 p-0.5 rounded-[5px] bg-[#e2e8f0] border border-[#cbd5e1] shrink-0">
         ${(state.visibleYears || [2026, 2027]).map(y => {
           const active = Number(state.selectedYear) === Number(y);
-          return `<button type="button" onclick="appActions.setYear(${y})" style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-bold transition cursor-pointer ${active ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3] hover:bg-slate-100'}">${y}</button>`;
+          return `<button type="button" onclick="appActions.setYear(${y})" style="border-radius: 4px !important;" class="h-[22px] px-2 text-[10.5px] font-bold transition cursor-pointer ${active ? 'bg-[#181a20] text-white shadow-2xs' : 'bg-transparent text-slate-600 hover:text-[#181a20] hover:bg-white/60'}">${y}</button>`;
         }).join('')}
       </div>
 
-      <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
+      <span class="h-4 w-[1px] bg-[#cbd5e1] shrink-0"></span>
 
       <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="as-month-scroller-sync flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
         ${showAllBtn ? `<button type="button" onclick="${allClick}" ${isAllActive ? 'data-month-active="1"' : ''} style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${isAllActive ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">${allLabel}</button>` : ''}
