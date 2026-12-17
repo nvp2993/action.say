@@ -263,9 +263,9 @@ export function renderPinModalHtml() {
     const av = prof.avatarUrl || prof.avatar || savedAvatars[pm.selectedId] || '';
 
     const bodyHtml = `
-      <div class="flex flex-col items-center text-center py-2 space-y-2">
+      <div class="flex flex-col items-center text-center py-2 space-y-2.5">
         ${av
-          ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-12 h-12 rounded-[6px] object-cover border border-[#eaedf1]" />`
+          ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-12 h-12 rounded-[6px] object-cover border border-[#dce2ea]" />`
           : `<span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}" class="w-12 h-12 rounded-[6px] text-sm font-bold uppercase flex items-center justify-center">${escapeHtml(getMemberInitials(m))}</span>`
         }
         <div class="font-bold text-xs text-[#22252f] uppercase">${escapeHtml(m.name)}</div>
@@ -293,18 +293,26 @@ export function renderPinModalHtml() {
 
     return renderModalShellHtml({
       maxWidthCls: 'max-w-xs',
-      headerHtml: renderModalHeaderHtml({
-        badge: 'PIN 4 SỐ',
-        title: `Đăng nhập ${m.name}`,
-        onClose: 'appActions.backToSelectMemberPin()'
-      }),
+      alwaysCenter: true,
+      headerHtml: `
+        <div class="flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#141821] text-white border-b border-slate-800 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-[3.5px] h-6 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#141821] text-[8.5px] font-extrabold uppercase shrink-0">PIN 4 SỐ</span>
+              <h3 class="font-bold text-[13px] text-white truncate">${escapeHtml(m.name)}</h3>
+            </div>
+          </div>
+          <button type="button" onclick="appActions.backToSelectMemberPin()" aria-label="Đóng" class="w-7 h-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer">${M_SVG.close}</button>
+        </div>
+      `,
       bodyHtml,
       footerHtml
     });
   }
 
   const bodyHtml = `
-    <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
       ${(state.members || []).map(m => {
         const prof = state.memberProfiles?.[m.id] || {};
         const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
@@ -312,13 +320,13 @@ export function renderPinModalHtml() {
           <button
             type="button"
             onclick="appActions.chooseMemberForPin('${escapeHtml(m.id)}')"
-            class="p-2 rounded-[5px] bg-[#f8f9fa] hover:bg-[#38cab3]/10 border border-[#eaedf1] hover:border-[#38cab3]/40 flex flex-col items-center gap-1 text-center cursor-pointer transition"
+            class="group p-2 rounded-[6px] bg-[#f8f9fa] hover:bg-white border border-[#dce2ea] hover:border-[#181a20] hover:shadow-xs flex flex-col items-center gap-1.5 text-center cursor-pointer transition"
           >
             ${av
-              ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-8 h-8 rounded-[5px] object-cover border border-[#eaedf1]" />`
-              : `<span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}" class="w-8 h-8 rounded-[5px] text-[10px] font-bold uppercase flex items-center justify-center">${escapeHtml(getMemberInitials(m))}</span>`
+              ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-9 h-9 rounded-[5px] object-cover border border-[#dce2ea] group-hover:scale-105 transition-transform" />`
+              : `<span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}" class="w-9 h-9 rounded-[5px] text-[10.5px] font-extrabold uppercase flex items-center justify-center group-hover:scale-105 transition-transform">${escapeHtml(getMemberInitials(m))}</span>`
             }
-            <span class="text-[10.5px] font-bold text-[#22252f] truncate w-full">${escapeHtml(m.name)}</span>
+            <span class="text-[10.5px] font-bold text-[#181a20] truncate w-full">${escapeHtml(m.name)}</span>
           </button>
         `;
       }).join('')}
@@ -327,12 +335,27 @@ export function renderPinModalHtml() {
 
   return renderModalShellHtml({
     maxWidthCls: 'max-w-md',
-    headerHtml: renderModalHeaderHtml({
-      badge: 'ACTION & SAY',
-      title: 'Chọn nhân sự đăng nhập',
-      subtitle: 'Chạm vào tên để nhập mã PIN 4 số',
-      onClose: 'appActions.enterBackendPortal()'
-    }),
+    alwaysCenter: true,
+    headerHtml: `
+      <div class="flex items-center justify-between gap-2.5 px-4 py-3 bg-[#141821] text-white border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#141821] text-[9px] font-extrabold uppercase tracking-wider shrink-0">ACTION × SAY</span>
+              <h3 class="font-bold text-[13.5px] text-white leading-tight truncate">Chọn nhân sự đăng nhập</h3>
+            </div>
+            <p class="text-[10.5px] text-slate-400 mt-0.5 truncate">Chạm vào avatar của bạn để nhập mã PIN 4 số</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="appActions.enterBackendPortal()"
+          aria-label="Đóng"
+          class="w-7 h-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+        >${M_SVG.close}</button>
+      </div>
+    `,
     bodyHtml,
     footerHtml: `
       <div class="flex items-center justify-between text-[10.5px] text-slate-500">
@@ -820,57 +843,61 @@ export function renderCrewPassModalHtml() {
     <div
       onclick="appActions.toggleVipCardFlip()"
       title="Chạm vào thẻ để lật xem Bảng Xếp Hạng Thi Đua"
-      class="${isFlipped ? 'hidden' : 'block'} p-3 rounded-[8px] bg-[#141821] text-white border border-slate-700/90 space-y-3 cursor-pointer select-none shadow-md"
+      style="background: linear-gradient(135deg, #1b1f2a 0%, #0d1017 52%, #292011 100%); box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.25), 0 12px 26px -10px rgba(0, 0, 0, 0.55);"
+      class="${isFlipped ? 'hidden' : 'block'} relative overflow-hidden p-3.5 rounded-[8px] text-white border border-amber-400/40 space-y-3 cursor-pointer select-none"
     >
-      <div class="flex items-center justify-between gap-2">
-        <span class="px-2 py-0.5 rounded-[4px] bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[9px] font-black uppercase tracking-wider">ACTION × SAY • VIP</span>
-        <span class="px-2 py-0.5 rounded-[4px] bg-slate-800 border border-slate-700 text-amber-300 text-[10px] font-mono font-bold">#${myRank}</span>
+      <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: repeating-linear-gradient(-45deg, #fbbf24 0px, #fbbf24 1px, transparent 1px, transparent 9px);"></div>
+      <div class="pointer-events-none absolute -top-12 -right-10 w-36 h-36 rounded-full bg-amber-400/15 blur-2xl"></div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2">
+        <span class="px-2 py-0.5 rounded-[4px] bg-gradient-to-r from-amber-300/20 to-amber-500/10 border border-amber-300/45 text-amber-200 text-[9px] font-black uppercase tracking-[0.12em]">ACTION × SAY • VIP PASS</span>
+        <span class="px-2 py-0.5 rounded-[4px] bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[10px] font-mono font-extrabold">#${myRank}</span>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="relative z-10 flex items-center gap-3">
         <div class="relative shrink-0" onclick="event.stopPropagation()">
           ${avatarSrc
-            ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(m.name)}" class="w-12 h-12 rounded-[6px] object-cover border border-amber-400/50" />`
-            : `<span style="background:${cardBg};color:${cardText}" class="w-12 h-12 rounded-[6px] text-xs font-black uppercase flex items-center justify-center border border-white/20">${escapeHtml(getMemberInitials(m))}</span>`
+            ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(m.name)}" class="w-12 h-12 rounded-[6px] object-cover ring-2 ring-amber-400/70" />`
+            : `<span style="background:${cardBg};color:${cardText}" class="w-12 h-12 rounded-[6px] text-xs font-black uppercase flex items-center justify-center ring-2 ring-amber-400/70">${escapeHtml(getMemberInitials(m))}</span>`
           }
-          <button type="button" onclick="appActions.triggerVipAvatarUpload()" title="Đổi ảnh" class="w-5 h-5 rounded-[4px] bg-[#22252f] text-white flex items-center justify-center absolute -bottom-1 -right-1 border border-slate-600 cursor-pointer">${M_SVG.camera}</button>
+          <button type="button" onclick="appActions.triggerVipAvatarUpload()" title="Đổi ảnh" class="w-5 h-5 rounded-[4px] bg-[#141821] text-amber-300 flex items-center justify-center absolute -bottom-1 -right-1 border border-amber-400/50 cursor-pointer">${M_SVG.camera}</button>
           <input id="vip-avatar-file-input" type="file" accept="image/*" onchange="appActions.handleVipAvatarUpload(this)" class="hidden" />
         </div>
         <div class="min-w-0 flex-1">
-          <div class="font-black text-sm text-white uppercase tracking-tight truncate">${escapeHtml(fullName)}</div>
-          <div class="text-[10.5px] text-slate-400 truncate">${escapeHtml(prof.title || 'Cam.Op')}</div>
+          <div class="font-black text-[14.5px] text-amber-50 uppercase tracking-tight truncate">${escapeHtml(fullName)}</div>
+          <div class="text-[10.5px] text-amber-200/70 font-medium truncate">${escapeHtml(prof.title || 'Cam.Op')}</div>
           <div class="flex items-center gap-1.5 mt-1 flex-wrap">
             <span style="background:${cardBg};color:${cardText}" class="px-1.5 py-0.5 rounded-[4px] text-[9px] font-black uppercase">${escapeHtml(m.name)}</span>
-            <span class="px-1.5 py-0.5 rounded-[4px] bg-slate-800 text-slate-200 font-mono text-[9px] font-bold">${activeShowsCount} SHOWS</span>
+            <span class="px-1.5 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-amber-200 font-mono text-[9px] font-bold">${activeShowsCount} SHOWS</span>
           </div>
         </div>
       </div>
 
-      <div class="p-2.5 rounded-[6px] bg-[#1b212e] border border-slate-700/80 flex items-center justify-between gap-2.5">
+      <div class="relative z-10 p-2.5 rounded-[6px] bg-black/35 border border-amber-400/25 flex items-center justify-between gap-2.5">
         <div class="min-w-0 space-y-0.5 text-[10.5px]">
           <div class="text-[9px] font-black uppercase tracking-wider text-amber-300">VIETQR NHẬN CTP</div>
           <div class="font-bold text-white truncate">${escapeHtml(getBankName(prof.bankBin))}</div>
-          <div class="font-mono font-black text-emerald-400 text-[11.5px] truncate">${escapeHtml(maskVal(prof.bankAcc))}</div>
-          <div class="font-bold text-slate-200 uppercase truncate">${escapeHtml(fullName)}</div>
+          <div class="font-mono font-black text-[#38cab3] text-[12px] tracking-wide truncate">${escapeHtml(maskVal(prof.bankAcc))}</div>
+          <div class="font-bold text-slate-300 text-[10px] uppercase truncate">${escapeHtml(fullName)}</div>
         </div>
         ${(!hidden && prof.bankAcc) ? `
-          <div class="p-1 rounded-[6px] bg-white shrink-0">
+          <div class="p-1.5 rounded-[6px] bg-white shadow-sm shrink-0">
             <img src="${buildVietQrUrl(prof.bankBin, prof.bankAcc)}" alt="VietQR" class="w-20 h-20 object-contain" />
           </div>
         ` : `
-          <div class="w-20 h-20 rounded-[6px] bg-slate-800 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">QR ẨN</div>
+          <div class="w-20 h-20 rounded-[6px] bg-slate-800/80 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">QR ẨN</div>
         `}
       </div>
 
-      <div class="text-center text-[10px] font-semibold text-amber-300/90">
+      <div class="relative z-10 pt-1 border-t border-amber-400/20 text-center text-[10px] font-semibold text-amber-300/90">
         Chạm vào thẻ để lật xem Bảng Xếp Hạng Thi Đua
       </div>
     </div>
 
-    <div class="${isFlipped ? 'block' : 'hidden'} p-3 rounded-[8px] bg-[#141821] text-white border border-slate-700/90 space-y-2.5">
+    <div class="${isFlipped ? 'block' : 'hidden'} p-3 rounded-[8px] bg-[#141821] text-white border border-amber-400/40 space-y-2.5">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
         <div class="min-w-0">
-          <div class="font-black text-xs text-amber-300 uppercase tracking-tight truncate">🏆 BẢNG VÀNG THI ĐUA</div>
+          <div class="font-black text-xs text-amber-300 uppercase tracking-tight truncate">BẢNG VÀNG THI ĐUA</div>
           <div class="text-[10px] text-slate-400 truncate">Action Media • Say Studios</div>
         </div>
         <button type="button" onclick="appActions.toggleVipCardFlip()" class="h-6 px-2 rounded-[4px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-white cursor-pointer shrink-0">
@@ -889,16 +916,15 @@ export function renderCrewPassModalHtml() {
       <div class="max-h-48 overflow-y-auto custom-scroll space-y-1 pr-0.5">
         ${boardMembers.map((item, idx) => {
           const rankNo = idx + 1;
-          const medal = rankNo === 1 ? '🥇' : rankNo === 2 ? '🥈' : rankNo === 3 ? '🥉' : `#${rankNo}`;
           const isMe = item.id === uid;
           return `
             <div class="px-2.5 py-1.5 rounded-[5px] ${isMe ? 'bg-amber-400/15 border border-amber-400/40' : 'bg-[#1b212e] border border-slate-800'} flex items-center justify-between gap-2 text-[11px]">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="font-mono font-black text-[10px] w-5 text-center shrink-0">${medal}</span>
+                <span class="font-mono font-black text-[10px] w-5 text-center shrink-0 ${rankNo <= 3 ? 'text-amber-300' : 'text-slate-400'}">#${rankNo}</span>
                 <span style="background:${item.bg};color:${item.text}" class="px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-black uppercase truncate">${escapeHtml(item.name)}</span>
                 ${rankNo === 1 ? `<span class="px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 text-[8.5px] font-black uppercase shrink-0">MVP</span>` : ''}
               </div>
-              <span class="font-mono font-black text-amber-300 shrink-0">${item.count} show</span>
+              <span class="font-mono font-black text-[#38cab3] shrink-0">${item.count} show</span>
             </div>
           `;
         }).join('')}
@@ -938,6 +964,7 @@ export function renderCrewPassModalHtml() {
   return renderModalShellHtml({
     onBackdropClick: 'appActions.closeCrewPassModal()',
     maxWidthCls: 'max-w-sm',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: 'THẺ VIP',
       title: `Hồ sơ ${m.name}`,
@@ -981,6 +1008,7 @@ export function renderCtpCustomShowModalHtml() {
 
   return renderModalShellHtml({
     maxWidthCls: 'max-w-md',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: 'SHOW NGOÀI',
       title: 'Thêm show ngoài lịch vào CTP',
@@ -1000,33 +1028,92 @@ export function renderHoldComposerModalHtml() {
   const hm = state.holdComposerModal;
   if (!hm) return '';
   const selectedIds = Array.isArray(hm.memberIds) ? hm.memberIds : [];
+  const savedAvatars = readSavedAvatarsMap();
+  const sortedMembers = [...(state.members || [])].sort((a, b) =>
+    String(a?.name || '').localeCompare(String(b?.name || ''), 'vi')
+  );
+  const startVal = hm.startDate || '';
+  const endVal = hm.endDate || hm.startDate || '';
 
   const bodyHtml = `
-    <div class="grid grid-cols-2 gap-2">
-      <div class="space-y-1">
-        <label class="block text-[10px] font-bold uppercase text-slate-500">Từ ngày</label>
-        <input id="hold-start-date" type="date" value="${escapeHtml(hm.startDate || '')}" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
-      </div>
-      <div class="space-y-1">
-        <label class="block text-[10px] font-bold uppercase text-slate-500">Đến ngày</label>
-        <input id="hold-end-date" type="date" value="${escapeHtml(hm.endDate || hm.startDate || '')}" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
+    <div class="space-y-1.5">
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Thời gian giữ chỗ</label>
+      <div class="grid grid-cols-2 gap-1.5">
+        <label title="Chọn ngày bắt đầu" class="relative flex items-stretch h-8 rounded-[5px] border border-[#dce2ea] hover:border-[#94a3b8] focus-within:border-[#181a20] bg-white overflow-hidden min-w-0 cursor-pointer transition select-none">
+          <span class="px-1.5 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Từ</span>
+          <span class="flex-1 min-w-0 px-1.5 flex items-center justify-between gap-1">
+            <span id="hold-start-dmy" class="text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(startVal))}</span>
+            ${M_SVG.calendar}
+          </span>
+          <input
+            id="hold-start-date"
+            type="date"
+            value="${escapeHtml(startVal)}"
+            onchange="const p=this.value.split('-');const el=document.getElementById('hold-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
+            class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+          />
+        </label>
+
+        <label title="Chọn ngày kết thúc" class="relative flex items-stretch h-8 rounded-[5px] border border-[#dce2ea] hover:border-[#94a3b8] focus-within:border-[#181a20] bg-white overflow-hidden min-w-0 cursor-pointer transition select-none">
+          <span class="px-1.5 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Đến</span>
+          <span class="flex-1 min-w-0 px-1.5 flex items-center justify-between gap-1">
+            <span id="hold-end-dmy" class="text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(endVal))}</span>
+            ${M_SVG.calendar}
+          </span>
+          <input
+            id="hold-end-date"
+            type="date"
+            value="${escapeHtml(endVal)}"
+            onchange="const p=this.value.split('-');const el=document.getElementById('hold-end-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
+            class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+          />
+        </label>
       </div>
     </div>
+
     <div class="space-y-1">
       <label class="block text-[10px] font-bold uppercase text-slate-500">Chủ show</label>
       <select id="hold-owner-id" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
-        ${(state.members || []).map(m => `<option value="${escapeHtml(m.id)}" ${hm.ownerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+        ${sortedMembers.map(m => `<option value="${escapeHtml(m.id)}" ${hm.ownerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
       </select>
     </div>
-    <div class="space-y-1">
-      <label class="block text-[10px] font-bold uppercase text-slate-500">Nhân sự giữ chỗ</label>
-      <div class="flex flex-wrap gap-1 p-2 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1]">
-        ${(state.members || []).map(m => {
+
+    <div class="space-y-1.5">
+      <label class="block text-[10px] font-bold uppercase text-slate-500">Nhân sự giữ chỗ (${selectedIds.length})</label>
+      <div class="grid grid-cols-7 gap-x-1 gap-y-2 p-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea]">
+        ${sortedMembers.map(m => {
           const picked = selectedIds.includes(m.id);
-          return `<button type="button" onclick="holdBellActions.toggleHoldMember('${escapeHtml(m.id)}')" class="h-6 px-2 rounded-[5px] text-[10px] font-bold uppercase border cursor-pointer transition ${picked ? 'bg-[#f7b731] text-[#22252f] border-[#f7b731]' : 'bg-white text-slate-600 border-[#dce2ea]'}">${escapeHtml(m.name)}</button>`;
+          const prof = state.memberProfiles?.[m.id] || {};
+          const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
+          const shortName = getShortMemberLabel(m.name);
+          return `
+            <button
+              type="button"
+              onclick="holdBellActions.toggleHoldMember('${escapeHtml(m.id)}')"
+              title="${escapeHtml(m.name)}"
+              class="flex flex-col items-center gap-1 cursor-pointer bg-transparent border-0 p-0.5 min-w-0 focus:outline-none"
+            >
+              <span
+                style="${av ? '' : (picked ? `background:${m.bg || '#f7b731'};color:${m.text || '#181a20'};` : 'background:#ffffff;color:#475569;')}"
+                class="relative inline-flex items-center justify-center w-[31px] h-[31px] rounded-[5px] text-[10px] font-bold transition-all ${
+                  picked
+                    ? 'ring-2 ring-[#f7b731] ring-offset-1 shadow-xs opacity-100'
+                    : 'border border-[#dce2ea] opacity-80 hover:opacity-100'
+                }"
+              >
+                ${av
+                  ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover rounded-[4px]" />`
+                  : `${escapeHtml(getMemberInitials(m))}`
+                }
+                ${picked ? `<span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#f7b731] text-[#181a20] border-[1.5px] border-white flex items-center justify-center shadow-xs">${M_SVG.check}</span>` : ''}
+              </span>
+              <span class="text-[9px] leading-none truncate w-full text-center ${picked ? 'text-[#181a20] font-bold' : 'text-slate-500 font-medium'}">${escapeHtml(shortName)}</span>
+            </button>
+          `;
         }).join('')}
       </div>
     </div>
+
     <div class="space-y-1">
       <label class="block text-[10px] font-bold uppercase text-slate-500">Ghi chú giữ lịch</label>
       <input id="hold-note-inp" type="text" value="${escapeHtml(hm.note || '')}" placeholder="VD: Đang chốt lịch quay Đà Lạt..." class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] focus:outline-none focus:border-[#38cab3]" />
@@ -1034,6 +1121,7 @@ export function renderHoldComposerModalHtml() {
   `;
 
   return renderModalShellHtml({
+    onBackdropClick: 'holdBellActions.closeHoldComposer()',
     maxWidthCls: 'max-w-md',
     alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
@@ -1132,6 +1220,7 @@ export function renderCrewManifestModalHtml() {
   return renderModalShellHtml({
     onBackdropClick: 'appActions.closeCrewManifestModal()',
     maxWidthCls: 'max-w-md',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: 'NHÂN SỰ',
       title: 'Danh sách nhân sự (CCCD / SĐT)',
@@ -1158,9 +1247,15 @@ export function renderClientDebtBillModalHtml() {
 
   const bodyHtml = `
     ${(dbm.clients || []).length > 1 ? `
-      <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
-        <button type="button" onclick="ownerActions.setClientDebtFilter('all')" class="h-6 px-2.5 rounded-[5px] text-[10px] font-bold shrink-0 cursor-pointer ${clientFilter === 'all' ? 'bg-[#22252f] text-white' : 'bg-[#f8f9fa] border border-[#dce2ea] text-[#22252f]'}">Tất cả (${(dbm.rows || []).length})</button>
-        ${(dbm.clients || []).map(c => `<button type="button" onclick="ownerActions.setClientDebtFilter('${escapeHtml(c.key)}')" class="h-6 px-2.5 rounded-[5px] text-[10px] font-semibold shrink-0 cursor-pointer ${clientFilter === c.key ? 'bg-[#38cab3] text-white font-bold' : 'bg-[#f8f9fa] border border-[#dce2ea] text-[#22252f]'}">${escapeHtml(c.label)} (${c.count})</button>`).join('')}
+      <div class="flex items-center justify-between gap-2">
+        <label class="text-[10.5px] font-bold uppercase text-slate-500 shrink-0">Lọc khách hàng</label>
+        <select
+          onchange="ownerActions.setClientDebtFilter(this.value)"
+          class="flex-1 max-w-xs h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold text-[#181a20] focus:outline-none focus:border-[#38cab3]"
+        >
+          <option value="all" ${clientFilter === 'all' ? 'selected' : ''}>Tất cả khách hàng (${(dbm.rows || []).length} show)</option>
+          ${(dbm.clients || []).map(c => `<option value="${escapeHtml(c.key)}" ${clientFilter === c.key ? 'selected' : ''}>${escapeHtml(c.label)} (${c.count} show)</option>`).join('')}
+        </select>
       </div>
     ` : ''}
 
@@ -1201,9 +1296,9 @@ export function renderClientDebtBillModalHtml() {
   return renderModalShellHtml({
     onBackdropClick: 'ownerActions.closeClientDebtBill()',
     maxWidthCls: 'max-w-2xl',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
-      badge: 'CÔNG NỢ KHÁCH',
-      title: `Bảng công nợ (${dbm.periodLabel || ''})`,
+      title: `Công nợ khách hàng (${dbm.periodLabel || ''})`,
       subtitle: `Phụ trách: <b class="text-[#181a20]">${escapeHtml(dbm.ownerName || '')}</b>`,
       onClose: 'ownerActions.closeClientDebtBill()'
     }),
@@ -1311,6 +1406,7 @@ export function renderQuickExpenseModalHtml() {
   `;
 
   return renderModalShellHtml({
+    onBackdropClick: 'appActions.closeQuickExpenseModal()',
     maxWidthCls: 'max-w-md',
     alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
@@ -1341,17 +1437,20 @@ export function renderDayShowsPickerModalHtml() {
 
   const memLabel = picker.memberId ? getMember(picker.memberId).name : '';
 
-  const bodyHtml = list.map(sh => {
+  const bodyHtml = list.map((sh, idx) => {
     const partner = getVisiblePartnerText(sh);
     return `
       <button
         type="button"
         onclick="appActions.closeDayShowsPicker(); appActions.openShowDetail('${escapeHtml(sh.id)}');"
-        class="w-full p-2.5 rounded-[5px] bg-[#f8f9fa] hover:bg-[#38cab3]/10 border border-[#eaedf1] hover:border-[#38cab3]/40 text-left flex items-center justify-between gap-2 cursor-pointer transition"
+        class="w-full p-2.5 rounded-[5px] bg-[#f8f9fa] hover:bg-[#38cab3]/10 border border-[#dce2ea] hover:border-[#38cab3] text-left flex items-center justify-between gap-2 cursor-pointer transition"
       >
         <div class="min-w-0">
-          <div class="font-bold text-[11.5px] text-[#22252f] truncate">${escapeHtml(sh.location)}</div>
-          <div class="text-[10.5px] text-slate-500 truncate">${escapeHtml(formatShowDatesSmart(sh))}${partner ? ` • ${escapeHtml(partner)}` : ''}</div>
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded-[4px] bg-[#181a20] text-[#38cab3] text-[9.5px] font-extrabold shrink-0">#${idx + 1}</span>
+            <span class="font-bold text-[11.5px] text-[#22252f] truncate">${escapeHtml(sh.location)}</span>
+          </div>
+          <div class="text-[10.5px] text-slate-500 mt-0.5 truncate">${escapeHtml(formatShowDatesSmart(sh))}${partner ? ` • ${escapeHtml(partner)}` : ''}</div>
         </div>
         <span class="text-[10.5px] font-bold text-[#1d8f7d] shrink-0">Xem →</span>
       </button>
@@ -1361,9 +1460,11 @@ export function renderDayShowsPickerModalHtml() {
   return renderModalShellHtml({
     onBackdropClick: 'appActions.closeDayShowsPicker()',
     maxWidthCls: 'max-w-sm',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: formatDayMonth(picker.dateStr),
       title: memLabel ? `Show của ${memLabel}` : 'Danh sách show trong ngày',
+      subtitle: `${list.length} show trùng ngày`,
       onClose: 'appActions.closeDayShowsPicker()'
     }),
     bodyHtml,
