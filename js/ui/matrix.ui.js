@@ -1,135 +1,213 @@
 import { state } from '../state/store.js';
-import { escapeHtml, getSortedMembers, getMemberShowDates } from '../utils/helpers.js';
+import { escapeHtml, getSortedMembers, expandContiguousDates } from '../utils/helpers.js';
 import { getActiveNonCancelledShows } from '../services/show.service.js';
+import { renderUnifiedDateBarHtml } from './header.ui.js';
 
-const M_SVG = {
-  expand: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`,
-  collapse: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`
-};
+/**
+ * Thanh chuyển tab dùng chung cho cả "BẢNG CÔNG TÁC" và "NHÂN SỰ RẢNH".
+ * Giữ cố định vị trí cụm nút bên trái và chiều cao thanh để khi bấm chuyển tab
+ * hoàn toàn không bị nhảy layout trên cả Desktop lẫn Mobile.
+ */
+export function renderWorkSubHeaderHtml(activeTab = 'matrix', rightControlsHtml = '') {
+  const isMatrix = activeTab === 'matrix';
+  const isCrew = activeTab === 'free_finder';
+
+  return `
+    <div
+      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
+      class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2.5 sm:px-3 py-1.5 shrink-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-h-[42px]"
+    >
+      <!-- Cụm chuyển tab cố định bên trái -->
+      <div class="inline-flex items-center p-0.5 rounded-[5px] bg-[#edf0f5] border border-[#dce2ea] shrink-0">
+        <button
+          type="button"
+          onclick="appActions.setTab('matrix')"
+          class="h-7 px-2.5 sm:px-3 rounded-[4px] text-[10px] sm:text-[10.5px] font-bold uppercase tracking-tight transition cursor-pointer whitespace-nowrap ${
+            isMatrix
+              ? 'bg-[#38cab3] text-white shadow-2xs'
+              : 'text-slate-600 hover:text-[#181a20]'
+          }"
+        >BẢNG CÔNG TÁC</button>
+        <button
+          type="button"
+          onclick="appActions.setTab('free_finder')"
+          class="h-7 px-2.5 sm:px-3 rounded-[4px] text-[10px] sm:text-[10.5px] font-bold uppercase tracking-tight transition cursor-pointer whitespace-nowrap ${
+            isCrew
+              ? 'bg-[#38cab3] text-white shadow-2xs'
+              : 'text-slate-600 hover:text-[#181a20]'
+          }"
+        >NHÂN SỰ RẢNH</button>
+      </div>
+
+      <!-- Cụm bộ lọc bên phải (Tháng/Năm cho Matrix hoặc Từ/Đến cho Nhân sự rảnh) -->
+      <div class="flex items-center justify-end gap-1.5 min-w-0 flex-1 overflow-x-auto no-scrollbar">
+        ${rightControlsHtml}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Lấy danh sách ngày chạy của từng thành viên trong show
+ * (hỗ trợ cả lịch liên tục, lịch cách ngày và đổi ngày lẻ theo nhân sự).
+ */
+function resolveMemberDatesForMatrix(sh, mid) {
+  const showDates = Array.isArray(sh?.activeDates) && sh.activeDates.length > 0
+    ? sh.activeDates
+    : (sh?.startDate ? expandContiguousDates(sh.startDate, sh.endDate || sh.startDate) : []);
+
+  const customMemDates = sh?.memberDates?.[mid];
+  if (Array.isArray(customMemDates) && customMemDates.length > 0) {
+    return customMemDates.filter(d => showDates.includes(d));
+  }
+  return showDates;
+}
 
 export function getMatrixData() {
-  const daysInMonth = new Date(state.selectedYear, state.selectedMonth, 0).getDate();
+  const year = Number(state.selectedYear);
+  const month = Number(state.selectedMonth);
+  const daysInMonth = new Date(year, month, 0).getDate();
   const matrix = {};
+
   for (let d = 1; d <= daysInMonth; d++) {
     matrix[d] = {};
-    state.members.forEach(m => { matrix[d][m.id] = []; });
+    (state.members || []).forEach(m => {
+      matrix[d][m.id] = [];
+    });
   }
+
   getActiveNonCancelledShows().forEach(sh => {
+    if (!sh || !sh.startDate) return;
     (sh.memberIds || []).forEach(mid => {
-      getMemberShowDates(sh, mid).forEach(iso => {
-        const [y, m, day] = String(iso).split('-').map(Number);
-        if (y === state.selectedYear && m === state.selectedMonth && matrix[day]?.[mid]) {
-          matrix[day][mid].push(sh);
+      const dates = resolveMemberDatesForMatrix(sh, mid);
+      dates.forEach(iso => {
+        const parts = String(iso || '').split('-').map(Number);
+        if (parts.length !== 3) return;
+        const [y, m, d] = parts;
+        if (y === year && m === month && matrix[d]?.[mid]) {
+          matrix[d][mid].push(sh);
         }
       });
     });
   });
+
   return { daysInMonth, matrix };
 }
 
 export function renderMatrixTabHtml() {
   const { daysInMonth, matrix } = getMatrixData();
   const cols = getSortedMembers();
-  const compact = !!state.compactMatrix;
-  const yearsList = state.visibleYears || [2026, 2027];
+  const compact = Boolean(state.compactMatrix);
+  const colMinWidth = compact ? 58 : 82;
+
+  const rightControlsHtml = `
+    <div class="flex items-center gap-1.5 min-w-0 max-w-full">
+      <div class="min-w-0 overflow-x-auto no-scrollbar">
+        ${renderUnifiedDateBarHtml('matrix')}
+      </div>
+      <button
+        type="button"
+        onclick="appActions.toggleCompactMatrix()"
+        title="${compact ? 'Mở rộng độ rộng cột' : 'Thu gọn độ rộng cột'}"
+        class="sm:hidden h-7 px-2 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[9.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition"
+      >${compact ? 'Rộng' : 'Gọn'}</button>
+    </div>
+  `;
 
   return `
-    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f8f9fa] tabular-nums">
-      <div class="bg-white px-2 sm:px-2.5 py-1.5 border-b border-[#eaedf1] shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
-        <div class="grid grid-cols-2 sm:inline-flex gap-1 p-0.5 rounded-[5px] bg-[#f1f4f9] border border-[#eaedf1] w-full sm:w-auto shrink-0">
-          <button
-            type="button"
-            onclick="appActions.setTab('matrix')"
-            style="border-radius: 5px !important;"
-            class="h-6 px-3 text-[10.5px] font-bold uppercase tracking-wide whitespace-nowrap transition cursor-pointer bg-[#38cab3] text-white text-center"
-          >Bảng công tác</button>
-          <button
-            type="button"
-            onclick="appActions.setTab('free_finder')"
-            style="border-radius: 5px !important;"
-            class="h-6 px-3 text-[10.5px] font-semibold uppercase tracking-wide whitespace-nowrap transition cursor-pointer text-[#22252f] hover:bg-white/80 text-center"
-          >Nhân sự rảnh</button>
-        </div>
+    <div
+      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
+      class="flex-1 flex flex-col min-h-0 bg-white tabular-nums"
+    >
+      ${renderWorkSubHeaderHtml('matrix', rightControlsHtml)}
 
-        <div class="flex items-center gap-1.5 min-w-0 sm:flex-1 sm:justify-end">
-          <div class="flex items-center gap-1 shrink-0">
-            ${yearsList.map(y => {
-              const actY = Number(state.selectedYear) === Number(y);
-              return `<button type="button" onclick="appActions.setYear(${Number(y)})" style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-bold shrink-0 cursor-pointer transition ${actY ? 'bg-[#22252f] text-white border border-[#22252f]' : 'bg-white text-[#22252f] border border-[#d5dbe3] hover:bg-slate-100'}">${Number(y)}</button>`;
-            }).join('')}
-          </div>
-
-          <span class="h-4 w-[1px] bg-[#dce2ea] shrink-0"></span>
-
-          <div style="-webkit-overflow-scrolling: touch; touch-action: pan-x;" class="flex items-center gap-1 min-w-0 flex-1 sm:flex-initial overflow-x-auto no-scrollbar">
-            ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
-              const actM = Number(state.selectedMonth) === m;
-              return `<button type="button" onclick="appActions.setMonth(${m})" style="border-radius: 5px !important;" class="h-6 px-2 text-[10.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${actM ? 'bg-[#38cab3] text-white font-bold' : 'text-[#22252f] hover:bg-[#f1f4f9]'}">T${m}</button>`;
-            }).join('')}
-          </div>
-
-          <button
-            type="button"
-            onclick="appActions.toggleCompactMatrix()"
-            title="${compact ? 'Mở rộng cột' : 'Thu gọn cột'}"
-            aria-label="${compact ? 'Mở rộng cột' : 'Thu gọn cột'}"
-            style="border-radius: 5px !important;"
-            class="w-6 h-6 shrink-0 inline-flex items-center justify-center transition cursor-pointer ${compact ? 'bg-[#38cab3] text-white border border-[#38cab3]' : 'bg-[#f1f4f9] hover:bg-slate-200 text-[#22252f] border border-[#dce2ea]'}"
-          >${compact ? M_SVG.expand : M_SVG.collapse}</button>
-        </div>
-      </div>
-
+      <!-- Khung cuộn ngang/dọc riêng biệt để Sticky cột NGÀY hoạt động chuẩn trên iOS & Android -->
       <div
+        id="as-matrix-scroll-wrap"
         onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
-        style="overflow-x: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;"
-        class="as-matrix-scroll-wrap flex-1 min-h-0 min-w-0 relative bg-white p-2 sm:p-2.5"
+        style="-webkit-overflow-scrolling: touch;"
+        class="flex-1 min-h-0 w-full overflow-auto overscroll-x-contain custom-scroll relative bg-white"
       >
-        <div class="inline-block min-w-full border border-[#dce2ea] rounded-[6px] overflow-hidden bg-white align-top">
-          <table style="min-width: ${compact ? '780px' : '1120px'};" class="as-matrix-table w-full border-collapse select-none table-fixed text-[11px]">
-            <thead class="sticky top-0 z-20">
-              <tr class="bg-[#f1f4f9] text-[#22252f] border-b border-[#dce2ea]">
-                <th class="sticky left-0 z-30 bg-[#e8edf5] border-r border-[#dce2ea] py-2 px-1 text-center font-bold text-[10.5px] w-11">NGÀY</th>
-                ${cols.map(mem => `<th style="width:${compact ? '58px' : '86px'};" class="as-matrix-th-member border-r border-[#dce2ea] last:border-r-0 font-bold uppercase text-center bg-[#f1f4f9] text-[#22252f] py-2 px-1 ${compact ? 'text-[9.5px]' : 'text-[10.5px]'} truncate">${escapeHtml(mem.shortLabel || mem.name)}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
-                const dateStr = `${state.selectedYear}-${String(state.selectedMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const safeDateStr = escapeHtml(dateStr);
-                const dow = new Date(dateStr + 'T00:00:00').getDay();
-                const isWeekend = dow === 0 || dow === 6;
+        <table
+          style="border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%;"
+          class="as-matrix-table select-none table-fixed"
+        >
+          <thead>
+            <tr>
+              <!-- Ô góc trái trên: Sticky cả top & left -->
+              <th
+                style="position: sticky; top: 0; left: 0; z-index: 30; width: 42px; min-width: 42px; max-width: 42px; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.14);"
+                class="bg-[#f1f4f9] text-[#181a20] border-r border-b border-[#cbd5e1] py-2 px-1 text-center font-bold text-[9.5px] uppercase tracking-tight"
+              >NGÀY</th>
 
-                return `
-                  <tr class="border-b border-[#eaedf1] last:border-b-0">
-                    <td ondblclick="holdBellActions.openQuickHoldSheet('${safeDateStr}')" title="Nháy đúp để Giữ lịch nhanh" class="sticky left-0 z-10 border-r border-[#dce2ea] text-center font-bold ${isWeekend ? 'bg-[#fffbeb] text-[#b46905]' : 'bg-white text-[#22252f]'} py-1.5 text-[10.5px] cursor-pointer">${day}</td>
-                    ${cols.map(mem => {
-                      const safeMemId = escapeHtml(String(mem.id || ''));
-                      const cellShows = matrix[day]?.[mem.id] || [];
-                      const first = cellShows[0];
-                      const safeFirstId = first ? escapeHtml(String(first.id || '')) : '';
-                      const bg = first ? (first.isHold ? '#fffbeb' : (first.color || '#dbeafe')) : 'transparent';
-                      const cls = first?.isHold ? 'border-l-2 border-l-[#f7b731]' : '';
-                      const clickAttr = first
-                        ? (cellShows.length === 1
-                          ? `onclick="appActions.openShowDetail('${safeFirstId}')"`
-                          : `onclick="appActions.openDayShowsPicker('${safeDateStr}', '${safeMemId}')"`)
-                        : `onclick="appActions.openAddModal('${safeDateStr}', '${safeMemId}')"`;
+              ${cols.map(mem => `
+                <th
+                  style="position: sticky; top: 0; z-index: 20; min-width: ${colMinWidth}px; width: ${colMinWidth}px;"
+                  class="as-matrix-th-member bg-[#f8f9fa] text-[#181a20] border-r border-b border-[#cbd5e1] font-bold uppercase text-center py-2 px-1 ${compact ? 'text-[9px]' : 'text-[10px]'} truncate"
+                >${escapeHtml(mem.shortLabel || mem.name)}</th>
+              `).join('')}
+            </tr>
+          </thead>
 
-                      return `
-                        <td ${clickAttr} style="background-color:${bg};" class="border-r border-[#eaedf1] last:border-r-0 cursor-pointer px-1 py-1 text-[10px] leading-tight align-top hover:brightness-98 transition ${cls}">
-                          ${first ? (cellShows.length === 1
-                            ? `<div class="font-semibold text-[#22252f] break-words line-clamp-2">${escapeHtml(String(first.location || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim() || first.location)}</div>`
-                            : `<span class="inline-block px-1.5 py-0.2 rounded-[4px] bg-[#22252f] text-white font-bold text-[8.5px] mb-0.5">${cellShows.length} SHOW</span>${cellShows.map((s, k) => `<div class="font-semibold text-[#22252f] truncate">${k + 1}. ${escapeHtml(String(s.location || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim() || s.location)}</div>`).join('')}`
-                          ) : ''}
-                        </td>
-                      `;
-                    }).join('')}
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
+          <tbody>
+            ${Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+              const dateStr = `${state.selectedYear}-${String(state.selectedMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const dow = new Date(dateStr + 'T00:00:00').getDay();
+              const isWeekend = dow === 0 || dow === 6;
+
+              return `
+                <tr>
+                  <!-- Cột NGÀY: luôn dính chặt bên trái khi cuộn ngang trên điện thoại -->
+                  <td
+                    ondblclick="holdBellActions.openQuickHoldSheet('${dateStr}')"
+                    title="Nháy đúp để Giữ lịch nhanh"
+                    style="position: sticky; left: 0; z-index: 15; width: 42px; min-width: 42px; max-width: 42px; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);"
+                    class="border-r border-b border-[#cbd5e1] text-center align-middle font-bold text-[10px] py-1.5 cursor-pointer ${
+                      isWeekend
+                        ? 'bg-[#fffbeb] text-[#e11d48]'
+                        : 'bg-white text-[#181a20]'
+                    }"
+                  >${day}</td>
+
+                  ${cols.map(mem => {
+                    const cellShows = matrix[day]?.[mem.id] || [];
+                    const first = cellShows[0];
+                    const bg = first ? (first.isHold ? '#fef3c7' : (first.color || '#dbeafe')) : '#ffffff';
+                    const cls = first?.isHold ? 'as-is-hold-cell' : '';
+                    const clickAttr = first
+                      ? (cellShows.length === 1
+                        ? `onclick="appActions.openShowDetail('${escapeHtml(first.id)}')"`
+                        : `onclick="appActions.openDayShowsPicker('${dateStr}', '${escapeHtml(mem.id)}')"`)
+                      : `onclick="appActions.openAddModal('${dateStr}', '${escapeHtml(mem.id)}')"`;
+
+                    return `
+                      <td
+                        ${clickAttr}
+                        style="background-color: ${bg}; min-width: ${colMinWidth}px; width: ${colMinWidth}px;"
+                        class="border-r border-b border-[#e5e9f0] cursor-pointer px-1 py-1 align-middle text-center h-[30px] sm:h-[32px] transition-opacity hover:opacity-90 ${cls}"
+                      >
+                        ${first ? (
+                          cellShows.length === 1
+                            ? `<div class="w-full flex items-center justify-center text-center font-semibold text-[#181a20] text-[9px] sm:text-[10px] leading-tight break-words line-clamp-2">${escapeHtml(first.location)}</div>`
+                            : `
+                              <div class="w-full flex flex-col items-center justify-center gap-0.5 text-center">
+                                <span class="inline-flex items-center justify-center px-1 py-[1px] rounded-[3px] bg-[#181a20] text-white font-bold text-[7px] sm:text-[7.5px] leading-none whitespace-nowrap tracking-tight">
+                                  ${cellShows.length} SHOW
+                                </span>
+                                <div class="w-full space-y-[1px]">
+                                  ${cellShows.map((s, k) => `<div class="font-semibold text-[#181a20] text-[8px] sm:text-[8.5px] leading-tight truncate text-center">${k + 1}. ${escapeHtml(s.location)}</div>`).join('')}
+                                </div>
+                              </div>
+                            `
+                        ) : ''}
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
       </div>
     </div>
   `;
