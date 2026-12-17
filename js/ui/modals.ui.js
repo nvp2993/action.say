@@ -327,6 +327,7 @@ export function renderFormModalHtml() {
   const desktopCols = Math.max(2, (sortedMembers.length || 13) + 1);
 
   // Cột trái: Sidebar thông tin cơ bản (Desktop 330px-350px | Mobile xếp lên trên)
+  const sidebarHtml = `
     <aside class="bg-[#f6f7f9] border-b md:border-b-0 md:border-r border-[#dce2ea] p-3.5 flex flex-col gap-2.5 md:gap-3">
       ${f.error ? `
         <div class="px-2.5 py-1.5 rounded-[5px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] font-semibold text-[10.5px] flex items-center gap-1.5">
