@@ -129,9 +129,19 @@ function renderModalShellHtml({
         }
       }
       @media (orientation: landscape) and (max-height: 520px) {
+        .as-backdrop-anim {
+          padding-left: max(14px, env(safe-area-inset-left)) !important;
+          padding-right: max(14px, env(safe-area-inset-right)) !important;
+          padding-top: max(6px, env(safe-area-inset-top)) !important;
+          padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+        }
         .as-sheet-slide-up {
-          max-height: 94dvh !important;
+          max-height: 100% !important;
           border-radius: 8px !important;
+        }
+        .as-sheet-slide-up > div:first-child {
+          padding-top: 6px !important;
+          padding-bottom: 6px !important;
         }
         .as-form-landscape-aside {
           padding: 8px 10px !important;
@@ -149,6 +159,10 @@ function renderModalShellHtml({
         .as-form-crew-grid > button {
           flex: 0 0 42px !important;
         }
+        .as-modal-footer-bar {
+          padding-top: 6px !important;
+          padding-bottom: 6px !important;
+        }
       }
     </style>
     <div
@@ -165,7 +179,7 @@ function renderModalShellHtml({
           ${bodyHtml}
         </div>
         ${footerHtml ? `
-          <div style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] shrink-0">
+          <div style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="as-modal-footer-bar px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] shrink-0">
             ${footerHtml}
           </div>
         ` : ''}
