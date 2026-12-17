@@ -383,9 +383,9 @@ export function renderFormModalHtml() {
               title="Chọn ngày bắt đầu"
               class="relative flex items-stretch h-8 rounded-[5px] border border-[#dce2ea] hover:border-[#94a3b8] focus-within:border-[#181a20] bg-white overflow-hidden min-w-0 cursor-pointer transition select-none"
             >
-              <span class="px-1.5 sm:px-2 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Từ</span>
+              <span class="px-1.5 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Từ</span>
               <span class="flex-1 min-w-0 px-1.5 flex items-center justify-between gap-1">
-                <span class="text-[10.5px] sm:text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap truncate">${escapeHtml(formatIsoToDmy(f.startDate))}</span>
+                <span class="text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(f.startDate))}</span>
                 ${M_SVG.calendar}
               </span>
               <input
@@ -401,9 +401,9 @@ export function renderFormModalHtml() {
               title="Chọn ngày kết thúc"
               class="relative flex items-stretch h-8 rounded-[5px] border border-[#dce2ea] hover:border-[#94a3b8] focus-within:border-[#181a20] bg-white overflow-hidden min-w-0 cursor-pointer transition select-none"
             >
-              <span class="px-1.5 sm:px-2 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Đến</span>
+              <span class="px-1.5 bg-[#f1f4f9] border-r border-[#dce2ea] text-[9.5px] font-bold uppercase text-slate-500 flex items-center shrink-0">Đến</span>
               <span class="flex-1 min-w-0 px-1.5 flex items-center justify-between gap-1">
-                <span class="text-[10.5px] sm:text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap truncate">${escapeHtml(formatIsoToDmy(f.endDate || f.startDate))}</span>
+                <span class="text-[11px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(f.endDate || f.startDate))}</span>
                 ${M_SVG.calendar}
               </span>
               <input
@@ -472,7 +472,7 @@ export function renderFormModalHtml() {
       >
         <span
           style="${av ? '' : (picked ? `background:${bg};color:${text};` : `background:#f1f5f9;color:#334155;`)}"
-          class="relative inline-flex items-center justify-center w-[32px] h-[32px] md:w-[30px] md:h-[30px] rounded-[5px] text-[10px] font-bold transition-all ${
+          class="relative inline-flex items-center justify-center w-[32px] h-[32px] md:w-[34px] md:h-[34px] rounded-[5px] text-[10px] font-bold transition-all ${
             picked
               ? 'ring-2 ring-[#181a20] ring-offset-1 shadow-xs opacity-100'
               : 'border border-[#dce2ea] opacity-80 hover:opacity-100'
@@ -570,10 +570,8 @@ export function renderFormModalHtml() {
         </div>
 
         <!-- Hàng Avatar 13 cột trên Desktop / 7 cột (2 hàng) trên Mobile -->
-        <div class="grid grid-cols-7 gap-x-1 gap-y-2 md:gap-1" style="--as-crew-cols:${desktopCols};">
-          <style>@media (min-width: 768px) { .as-form-crew-grid { grid-template-columns: repeat(var(--as-crew-cols, 13), minmax(0, 1fr)) !important; } }</style>
-        </div>
-        <div class="as-form-crew-grid grid grid-cols-7 gap-x-1 gap-y-2 md:gap-1" style="--as-crew-cols:${desktopCols};">
+        <style>@media (min-width: 768px) { .as-form-crew-grid { grid-template-columns: repeat(var(--as-crew-cols, 13), minmax(0, 1fr)) !important; } }</style>
+        <div class="as-form-crew-grid grid grid-cols-7 gap-x-1 gap-y-2 md:gap-1.5" style="--as-crew-cols:${desktopCols};">
           ${avatarItemsHtml}
         </div>
       </div>
@@ -617,7 +615,7 @@ export function renderFormModalHtml() {
   `;
 
   const bodyHtml = `
-    <div class="flex flex-col md:grid md:grid-cols-[280px_minmax(0,1fr)] min-h-full">
+    <div class="flex flex-col md:grid md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[350px_minmax(0,1fr)] min-h-full">
       ${sidebarHtml}
       ${workspaceHtml}
     </div>
@@ -633,7 +631,7 @@ export function renderFormModalHtml() {
   `;
 
   return renderModalShellHtml({
-    maxWidthCls: 'max-w-[920px]',
+    maxWidthCls: 'max-w-[1060px]',
     bodyNoPadding: true,
     headerHtml: renderModalHeaderHtml({
       title: isEdit ? `Sửa show: ${f.location || ''}` : 'Tạo show mới',
