@@ -55,35 +55,40 @@ export function renderMatrixTabHtml() {
   const cols = getSortedMembers();
   const compact = Boolean(state.compactMatrix);
   const colMinWidth = compact ? 58 : 82;
+  const compactIconSvg = compact
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 15 6 6"/><path d="m9 9-6-6"/><path d="M21 15v6h-6"/><path d="M3 9V3h6"/></svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m4 14 6-6"/><path d="m20 10-6 6"/><path d="M10 14V8H4"/><path d="M14 10v6h6"/></svg>`;
 
   return `
     <div
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
       class="flex-1 flex flex-col min-h-0 bg-white tabular-nums"
     >
-      <!-- Thanh công cụ ngữ cảnh: Ưu tiên không gian cho Năm/Tháng + nút Check NS rảnh -->
-      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2.5 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-1.5 min-h-[40px]">
+      <!-- Thanh công cụ ngữ cảnh: Ưu tiên không gian cho Năm/Tháng + nút Rảnh & icon Gọn/Rộng bên phải -->
+      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-1.5 min-h-[40px]">
         <div class="flex-1 min-w-0 overflow-x-auto no-scrollbar">
           ${renderUnifiedDateBarHtml('matrix')}
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onclick="appActions.setTab('free_finder')"
             title="Kiểm tra nhân sự rảnh / bận theo khoảng ngày"
-            class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-white hover:bg-[#f0fdfa] border border-[#dce2ea] hover:border-[#38cab3] text-[#181a20] hover:text-[#0f766e] text-[10px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition"
+            class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-white hover:bg-[#f0fdfa] border border-[#dce2ea] hover:border-[#38cab3] text-[#181a20] hover:text-[#0f766e] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
           >
             <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0"></span>
-            <span>Check NS rảnh</span>
+            <span class="sm:hidden">NS Rảnh</span>
+            <span class="hidden sm:inline">Check NS rảnh</span>
           </button>
 
           <button
             type="button"
             onclick="appActions.toggleCompactMatrix()"
             title="${compact ? 'Mở rộng độ rộng cột' : 'Thu gọn độ rộng cột'}"
-            class="sm:hidden h-7 px-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[9.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition"
-          >${compact ? 'Rộng' : 'Gọn'}</button>
+            aria-label="${compact ? 'Mở rộng cột' : 'Thu gọn cột'}"
+            class="sm:hidden w-7 h-7 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+          >${compactIconSvg}</button>
         </div>
       </div>
 
