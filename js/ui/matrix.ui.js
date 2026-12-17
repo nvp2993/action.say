@@ -64,9 +64,29 @@ export function renderMatrixTabHtml() {
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
       class="flex-1 flex flex-col min-h-0 bg-white tabular-nums"
     >
-      <!-- Thanh công cụ ngữ cảnh: Ưu tiên không gian cho Năm/Tháng + nút Rảnh & icon Gọn/Rộng bên phải -->
-      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-1.5 min-h-[40px]">
-        <div class="flex-1 min-w-0 overflow-x-auto no-scrollbar">
+      <style>
+        /* Đảm bảo thanh chọn năm/tháng luôn hiển thị khi điện thoại xoay ngang */
+        @media (orientation: landscape) and (max-height: 520px) {
+          .as-work-subbar {
+            display: flex !important;
+            min-height: 34px !important;
+            padding-top: 3px !important;
+            padding-bottom: 3px !important;
+          }
+        }
+        /* Làm nổi bật cụm năm 2026 | 2027 tách biệt với dãy tháng T1..T12 */
+        .as-matrix-ym-wrap > div {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 4px;
+        }
+      </style>
+
+      <!-- Thanh công cụ ngữ cảnh: Luôn hiển thị kể cả khi xoay ngang, giãn full chiều ngang -->
+      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-2 min-h-[40px] w-full">
+        <div class="as-matrix-ym-wrap flex-1 min-w-0 overflow-x-auto no-scrollbar">
           ${renderUnifiedDateBarHtml('matrix')}
         </div>
 
