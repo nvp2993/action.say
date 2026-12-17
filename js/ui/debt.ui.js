@@ -137,13 +137,15 @@ export function renderDebtTabHtml() {
     if (rawPartner) {
       return {
         key: `client:${rawPartner.toLowerCase()}`,
-        label: rawPartner
+        label: rawPartner,
+        isUnnamedClient: false
       };
     }
     const cleanLoc = sh?.isHold ? cleanHoldTitle(sh.location) : String(sh?.location || '').trim();
     return {
       key: `client_show:${sh.id}`,
-      label: cleanLoc || 'Khách lẻ'
+      label: cleanLoc || 'Khách lẻ',
+      isUnnamedClient: true
     };
   };
 
@@ -160,8 +162,23 @@ export function renderDebtTabHtml() {
       if (!shouldCountShowMoney(sh)) return;
 
       const isOwner = sh.ownerId === uid;
-      const key = isOwner ? `self_owner:${uid}` : `boss:${sh.ownerId || 'unknown'}`;
-      const bossName = isOwner ? `${curMem.name} (Chủ show)` : getMember(sh.ownerId).name;
+      let key = '';
+      let carryName = '';
+      let carryBg = '#334155';
+      let isUnnamedClient = false;
+
+      if (isOwner) {
+        const clientInfo = getOwnerClientInfo(sh);
+        key = clientInfo.key;
+        carryName = clientInfo.label;
+        carryBg = clientInfo.isUnnamedClient ? '#94a3b8' : '#0f766e';
+        isUnnamedClient = clientInfo.isUnnamedClient;
+      } else {
+        const ownerMem = getMember(sh.ownerId);
+        key = `boss:${sh.ownerId || 'unknown'}`;
+        carryName = ownerMem.name;
+        carryBg = ownerMem?.bg || '#334155';
+      }
 
       let pending = 0;
       let isUnsettled = false;
@@ -183,7 +200,16 @@ export function renderDebtTabHtml() {
         prevCarryCount++;
         prevCarryAmount += pending;
         if (!prevCarryByBoss.has(key)) {
-          prevCarryByBoss.set(key, { key, name: bossName, isOwner, count: 0, amount: 0, months: new Set() });
+          prevCarryByBoss.set(key, {
+            key,
+            name: carryName,
+            bg: carryBg,
+            isOwner,
+            isUnnamedClient,
+            count: 0,
+            amount: 0,
+            months: new Set()
+          });
         }
         const entry = prevCarryByBoss.get(key);
         entry.count++;
@@ -275,12 +301,14 @@ export function renderDebtTabHtml() {
     let entityKey = '';
     let entityName = '';
     let entityBg = '#38cab3';
+    let isUnnamedClient = false;
 
     if (isOwner) {
       const clientInfo = getOwnerClientInfo(sh);
       entityKey = clientInfo.key;
       entityName = clientInfo.label;
-      entityBg = '#0f766e';
+      entityBg = clientInfo.isUnnamedClient ? '#94a3b8' : '#0f766e';
+      isUnnamedClient = clientInfo.isUnnamedClient;
     } else {
       const ownerMem = getMember(sh.ownerId);
       entityKey = `boss:${sh.ownerId || 'unknown'}`;
@@ -294,6 +322,7 @@ export function renderDebtTabHtml() {
         name: entityName,
         bg: entityBg,
         isOwner,
+        isUnnamedClient,
         showCount: 0,
         settledCount: 0,
         billOrPrice: 0,
@@ -335,12 +364,19 @@ export function renderDebtTabHtml() {
     }
 
     if (isUnsettledForCarry && pendingForCarry > 0) {
-      const carryKey = isOwner ? `self_owner:${uid}` : `boss:${sh.ownerId || 'unknown'}`;
-      const carryName = isOwner ? `${curMem.name} (Chủ show)` : getMember(sh.ownerId).name;
-      if (!yearCarryByBoss.has(carryKey)) {
-        yearCarryByBoss.set(carryKey, { key: carryKey, name: carryName, isOwner, count: 0, amount: 0, months: new Set() });
+      if (!yearCarryByBoss.has(entityKey)) {
+        yearCarryByBoss.set(entityKey, {
+          key: entityKey,
+          name: entityName,
+          bg: entityBg,
+          isOwner,
+          isUnnamedClient,
+          count: 0,
+          amount: 0,
+          months: new Set()
+        });
       }
-      const cEntry = yearCarryByBoss.get(carryKey);
+      const cEntry = yearCarryByBoss.get(entityKey);
       cEntry.count++;
       cEntry.amount += pendingForCarry;
       if (shMonth) cEntry.months.add(shMonth);
@@ -518,10 +554,11 @@ export function renderDebtTabHtml() {
                 <div class="text-[10.5px] text-slate-400 py-3 text-center">Không có dữ liệu trong kỳ</div>
               ` : entitySummaryList.map(g => {
                 const isSelected = selectedBossKey === g.key;
+                const safeKey = escapeHtml(String(g.key || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
                 return `
                   <button
                     type="button"
-                    onclick="ownerActions.setBossFilter('${escapeHtml(g.key)}')"
+                    onclick="ownerActions.setBossFilter('${safeKey}')"
                     class="w-full text-left px-2.5 py-2 rounded-[5px] border transition space-y-1 cursor-pointer ${
                       isSelected
                         ? 'bg-[#f0fdfa] border-[#38cab3]'
@@ -531,8 +568,12 @@ export function renderDebtTabHtml() {
                     <div class="flex items-center justify-between gap-2 text-[11px]">
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span style="background:${g.bg}" class="w-2 h-2 rounded-full shrink-0"></span>
-                        <span class="font-bold text-[#181a20] truncate">${escapeHtml(g.name)}</span>
-                        ${g.isOwner ? `<span class="px-1 py-[1px] rounded-[3px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[8.5px] font-bold shrink-0">KH</span>` : ''}
+                        <span class="font-bold text-[#181a20] truncate" title="${escapeHtml(g.name)}${g.isUnnamedClient ? ' (Chưa ghi khách hàng)' : ''}">${escapeHtml(g.name)}</span>
+                        ${g.isOwner
+                          ? (g.isUnnamedClient
+                            ? `<span class="px-1 py-[1px] rounded-[3px] bg-[#f1f5f9] border border-[#dce2ea] text-slate-500 text-[8px] font-bold shrink-0">Chưa KH</span>`
+                            : `<span class="px-1 py-[1px] rounded-[3px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[8.5px] font-bold shrink-0">KH</span>`)
+                          : ''}
                       </div>
                       <span class="text-[9.5px] font-semibold text-slate-500 shrink-0">${g.showCount} show</span>
                     </div>
@@ -581,10 +622,14 @@ export function renderDebtTabHtml() {
                   ${displayCarryList.map(c => {
                     const isCarrySelected = Boolean(state.ownerAllMonths && isUnsettledTab && selectedBossKey === c.key);
                     const monthsLabel = fmtMonthsTag(c.months);
+                    const subMetaText = c.isUnnamedClient
+                      ? (monthsLabel ? `${monthsLabel} • Chưa ghi khách hàng` : 'Chưa ghi khách hàng')
+                      : monthsLabel;
+                    const safeCarryKey = escapeHtml(String(c.key || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
                     return `
                       <button
                         type="button"
-                        onclick="ownerActions.openCarryDebtFilter('${escapeHtml(c.key)}')"
+                        onclick="ownerActions.openCarryDebtFilter('${safeCarryKey}')"
                         class="w-full text-left px-2.5 py-1.5 rounded-[5px] border transition space-y-0.5 cursor-pointer ${
                           isCarrySelected
                             ? 'bg-[#fffbeb] border-[#f59e0b]'
@@ -592,10 +637,19 @@ export function renderDebtTabHtml() {
                         }"
                       >
                         <div class="flex items-center justify-between gap-2 text-[10.5px]">
-                          <span class="font-bold text-[#181a20] truncate">${escapeHtml(c.name)} <span class="text-slate-400 font-normal">(${c.count})</span></span>
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span style="background:${c.bg || '#334155'}" class="w-2 h-2 rounded-full shrink-0"></span>
+                            <span class="font-bold text-[#181a20] truncate" title="${escapeHtml(c.name)}${c.isUnnamedClient ? ' (Chưa ghi khách hàng)' : ''}">${escapeHtml(c.name)}</span>
+                            ${c.isOwner
+                              ? (c.isUnnamedClient
+                                ? `<span class="px-1 py-[1px] rounded-[3px] bg-[#f1f5f9] border border-[#dce2ea] text-slate-500 text-[8px] font-bold shrink-0">Chưa KH</span>`
+                                : `<span class="px-1 py-[1px] rounded-[3px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[8px] font-bold shrink-0">KH</span>`)
+                              : ''}
+                            <span class="text-slate-400 font-normal shrink-0">(${c.count})</span>
+                          </div>
                           <span class="font-bold text-[#dc2626] shrink-0">${fmtCompact(c.amount)}</span>
                         </div>
-                        ${monthsLabel ? `<div class="text-[9.5px] font-medium text-slate-500 truncate">${escapeHtml(monthsLabel)}</div>` : ''}
+                        ${subMetaText ? `<div class="text-[9.5px] font-medium text-slate-500 pl-3.5 truncate">${escapeHtml(subMetaText)}</div>` : ''}
                       </button>
                     `;
                   }).join('')}
