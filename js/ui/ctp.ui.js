@@ -10,7 +10,8 @@ const CTP_SVG = {
   save: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`,
   empty: `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></svg>`,
   qr: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>`,
-  camera: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`
+  camera: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+  close: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
 };
 
 function shouldCountShowMoney(sh) {
@@ -557,20 +558,23 @@ export function renderCtpBillModalHtml() {
   };
 
   return `
-    <div onclick="ctpActions.closeBillModal()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-2.5 sm:p-4 tabular-nums">
-      <div onclick="event.stopPropagation()" id="ctp-bill-capture-area" class="bg-white w-full max-w-2xl rounded-xl border border-[#eaedf1] p-3 sm:p-4 space-y-2.5 text-xs shadow-2xl flex flex-col max-h-[90dvh]">
-        <div class="as-bill-modal-head flex justify-between items-center border-b border-[#eaedf1] pb-2 shrink-0 gap-2">
-          <div class="min-w-0 flex items-center gap-2">
-            <span class="w-[3px] h-4 rounded-full bg-[#38cab3] shrink-0"></span>
+    <div onclick="ctpActions.closeBillModal()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-2.5 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" id="ctp-bill-capture-area" class="as-sheet-slide-up bg-white w-full max-w-2xl rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden text-xs text-[#22252f]">
+        <div class="as-bill-modal-head flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
             <div class="min-w-0">
-              <h3 class="font-bold text-xs sm:text-sm text-[#22252f] truncate">BẢNG CTP THÁNG ${bm.month}/${state.selectedYear}</h3>
-              <p class="text-[11px] text-slate-500 truncate">Nhân sự: <b class="text-[#22252f]">${escapeHtml(memberNickname)}</b> • Sếp: <b class="text-[#1d8f7d]">${escapeHtml(bm.ownerTitle)}</b></p>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#22252f] text-white text-[9px] font-bold uppercase tracking-wide shrink-0">BILL CTP</span>
+                <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Tháng ${bm.month}/${state.selectedYear}</h3>
+              </div>
+              <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">Nhân sự: <b class="text-[#181a20]">${escapeHtml(memberNickname)}</b> • Sếp: <b class="text-[#0f766e]">${escapeHtml(bm.ownerTitle)}</b></p>
             </div>
           </div>
-          <button type="button" data-html2canvas-ignore="true" onclick="ctpActions.closeBillModal()" class="w-7 h-7 rounded-[5px] bg-[#f8f9fa] hover:bg-slate-100 border border-[#eaedf1] text-slate-700 shrink-0 cursor-pointer">✕</button>
+          <button type="button" data-html2canvas-ignore="true" onclick="ctpActions.closeBillModal()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] inline-flex items-center justify-center shrink-0 cursor-pointer transition">${CTP_SVG.close}</button>
         </div>
 
-        <div class="as-bill-modal-body contents">
+        <div class="as-bill-modal-body flex-1 min-h-0 flex flex-col p-3.5 sm:p-4 gap-3 overflow-hidden bg-white">
           <div style="-webkit-overflow-scrolling: touch;" class="as-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-[#dce2ea] rounded-[6px]">
             <table class="ctp-bill-capture-table w-full min-w-[540px] border-collapse text-[11px]">
               <thead class="sticky top-0 bg-[#22252f] text-white font-bold text-[10px] uppercase">
@@ -604,26 +608,24 @@ export function renderCtpBillModalHtml() {
             </table>
           </div>
 
-          <div class="as-bill-side-col contents">
-            ${qrUrl ? `
-              <div class="as-bill-qr-box flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#eaedf1] shrink-0">
-                <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
-                  <div class="font-bold text-[#22252f] uppercase whitespace-nowrap inline-flex items-center gap-1.5">${CTP_SVG.qr}<span>Quét mã VietQR</span></div>
-                  <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#22252f]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
-                  <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#22252f]">${escapeHtml(bankHolderName)}</b></div>
-                  <div class="truncate text-slate-600">Số TK: <b class="text-[#1d8f7d]">${escapeHtml(prof.bankAcc)}</b></div>
-                </div>
-                <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#eaedf1] shrink-0" />
+          ${qrUrl ? `
+            <div class="as-bill-qr-box flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] shrink-0">
+              <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
+                <div class="font-bold text-[#22252f] uppercase whitespace-nowrap inline-flex items-center gap-1.5">${CTP_SVG.qr}<span>Quét mã VietQR</span></div>
+                <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#22252f]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
+                <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#22252f]">${escapeHtml(bankHolderName)}</b></div>
+                <div class="truncate text-slate-600">Số TK: <b class="text-[#1d8f7d]">${escapeHtml(prof.bankAcc)}</b></div>
               </div>
-            ` : ''}
-
-            <div data-html2canvas-ignore="true" class="as-bill-actions-grid grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
-              <button type="button" onclick="ctpActions.captureBillImage()" class="bg-[#f7b731] hover:bg-[#e5a620] text-[#22252f] font-bold py-2 rounded-[5px] text-[11px] inline-flex items-center justify-center gap-1 transition cursor-pointer">${CTP_SVG.camera}<span>Chụp Ảnh</span></button>
-              <button type="button" onclick="ctpActions.copyBillText()" class="bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold py-2 rounded-[5px] text-[11px] transition cursor-pointer">Copy Zalo</button>
-              <button type="button" onclick="ctpActions.copyExcelTable()" class="bg-[#22252f] hover:bg-slate-800 text-white font-bold py-2 rounded-[5px] text-[11px] transition cursor-pointer">Copy Bảng</button>
-              <button type="button" onclick="ctpActions.exportBillExcelFile()" class="bg-[#f1f4f9] hover:bg-slate-200 text-[#22252f] border border-[#dce2ea] font-bold py-2 rounded-[5px] text-[11px] transition cursor-pointer">Tải .XLSX</button>
+              <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#dce2ea] shrink-0" />
             </div>
-          </div>
+          ` : ''}
+        </div>
+
+        <div data-html2canvas-ignore="true" style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="as-bill-actions-grid px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
+          <button type="button" onclick="ctpActions.captureBillImage()" class="h-8 bg-[#f7b731] hover:bg-[#e5a620] text-[#181a20] font-bold rounded-[5px] text-[11px] inline-flex items-center justify-center gap-1 transition cursor-pointer">${CTP_SVG.camera}<span>Chụp Ảnh</span></button>
+          <button type="button" onclick="ctpActions.copyBillText()" class="h-8 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Zalo</button>
+          <button type="button" onclick="ctpActions.copyExcelTable()" class="h-8 bg-[#22252f] hover:bg-slate-800 text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Bảng</button>
+          <button type="button" onclick="ctpActions.exportBillExcelFile()" class="h-8 bg-white hover:bg-slate-100 text-[#181a20] border border-[#dce2ea] font-bold rounded-[5px] text-[11px] transition cursor-pointer">Tải .XLSX</button>
         </div>
       </div>
     </div>
