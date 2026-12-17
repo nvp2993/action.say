@@ -1371,6 +1371,39 @@ window.ctpActions = {
   },
   setMonth(m) { state.ctpMonth = Number(m); renderApp(); },
   setOwner(o) { state.ctpOwnerId = o; renderApp(); },
+    _markShowDirty(id) {
+    if (!id) return;
+    if (!state.ctpDirtyShows || typeof state.ctpDirtyShows !== 'object') state.ctpDirtyShows = {};
+    state.ctpDirtyShows[id] = true;
+    state.hasDirtyFinanceChanges = true;
+    const bar = document.getElementById(`ctp-save-show-bar-${id}`);
+    if (bar) {
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+    }
+  },
+  async saveShowCtp(showId) {
+    if (!showId) return;
+    if (state.ctpDirtyShows && typeof state.ctpDirtyShows === 'object') {
+      delete state.ctpDirtyShows[showId];
+    }
+    if (state.ctpEditingExtraKey && String(state.ctpEditingExtraKey).startsWith(`${showId}_`)) {
+      state.ctpEditingExtraKey = null;
+      state._ctpEditingExtraMeta = null;
+    }
+    state.isTypingFinanceInput = false;
+    state.hasDirtyFinanceChanges = Object.keys(state.ctpDirtyShows || {}).length > 0;
+    const sh = findAnyCtpShow(showId);
+    try {
+      await saveCtpState(true);
+      renderApp();
+      showToast(`Đã lưu CTP show "${sh?.location || ''}"!`);
+    } catch (err) {
+      this._markShowDirty(showId);
+      renderApp();
+      showToast('Lỗi lưu CTP: ' + (err?.message || err), 'error');
+    }
+  },
   toggleTask(id, k) {
     if (!state.ctpItems[id]) state.ctpItems[id] = { tasks: {}, extras: [] };
     if (!state.ctpItems[id].tasks) state.ctpItems[id].tasks = {};
@@ -1380,8 +1413,7 @@ window.ctpActions = {
     } else {
       state.ctpItems[id].tasks[k] = getDefaultRateForTask(k, findAnyCtpShow(id));
     }
-    state.hasDirtyFinanceChanges = true;
-    saveCtpState();
+    this._markShowDirty(id);
     renderApp();
   },
   handleTaskPriceInput(id, k, el) {
@@ -1389,7 +1421,7 @@ window.ctpActions = {
     const num = parseFlexibleMoneyInput(el.value);
     if (!state.ctpItems[id]) state.ctpItems[id] = { tasks: {}, extras: [] };
     state.ctpItems[id].tasks[k] = num;
-    state.hasDirtyFinanceChanges = true;
+    this._markShowDirty(id);
     this._refreshLiveTotals(id);
   },
   finishTaskPriceInput(id, k, el) {
@@ -1397,10 +1429,9 @@ window.ctpActions = {
     if (!state.ctpItems[id]) state.ctpItems[id] = { tasks: {}, extras: [] };
     state.ctpItems[id].tasks[k] = num;
     el.value = formatCompactMoneyPlain(num);
-    state.hasDirtyFinanceChanges = true;
+    this._markShowDirty(id);
     state.isTypingFinanceInput = false;
     this._refreshLiveTotals(id);
-    saveCtpState();
   },
   startEditExtra(key, shId = '', expId = '') {
     state.ctpEditingExtraKey = key;
@@ -1622,18 +1653,33 @@ window.ctpActions = {
     renderApp();
     showToast(count > 0 ? `⚡ Đã tự điền ${count} nhiệm vụ theo vai trò!` : 'ℹ️ Không có nhiệm vụ mới nào cần điền thêm.');
   },
-  saveNow() {
+ saveNow() {
     state.ctpEditingExtraKey = null;
+    state.ctpDirtyShows = {};
     state.hasDirtyFinanceChanges = false;
     saveCtpState(true);
     renderApp();
-    showToast('💾 Đã lưu CTP lên Cloud!');
+    showToast('Đã lưu toàn bộ CTP lên Cloud!');
   },
   generateBill() {
     playStudioSound('lum');
     const uid = state.currentUserId;
     const shows = getCombinedCtpShows();
     const labelMap = { quay: 'Quay', dung: 'Dựng', chup: 'Chụp', lamhinh: 'Làm hình', flycam: 'Flycam', gimbal: 'Gimbal' };
+    const formatBillDateRange = (sh) => {
+      const dates = getShowActiveDates(sh);
+      if (!dates.length) return formatDayMonth(sh.startDate);
+      if (dates.length === 1) return formatDayMonth(dates[0]);
+      if (isContiguousIsoList(dates)) {
+        const first = dates[0].split('-').map(Number);
+        const last = dates[dates.length - 1].split('-').map(Number);
+        if (first[1] === last[1] && first[0] === last[0]) {
+          return `${first[2]}-${last[2]}/${first[1]}`;
+        }
+        return `${first[2]}/${first[1]}-${last[2]}/${last[1]}`;
+      }
+      return dates.map(d => formatDayMonth(d)).join(', ');
+    };
     let total = 0;
     const rows = shows.map((sh, i) => {
       const it = state.ctpItems[sh.id] || { tasks: {}, extras: [] };
@@ -1644,7 +1690,7 @@ window.ctpActions = {
       const showSum = activeTasks.reduce((s, [, v]) => s + (Number(v) || 0), 0)
         + myExtras.reduce((s, e) => s + (Number(e.amount) || 0), 0);
       total += showSum;
-      return { stt: i + 1, dateLabel: formatDayMonth(sh.startDate), location: sh.location, taskBulletsCompact, extraBulletsCompact, showSum };
+      return { stt: i + 1, dateLabel: formatBillDateRange(sh), location: sh.location, taskBulletsCompact, extraBulletsCompact, showSum };
     });
     state.ctpBillModal = {
       month: state.ctpMonth,
