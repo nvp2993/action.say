@@ -423,7 +423,7 @@ export function renderDebtTabHtml() {
 
           <div class="bg-white p-3 rounded-[6px] border border-[#dce2ea] space-y-2 text-[10.5px]">
             <div class="flex items-center justify-between pb-1.5 border-b border-[#eaedf1]">
-              <span class="font-bold text-[#181a20]">Đối chiếu theo Chủ show</span>
+              <span class="font-bold text-[#181a20]">Theo Chủ show <span class="font-semibold text-slate-400">(${state.ownerAllMonths ? `Cả năm` : `T${state.ownerMonth}`})</span></span>
               ${selectedBossKey !== 'all' ? `
                 <button type="button" onclick="ownerActions.setBossFilter('all')" class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] hover:bg-slate-200 text-[#181a20] font-bold text-[9.5px] cursor-pointer transition">Xem tất cả</button>
               ` : `
@@ -431,7 +431,7 @@ export function renderDebtTabHtml() {
               `}
             </div>
 
-            <div class="space-y-1 max-h-56 overflow-y-auto custom-scroll pr-0.5">
+            <div class="space-y-1 max-h-80 overflow-y-auto custom-scroll pr-0.5">
               ${bossSummaryList.length === 0 ? `
                 <div class="text-[10.5px] text-slate-400 py-3 text-center">Không có dữ liệu trong kỳ</div>
               ` : bossSummaryList.map(g => {
