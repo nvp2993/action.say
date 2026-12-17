@@ -132,9 +132,24 @@ export function renderDebtTabHtml() {
   const uid = state.currentUserId;
   const curMem = getMember(uid);
 
+  const getOwnerClientInfo = (sh) => {
+    const rawPartner = String(sh?.partner || '').trim();
+    if (rawPartner) {
+      return {
+        key: `client:${rawPartner.toLowerCase()}`,
+        label: rawPartner
+      };
+    }
+    const cleanLoc = sh?.isHold ? cleanHoldTitle(sh.location) : String(sh?.location || '').trim();
+    return {
+      key: `client_show:${sh.id}`,
+      label: cleanLoc || 'Khách lẻ'
+    };
+  };
+
+  const prevCarryByBoss = new Map();
   let prevCarryCount = 0;
   let prevCarryAmount = 0;
-  const prevCarryMonths = new Set();
 
   if (!state.ownerAllMonths && Number(state.ownerMonth) > 1) {
     (state.shows || []).forEach(sh => {
@@ -145,6 +160,9 @@ export function renderDebtTabHtml() {
       if (!shouldCountShowMoney(sh)) return;
 
       const isOwner = sh.ownerId === uid;
+      const key = isOwner ? `self_owner:${uid}` : `boss:${sh.ownerId || 'unknown'}`;
+      const bossName = isOwner ? `${curMem.name} (Chủ show)` : getMember(sh.ownerId).name;
+
       let pending = 0;
       let isUnsettled = false;
       if (isOwner) {
@@ -164,14 +182,16 @@ export function renderDebtTabHtml() {
       if (isUnsettled && pending > 0) {
         prevCarryCount++;
         prevCarryAmount += pending;
-        if (m) prevCarryMonths.add(m);
+        if (!prevCarryByBoss.has(key)) {
+          prevCarryByBoss.set(key, { key, name: bossName, isOwner, count: 0, amount: 0, months: new Set() });
+        }
+        const entry = prevCarryByBoss.get(key);
+        entry.count++;
+        entry.amount += pending;
+        if (m) entry.months.add(m);
       }
     });
   }
-
-  const prevCarryMonthsText = prevCarryMonths.size
-    ? Array.from(prevCarryMonths).sort((a, b) => a - b).map(mo => `T${mo}`).join(', ')
-    : '';
 
   const allInvolved = (state.shows || []).filter(sh => {
     if (!sh || sh.isCancelled || !sh.startDate) return false;
@@ -243,52 +263,108 @@ export function renderDebtTabHtml() {
     return Array.from(mSet).sort((a, b) => a - b).map(mo => `T${mo}`).join(', ');
   };
 
-  // Chỉ tổng hợp đúng các show thuộc kỳ đang chọn (không cộng chéo tháng cũ vào đây)
-  const bossMap = new Map();
+  // Khối 1: Gom theo Chủ show (show đi CTP) và theo Khách hàng (show mình làm chủ show)
+  const entityMap = new Map();
+  // Khối 2 (khi xem Cả năm): Gom nợ cộng dồn theo Chủ show để tra cứu giống lúc xem tháng
+  const yearCarryByBoss = new Map();
+
   allInvolved.forEach(sh => {
     const isOwner = sh.ownerId === uid;
-    const key = isOwner ? `self_owner:${uid}` : `boss:${sh.ownerId || 'unknown'}`;
-    if (!bossMap.has(key)) {
+    const shMonth = Number(String(sh.startDate || '').split('-')[1]) || 0;
+
+    let entityKey = '';
+    let entityName = '';
+    let entityBg = '#38cab3';
+
+    if (isOwner) {
+      const clientInfo = getOwnerClientInfo(sh);
+      entityKey = clientInfo.key;
+      entityName = clientInfo.label;
+      entityBg = '#0f766e';
+    } else {
       const ownerMem = getMember(sh.ownerId);
-      bossMap.set(key, {
-        key,
-        name: isOwner ? `${curMem.name} (Chủ show)` : ownerMem.name,
-        bg: ownerMem?.bg || '#334155',
+      entityKey = `boss:${sh.ownerId || 'unknown'}`;
+      entityName = ownerMem.name;
+      entityBg = ownerMem?.bg || '#334155';
+    }
+
+    if (!entityMap.has(entityKey)) {
+      entityMap.set(entityKey, {
+        key: entityKey,
+        name: entityName,
+        bg: entityBg,
         isOwner,
         showCount: 0,
-        unsettledCount: 0,
-        billOrProfit: 0,
-        pendingAmount: 0,
-        unsettledMonths: new Set()
+        settledCount: 0,
+        billOrPrice: 0,
+        pendingAmount: 0
       });
     }
-    const g = bossMap.get(key);
+
+    const g = entityMap.get(entityKey);
     g.showCount++;
     if (!shouldCountShowMoney(sh)) return;
 
-    const shMonth = Number(String(sh.startDate || '').split('-')[1]) || 0;
+    let pendingForCarry = 0;
+    let isUnsettledForCarry = false;
+
     if (isOwner) {
       const m = calculateOwnerShowMetrics(sh);
-      g.billOrProfit += m.netProfit;
-      if (m.rec.status !== 'settled') {
-        g.unsettledCount++;
+      g.billOrPrice += m.clientPrice;
+      if (m.rec.status === 'settled') {
+        g.settledCount++;
+      } else {
         g.pendingAmount += m.remainingClientDebt;
-        if (shMonth) g.unsettledMonths.add(shMonth);
+        if (m.remainingClientDebt > 0) {
+          pendingForCarry = m.remainingClientDebt;
+          isUnsettledForCarry = true;
+        }
       }
     } else {
       const cm = calculateCrewShowMetrics(sh);
-      g.billOrProfit += cm.grossCtp;
-      if (!cm.isSettled) {
-        g.unsettledCount++;
+      g.billOrPrice += cm.grossCtp;
+      if (cm.isSettled) {
+        g.settledCount++;
+      } else {
         g.pendingAmount += cm.pendingCtpDebt;
-        if (shMonth) g.unsettledMonths.add(shMonth);
+        if (cm.pendingCtpDebt > 0) {
+          pendingForCarry = cm.pendingCtpDebt;
+          isUnsettledForCarry = true;
+        }
       }
+    }
+
+    if (isUnsettledForCarry && pendingForCarry > 0) {
+      const carryKey = isOwner ? `self_owner:${uid}` : `boss:${sh.ownerId || 'unknown'}`;
+      const carryName = isOwner ? `${curMem.name} (Chủ show)` : getMember(sh.ownerId).name;
+      if (!yearCarryByBoss.has(carryKey)) {
+        yearCarryByBoss.set(carryKey, { key: carryKey, name: carryName, isOwner, count: 0, amount: 0, months: new Set() });
+      }
+      const cEntry = yearCarryByBoss.get(carryKey);
+      cEntry.count++;
+      cEntry.amount += pendingForCarry;
+      if (shMonth) cEntry.months.add(shMonth);
     }
   });
 
-  const bossSummaryList = Array.from(bossMap.values())
-    .filter(g => (isUnsettledTab ? g.pendingAmount > 0 : true))
+  const entitySummaryList = Array.from(entityMap.values())
+    .filter(g => {
+      if (isUnsettledTab) return g.pendingAmount > 0;
+      if (filterMode === 'role_owner') return g.isOwner;
+      if (filterMode === 'role_crew') return !g.isOwner;
+      if (filterMode === 'settled') return g.settledCount > 0;
+      return true;
+    })
     .sort((a, b) => b.pendingAmount - a.pendingAmount || b.showCount - a.showCount);
+
+  const prevCarryList = Array.from(prevCarryByBoss.values())
+    .sort((a, b) => b.amount - a.amount || b.count - a.count);
+  const yearCarryList = Array.from(yearCarryByBoss.values())
+    .sort((a, b) => b.amount - a.amount || b.count - a.count);
+
+  const displayCarryList = state.ownerAllMonths ? yearCarryList : prevCarryList;
+  const displayCarryCount = displayCarryList.reduce((s, item) => s + item.count, 0);
+  const displayCarryAmount = displayCarryList.reduce((s, item) => s + item.amount, 0);
 
   let statCards = [];
   if (filterMode === 'role_owner') {
@@ -331,7 +407,13 @@ export function renderDebtTabHtml() {
   const filtered = allInvolved.filter(sh => {
     const isOwner = sh.ownerId === uid;
     const bossKey = isOwner ? `self_owner:${uid}` : `boss:${sh.ownerId || 'unknown'}`;
-    if (selectedBossKey !== 'all' && bossKey !== selectedBossKey) return false;
+    if (selectedBossKey !== 'all') {
+      if (selectedBossKey.startsWith('client:') || selectedBossKey.startsWith('client_show:')) {
+        if (!isOwner || getOwnerClientInfo(sh).key !== selectedBossKey) return false;
+      } else if (bossKey !== selectedBossKey) {
+        return false;
+      }
+    }
     const settled = isOwner ? calculateOwnerShowMetrics(sh).rec.status === 'settled' : calculateCrewShowMetrics(sh).isSettled;
     if (filterMode === 'role_owner') return isOwner;
     if (filterMode === 'role_crew') return !isOwner;
@@ -422,21 +504,20 @@ export function renderDebtTabHtml() {
           </div>
 
           <div class="bg-white p-3 rounded-[6px] border border-[#dce2ea] space-y-2 text-[10.5px]">
-            <div class="flex items-center justify-between pb-1.5 border-b border-[#eaedf1]">
-              <span class="font-bold text-[#181a20]">Theo Chủ show <span class="font-semibold text-slate-400">(${state.ownerAllMonths ? `Cả năm` : `T${state.ownerMonth}`})</span></span>
+            <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-[#eaedf1]">
+              <span class="font-bold text-[#181a20] truncate">Chủ show &amp; Khách hàng <span class="font-semibold text-slate-400">(${state.ownerAllMonths ? 'Cả năm' : `T${state.ownerMonth}`})</span></span>
               ${selectedBossKey !== 'all' ? `
-                <button type="button" onclick="ownerActions.setBossFilter('all')" class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] hover:bg-slate-200 text-[#181a20] font-bold text-[9.5px] cursor-pointer transition">Xem tất cả</button>
+                <button type="button" onclick="ownerActions.setBossFilter('all')" class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] hover:bg-slate-200 text-[#181a20] font-bold text-[9.5px] shrink-0 cursor-pointer transition">Xem tất cả</button>
               ` : `
-                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] text-slate-600 font-bold text-[9.5px]">${bossSummaryList.length} sếp</span>
+                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] text-slate-600 font-bold text-[9.5px] shrink-0">${entitySummaryList.length}</span>
               `}
             </div>
 
-            <div class="space-y-1 max-h-80 overflow-y-auto custom-scroll pr-0.5">
-              ${bossSummaryList.length === 0 ? `
+            <div class="space-y-1 max-h-64 overflow-y-auto custom-scroll pr-0.5">
+              ${entitySummaryList.length === 0 ? `
                 <div class="text-[10.5px] text-slate-400 py-3 text-center">Không có dữ liệu trong kỳ</div>
-              ` : bossSummaryList.map(g => {
+              ` : entitySummaryList.map(g => {
                 const isSelected = selectedBossKey === g.key;
-                const combinedPending = g.pendingAmount + g.prevCarryAmount;
                 return `
                   <button
                     type="button"
@@ -451,22 +532,18 @@ export function renderDebtTabHtml() {
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span style="background:${g.bg}" class="w-2 h-2 rounded-full shrink-0"></span>
                         <span class="font-bold text-[#181a20] truncate">${escapeHtml(g.name)}</span>
+                        ${g.isOwner ? `<span class="px-1 py-[1px] rounded-[3px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[8.5px] font-bold shrink-0">KH</span>` : ''}
                       </div>
-                      <span class="text-[9.5px] font-semibold text-slate-500 shrink-0">${g.showCount} show${g.prevCarryCount > 0 ? ` + ${g.prevCarryCount} cũ` : ''}</span>
+                      <span class="text-[9.5px] font-semibold text-slate-500 shrink-0">${g.showCount} show</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 text-[10px]">
                       <span class="text-slate-600">
-                        ${g.isOwner ? 'Lãi:' : 'Bill:'} <b class="text-[#181a20]">${fmtCompact(g.billOrProfit)}</b>
+                        ${g.isOwner ? 'Báo:' : 'Bill:'} <b class="text-[#181a20]">${fmtCompact(g.billOrPrice)}</b>
                       </span>
-                      <span class="font-bold shrink-0 ${combinedPending > 0 ? 'text-[#dc2626]' : 'text-[#0f766e]'}">
-                        ${combinedPending > 0 ? `Chờ ${fmtCompact(combinedPending)}` : 'Đã xong'}
+                      <span class="font-bold shrink-0 ${g.pendingAmount > 0 ? 'text-[#dc2626]' : 'text-[#0f766e]'}">
+                        ${g.pendingAmount > 0 ? `Chờ ${fmtCompact(g.pendingAmount)}` : 'Đã xong'}
                       </span>
                     </div>
-                    ${g.prevCarryAmount > 0 ? `
-                      <div class="text-[9.5px] font-semibold text-[#b46905]">
-                        Cộng dồn: +${fmtCompact(g.prevCarryAmount)} (${g.prevCarryCount} show)
-                      </div>
-                    ` : ''}
                   </button>
                 `;
               }).join('')}
@@ -475,72 +552,57 @@ export function renderDebtTabHtml() {
 
           <div class="bg-white p-3 rounded-[6px] border border-[#dce2ea] space-y-2 text-[10.5px]">
             <div class="flex items-center justify-between pb-1.5 border-b border-[#eaedf1]">
-              <span class="font-bold text-[#181a20]">Theo Chủ show <span class="font-semibold text-slate-400">(${state.ownerAllMonths ? `Cả năm` : `T${state.ownerMonth}`})</span></span>
-              ${selectedBossKey !== 'all' ? `
-                <button type="button" onclick="ownerActions.setBossFilter('all')" class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] hover:bg-slate-200 text-[#181a20] font-bold text-[9.5px] cursor-pointer transition">Xem tất cả</button>
-              ` : `
-                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] text-slate-600 font-bold text-[9.5px]">${bossSummaryList.length} sếp</span>
-              `}
+              <span class="font-bold text-[#181a20]">Công nợ cộng dồn</span>
+              <span class="font-semibold text-[10px] text-slate-400">${state.ownerAllMonths ? `Cả năm ${state.selectedYear}` : `T1–T${Math.max(0, Number(state.ownerMonth) - 1)}`}</span>
             </div>
 
-            <div class="space-y-1 max-h-64 overflow-y-auto custom-scroll pr-0.5">
-              ${bossSummaryList.length === 0 ? `
-                <div class="text-[10.5px] text-slate-400 py-3 text-center">${isUnsettledTab ? 'Không còn khoản nợ nào trong kỳ' : 'Không có dữ liệu trong kỳ'}</div>
-              ` : bossSummaryList.map(g => {
-                const isSelected = selectedBossKey === g.key;
-                const monthsStr = fmtMonthsTag(g.unsettledMonths);
-                return `
-                  <button
-                    type="button"
-                    onclick="ownerActions.setBossFilter('${escapeHtml(g.key)}')"
-                    class="w-full text-left px-2.5 py-2 rounded-[5px] border transition space-y-1 cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#f0fdfa] border-[#38cab3]'
-                        : 'bg-[#f8f9fa] hover:bg-slate-100 border-[#eaedf1]'
-                    }"
-                  >
-                    <div class="flex items-center justify-between gap-2 text-[11px]">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span style="background:${g.bg}" class="w-2 h-2 rounded-full shrink-0"></span>
-                        <span class="font-bold text-[#181a20] truncate">${escapeHtml(g.name)}</span>
-                      </div>
-                      <span class="text-[9.5px] font-semibold text-slate-500 shrink-0">${isUnsettledTab ? g.unsettledCount : g.showCount} show</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 text-[10px]">
-                      ${isUnsettledTab ? `
-                        <span class="text-slate-500 truncate">${escapeHtml(monthsStr || (state.ownerAllMonths ? 'Cả năm' : `T${state.ownerMonth}`))}</span>
-                        <span class="font-bold shrink-0 text-[#dc2626]">Chờ ${fmtCompact(g.pendingAmount)}</span>
-                      ` : `
-                        <span class="text-slate-600">
-                          ${g.isOwner ? 'Lãi:' : 'Bill:'} <b class="text-[#181a20]">${fmtCompact(g.billOrProfit)}</b>
-                        </span>
-                        <span class="font-bold shrink-0 ${g.pendingAmount > 0 ? 'text-[#dc2626]' : 'text-[#0f766e]'}">
-                          ${g.pendingAmount > 0 ? `Chờ ${fmtCompact(g.pendingAmount)}` : 'Đã xong'}
-                        </span>
-                      `}
-                    </div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
+            ${displayCarryAmount <= 0 ? `
+              <div class="text-[10.5px] text-[#0f766e] font-semibold py-2 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1]">
+                ${state.ownerAllMonths ? `Không có công nợ treo trong năm ${state.selectedYear}` : 'Không có công nợ cộng dồn từ tháng trước'}
+              </div>
+            ` : `
+              <div class="space-y-1.5">
+                <button
+                  type="button"
+                  onclick="ownerActions.openCarryDebtFilter('all')"
+                  class="w-full text-left p-2.5 rounded-[5px] bg-[#fffbeb] hover:bg-[#fef3c7] border border-[#fde68a] space-y-1 transition cursor-pointer"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-[#181a20]">${state.ownerAllMonths ? `Tổng treo cả năm ${state.selectedYear}` : 'Tổng treo tháng trước'}</span>
+                    <span class="font-extrabold text-[#dc2626] shrink-0">${fmtMoney(displayCarryAmount)}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[10px]">
+                    <span class="text-[#b46905]">${displayCarryCount} show chưa hoàn tất</span>
+                    <span class="font-bold text-[#0f766e] shrink-0">Lọc tất cả nợ →</span>
+                  </div>
+                </button>
+
+                <div class="space-y-1 max-h-56 overflow-y-auto custom-scroll pr-0.5">
+                  ${displayCarryList.map(c => {
+                    const isCarrySelected = Boolean(state.ownerAllMonths && isUnsettledTab && selectedBossKey === c.key);
+                    const monthsLabel = fmtMonthsTag(c.months);
+                    return `
+                      <button
+                        type="button"
+                        onclick="ownerActions.openCarryDebtFilter('${escapeHtml(c.key)}')"
+                        class="w-full text-left px-2.5 py-1.5 rounded-[5px] border transition space-y-0.5 cursor-pointer ${
+                          isCarrySelected
+                            ? 'bg-[#fffbeb] border-[#f59e0b]'
+                            : 'bg-[#f8f9fa] hover:bg-slate-100 border-[#eaedf1]'
+                        }"
+                      >
+                        <div class="flex items-center justify-between gap-2 text-[10.5px]">
+                          <span class="font-bold text-[#181a20] truncate">${escapeHtml(c.name)} <span class="text-slate-400 font-normal">(${c.count})</span></span>
+                          <span class="font-bold text-[#dc2626] shrink-0">${fmtCompact(c.amount)}</span>
+                        </div>
+                        ${monthsLabel ? `<div class="text-[9.5px] font-medium text-slate-500 truncate">${escapeHtml(monthsLabel)}</div>` : ''}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `}
           </div>
-
-          ${!state.ownerAllMonths && prevCarryCount > 0 ? `
-            <button
-              type="button"
-              onclick="ownerActions.openCarryDebtFilter('all')"
-              class="w-full text-left p-3 rounded-[6px] bg-[#fffbeb] hover:bg-[#fef3c7] border border-[#fde68a] space-y-1 transition cursor-pointer"
-            >
-              <div class="flex items-center justify-between gap-2 text-[10.5px]">
-                <span class="font-bold text-[#181a20]">Nợ tồn T1–T${Math.max(1, Number(state.ownerMonth) - 1)}</span>
-                <span class="font-extrabold text-[#dc2626] shrink-0">${fmtMoney(prevCarryAmount)}</span>
-              </div>
-              <div class="flex items-center justify-between gap-2 text-[10px]">
-                <span class="text-[#b46905] truncate">${prevCarryCount} show${prevCarryMonthsText ? ` • ${escapeHtml(prevCarryMonthsText)}` : ''}</span>
-                <span class="font-bold text-[#0f766e] shrink-0 whitespace-nowrap">Xem cả năm →</span>
-              </div>
-            </button>
-          ` : ''}
 
           <div class="mt-auto pt-1">
             <button type="button" onclick="ownerActions.openClientDebtBill()" style="border-radius: 5px !important;" class="w-full h-9 px-3 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[11px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
