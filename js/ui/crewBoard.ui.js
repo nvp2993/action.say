@@ -11,12 +11,6 @@ function formatIsoToDmy(isoStr) {
   return `${dd}/${mm}/${yyyy}`;
 }
 
-function getDayNumberFromIso(isoStr) {
-  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (!m) return '--';
-  return String(Number(m[3]));
-}
-
 function normalizeLocationKey(rawLabel) {
   const cleaned = String(rawLabel || '')
     .replace(/^⏳\s*GIỮ LỊCH:\s*/i, '')
@@ -75,8 +69,7 @@ export function renderCrewBoardTabHtml() {
 
   const startDmy = formatIsoToDmy(state.checkStart);
   const endDmy = formatIsoToDmy(state.checkEnd);
-  const startDayNum = getDayNumberFromIso(state.checkStart);
-  const endDayNum = getDayNumberFromIso(state.checkEnd);
+  const calIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 shrink-0 pointer-events-none"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`;
 
   const renderAvatarBox = (m) => {
     const prof = state.memberProfiles?.[m.id] || {};
@@ -91,62 +84,59 @@ export function renderCrewBoardTabHtml() {
     `;
   };
 
-  const statCards = [
-    { label: 'TỔNG NHÂN SỰ', val: `${totalCount} người`, wrapCls: 'bg-[#181a20] border-[#181a20] text-white', labelCls: 'text-slate-300', valCls: 'text-[#fbbf24]' },
-    { label: 'SẴN SÀNG ĐI SHOW', val: `${freeList.length} rảnh`, wrapCls: 'bg-white border-[#dce2ea] text-[#181a20]', labelCls: 'text-slate-400', valCls: 'text-[#0f766e]' },
-    { label: 'ĐANG CÓ LỊCH', val: `${busyList.length} bận`, wrapCls: 'bg-white border-[#dce2ea] text-[#181a20]', labelCls: 'text-slate-400', valCls: 'text-[#b45309]' },
-    { label: 'TỶ LỆ RẢNH', val: `${freePct}%`, wrapCls: 'bg-white border-[#dce2ea] text-[#181a20]', labelCls: 'text-slate-400', valCls: 'text-[#181a20]' }
-  ];
-
   return `
     <div
-      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
+      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased;"
       class="flex-1 flex flex-col min-h-0 bg-[#f4f6f9] text-xs tabular-nums"
     >
-      <!-- Thanh công cụ ngữ cảnh: Nút Quay lại Bảng + Bộ chọn khoảng ngày rộng rãi -->
-      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2.5 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-1.5 min-h-[40px]">
+      <!-- Thanh công cụ ngữ cảnh: Nút Quay lại bên trái + Bộ chọn ngày lớn, dễ chạm bên phải -->
+      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2.5 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-2 min-h-[44px]">
         <button
           type="button"
           onclick="appActions.setTab('matrix')"
-          class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
+          class="h-8 px-2.5 sm:px-3 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
         >
           <span>←</span>
           <span class="sm:hidden">Quay lại</span>
           <span class="hidden sm:inline">Quay lại Bảng</span>
         </button>
 
-        <div class="flex items-center justify-end min-w-0 flex-1 overflow-x-auto no-scrollbar">
-          <div class="inline-flex items-center gap-1 sm:gap-1.5 h-7 px-1.5 sm:px-2 bg-white border border-[#dce2ea] rounded-[5px] shrink-0">
-            <div class="flex items-center gap-1">
-              <span class="text-[9px] sm:text-[9.5px] font-bold text-slate-400 uppercase">Từ</span>
-              <span class="font-mono font-bold text-[10px] sm:text-[10.5px] text-[#181a20] tabular-nums">${escapeHtml(startDmy)}</span>
-              <label class="relative w-5 h-5 rounded-[4px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn từ ngày">
-                <span class="font-mono font-bold text-[9px] text-[#181a20] tabular-nums pointer-events-none">${escapeHtml(startDayNum)}</span>
-                <input
-                  type="date"
-                  aria-label="Từ ngày"
-                  value="${escapeHtml(state.checkStart)}"
-                  onchange="appActions.setCheckDate('checkStart', this.value)"
-                  class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                />
-              </label>
-            </div>
-            <span class="text-slate-400 font-bold text-[10px]">→</span>
-            <div class="flex items-center gap-1">
-              <span class="text-[9px] sm:text-[9.5px] font-bold text-slate-400 uppercase">Đến</span>
-              <span class="font-mono font-bold text-[10px] sm:text-[10.5px] text-[#181a20] tabular-nums">${escapeHtml(endDmy)}</span>
-              <label class="relative w-5 h-5 rounded-[4px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn đến ngày">
-                <span class="font-mono font-bold text-[9px] text-[#181a20] tabular-nums pointer-events-none">${escapeHtml(endDayNum)}</span>
-                <input
-                  type="date"
-                  aria-label="Đến ngày"
-                  min="${escapeHtml(state.checkStart)}"
-                  value="${escapeHtml(state.checkEnd)}"
-                  onchange="appActions.setCheckDate('checkEnd', this.value)"
-                  class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                />
-              </label>
-            </div>
+        <div class="flex items-center justify-end min-w-0 flex-1">
+          <div class="inline-flex items-center h-8 bg-white border border-[#dce2ea] rounded-[5px] overflow-hidden shadow-2xs max-w-full">
+            <label
+              title="Chọn ngày bắt đầu"
+              class="relative h-full px-2 sm:px-2.5 inline-flex items-center gap-1.5 hover:bg-[#f8f9fa] cursor-pointer transition select-none"
+            >
+              <span class="hidden sm:inline text-[10px] font-semibold text-slate-400">Từ</span>
+              <span class="text-[11.5px] sm:text-[12px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(startDmy)}</span>
+              ${calIconSvg}
+              <input
+                type="date"
+                aria-label="Từ ngày"
+                value="${escapeHtml(state.checkStart)}"
+                onchange="appActions.setCheckDate('checkStart', this.value)"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+
+            <span class="px-1 text-slate-300 font-bold text-[11px] select-none shrink-0">→</span>
+
+            <label
+              title="Chọn ngày kết thúc"
+              class="relative h-full px-2 sm:px-2.5 inline-flex items-center gap-1.5 hover:bg-[#f8f9fa] cursor-pointer transition select-none"
+            >
+              <span class="hidden sm:inline text-[10px] font-semibold text-slate-400">Đến</span>
+              <span class="text-[11.5px] sm:text-[12px] font-bold text-[#181a20] tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(endDmy)}</span>
+              ${calIconSvg}
+              <input
+                type="date"
+                aria-label="Đến ngày"
+                min="${escapeHtml(state.checkStart)}"
+                value="${escapeHtml(state.checkEnd)}"
+                onchange="appActions.setCheckDate('checkEnd', this.value)"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
           </div>
         </div>
       </div>
@@ -158,16 +148,16 @@ export function renderCrewBoardTabHtml() {
           <div class="bg-white p-3 rounded-[6px] border border-[#dce2ea] space-y-2 text-[11px]">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tổng quan quân số</span>
-              <span class="font-mono font-bold text-[#181a20]">${totalCount} thành viên</span>
+              <span class="font-bold text-[#181a20]">${totalCount} thành viên</span>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               <div class="px-2.5 py-1.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] flex items-center justify-between">
                 <span class="text-slate-500 font-medium">Sẵn sàng</span>
-                <span class="font-mono font-bold text-[#0f766e]">${freeList.length}</span>
+                <span class="font-bold text-[#0f766e]">${freeList.length}</span>
               </div>
               <div class="px-2.5 py-1.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] flex items-center justify-between">
                 <span class="text-slate-500 font-medium">Đang bận</span>
-                <span class="font-mono font-bold text-[#b45309]">${busyList.length}</span>
+                <span class="font-bold text-[#b45309]">${busyList.length}</span>
               </div>
             </div>
             <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden flex">
@@ -179,7 +169,7 @@ export function renderCrewBoardTabHtml() {
           <div class="bg-white p-3 rounded-[6px] border border-[#dce2ea] space-y-2">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Chạm nhanh nổ show</span>
-              <span class="font-mono font-bold text-[10px] text-[#0f766e]">${freeList.length} rảnh</span>
+              <span class="font-bold text-[10px] text-[#0f766e]">${freeList.length} rảnh</span>
             </div>
             ${freeList.length === 0 ? `
               <div class="text-[11px] text-slate-400 py-2 text-center">Toàn bộ ekip đều kín lịch</div>
@@ -199,7 +189,7 @@ export function renderCrewBoardTabHtml() {
           <div class="bg-white p-3 rounded-[6px] border border-[#dce2ea] space-y-2">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Lịch bận theo địa điểm</span>
-              <span class="font-mono font-bold text-[10px] text-[#b45309]">${busyByLocation.length} địa điểm</span>
+              <span class="font-bold text-[10px] text-[#b45309]">${busyByLocation.length} địa điểm</span>
             </div>
             ${busyByLocation.length === 0 ? `
               <div class="text-[11px] text-[#0f766e] font-semibold py-2 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1]">
@@ -211,7 +201,7 @@ export function renderCrewBoardTabHtml() {
                   <div class="px-2.5 py-1.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] space-y-1">
                     <div class="flex items-center justify-between gap-2">
                       <span class="font-bold text-[11px] text-[#181a20] truncate">${escapeHtml(grp.location)}</span>
-                      <span class="px-1.5 py-0.5 rounded-[4px] bg-[#fffbeb] border border-[#fde68a] font-mono font-bold text-[9.5px] text-[#b45309] shrink-0">${grp.members.length} người</span>
+                      <span class="px-1.5 py-0.5 rounded-[4px] bg-[#fffbeb] border border-[#fde68a] font-bold text-[9.5px] text-[#b45309] shrink-0">${grp.members.length} người</span>
                     </div>
                     <div class="flex flex-wrap gap-1">
                       ${grp.members.map(mem => `
@@ -228,14 +218,54 @@ export function renderCrewBoardTabHtml() {
         <!-- Main Content -->
         <div id="crew-board-scroll-list" onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" class="flex-1 min-h-0 overflow-y-auto custom-scroll px-3 sm:px-4 pb-3">
           <div class="as-cb-content-inner max-w-6xl mx-auto space-y-2.5">
-            <!-- Sticky 4 Stat Cards -->
+            <!-- Sticky 4 Stat Cards (Clean Be Vietnam Pro, phân cấp rõ ràng) -->
             <div class="as-cb-stats-col sticky top-0 z-20 grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#f4f6f9] -mx-3 sm:-mx-4 px-3 sm:px-4 pt-2.5 pb-2 border-b border-[#e5e9f0]">
-              ${statCards.map(c => `
-                <div class="as-cb-stat-card px-3 py-1.5 rounded-[6px] border transition ${c.wrapCls}">
-                  <span class="text-[9px] font-bold uppercase tracking-wider block truncate ${c.labelCls}">${c.label}</span>
-                  <span class="as-cb-stat-val font-bold font-mono tabular-nums text-xs sm:text-sm mt-0.5 block ${c.valCls}">${c.val}</span>
+              <!-- Card 1: Tổng nhân sự -->
+              <div class="as-cb-stat-card px-3 py-2 rounded-[6px] bg-[#181a20] border border-[#181a20] text-white flex flex-col justify-between gap-1">
+                <span class="text-[9.5px] font-semibold uppercase tracking-wide text-slate-400 truncate">Tổng nhân sự</span>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="as-cb-stat-val text-[17px] sm:text-[18px] font-extrabold leading-none text-[#fbbf24]">${totalCount}</span>
+                  <span class="text-[10.5px] font-medium text-slate-300">người</span>
                 </div>
-              `).join('')}
+              </div>
+
+              <!-- Card 2: Sẵn sàng -->
+              <div class="as-cb-stat-card px-3 py-2 rounded-[6px] bg-white border border-[#dce2ea] flex flex-col justify-between gap-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[9.5px] font-semibold uppercase tracking-wide text-slate-500 truncate">Sẵn sàng</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#10b981] shrink-0"></span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="as-cb-stat-val text-[17px] sm:text-[18px] font-extrabold leading-none text-[#0f766e]">${freeList.length}</span>
+                  <span class="text-[10.5px] font-medium text-slate-400">rảnh</span>
+                </div>
+              </div>
+
+              <!-- Card 3: Đang có lịch -->
+              <div class="as-cb-stat-card px-3 py-2 rounded-[6px] bg-white border border-[#dce2ea] flex flex-col justify-between gap-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[9.5px] font-semibold uppercase tracking-wide text-slate-500 truncate">Đang có lịch</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b] shrink-0"></span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="as-cb-stat-val text-[17px] sm:text-[18px] font-extrabold leading-none text-[#d97706]">${busyList.length}</span>
+                  <span class="text-[10.5px] font-medium text-slate-400">bận</span>
+                </div>
+              </div>
+
+              <!-- Card 4: Tỷ lệ rảnh -->
+              <div class="as-cb-stat-card px-3 py-2 rounded-[6px] bg-white border border-[#dce2ea] flex flex-col justify-between gap-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[9.5px] font-semibold uppercase tracking-wide text-slate-500 truncate">Tỷ lệ rảnh</span>
+                  <span class="text-[10px] font-bold text-[#0f766e]">${freeList.length}/${totalCount}</span>
+                </div>
+                <div class="space-y-1">
+                  <span class="as-cb-stat-val text-[17px] sm:text-[18px] font-extrabold leading-none text-[#181a20] block">${freePct}%</span>
+                  <div class="w-full h-1 rounded-full bg-[#eaedf1] overflow-hidden">
+                    <div style="width:${freePct}%" class="h-full rounded-full bg-[#38cab3] transition-all"></div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="as-cb-split-board min-w-0 space-y-2.5">
@@ -315,8 +345,3 @@ export function renderCrewBoardTabHtml() {
               </section>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
