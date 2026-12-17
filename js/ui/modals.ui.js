@@ -108,7 +108,7 @@ function renderModalShellHtml({
       @keyframes asSheetSlideUp {
         from {
           opacity: 0;
-          transform: translate3d(0, 22px, 0) scale(0.985);
+          transform: translate3d(0, 36px, 0) scale(0.975);
         }
         to {
           opacity: 1;
@@ -116,10 +116,10 @@ function renderModalShellHtml({
         }
       }
       .as-backdrop-anim {
-        animation: asBackdropFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: asBackdropFadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
       }
       .as-sheet-slide-up {
-        animation: asSheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: asSheetSlideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
         will-change: transform, opacity;
       }
       @media (prefers-reduced-motion: reduce) {
