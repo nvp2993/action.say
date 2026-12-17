@@ -365,14 +365,13 @@ export function renderDetailModalHtml() {
           <div class="flex items-start gap-2.5 min-w-0">
             <span class="w-[3.5px] h-9 rounded-[2px] ${sh.isCancelled ? 'bg-[#e11d48]' : sh.isHold ? 'bg-[#f7b731]' : 'bg-[#38cab3]'} shrink-0 mt-0.5"></span>
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                 <span class="px-1.5 py-[2px] rounded-[4px] bg-[#22252f] text-white text-[9.5px] font-bold shrink-0">STT ${sh.stt || '-'}</span>
                 <h3 class="text-[13.5px] font-extrabold text-[#181a20] leading-tight truncate">${escapeHtml(sh.location)}</h3>
+                <span class="px-1.5 py-[1px] rounded-[4px] bg-white border border-[#dce2ea] text-[9.5px] shrink-0 ${st.textCls}">${st.label}</span>
               </div>
-              <div class="flex items-center gap-1.5 mt-1 flex-wrap text-[10px]">
+              <div class="flex items-center gap-1.5 mt-1 flex-wrap text-[10.5px]">
                 <span class="text-slate-500">Chủ show: <b class="text-[#181a20]">${escapeHtml(owner.name)}</b></span>
-                <span class="text-slate-300">•</span>
-                <span class="px-1.5 py-[1px] rounded-[4px] bg-white border border-[#dce2ea] ${st.textCls}">${st.label}</span>
                 ${partnerText ? `<span class="text-slate-300">•</span><span class="text-slate-500 truncate">Đối tác: <b class="text-[#181a20]">${escapeHtml(partnerText)}</b></span>` : ''}
               </div>
             </div>
