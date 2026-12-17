@@ -16,18 +16,12 @@ const M_SVG = {
   calendar: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 shrink-0 pointer-events-none"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`
 };
 
-/**
- * Định dạng chuỗi ISO (YYYY-MM-DD) sang DD/MM/YYYY gọn nét, đồng bộ iOS/Android
- */
 function formatIsoToDmy(isoStr) {
   const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (!m) return '--/--/----';
   return `${String(m[3]).padStart(2, '0')}/${String(m[2]).padStart(2, '0')}/${m[1]}`;
 }
 
-/**
- * Rút gọn tên hiển thị dưới avatar (VD: "Phú lớn" -> "P.Lớn", "Đức nhỏ" -> "Đ.Nhỏ")
- */
 function getShortMemberLabel(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
@@ -38,9 +32,6 @@ function getShortMemberLabel(name) {
   return parts[0] || '';
 }
 
-/**
- * Lấy 2 chữ cái viết tắt cho avatar khi chưa có ảnh đại diện
- */
 function getMemberInitials(m) {
   const parts = String(m?.name || m?.shortLabel || 'AS').trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
@@ -49,9 +40,6 @@ function getMemberInitials(m) {
   return String(m?.shortLabel || m?.name || 'AS').slice(0, 2).toUpperCase();
 }
 
-/**
- * Đọc bản đồ avatar cục bộ an toàn
- */
 function readSavedAvatarsMap() {
   try {
     return JSON.parse(localStorage.getItem('as_member_avatars_2026') || '{}') || {};
@@ -96,21 +84,81 @@ function renderModalShellHtml({
   headerHtml = '',
   bodyHtml = '',
   footerHtml = '',
-  bodyNoPadding = false
+  bodyNoPadding = false,
+  alwaysCenter = false
 }) {
   const bodyWrapCls = bodyNoPadding
     ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll bg-white'
     : 'flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-3.5 sm:p-4 space-y-3 bg-white';
 
+  const backdropAlignCls = alwaysCenter
+    ? 'items-center p-3 sm:p-4'
+    : 'items-end sm:items-center p-0 sm:p-4';
+
+  const sheetRadiusCls = alwaysCenter
+    ? 'rounded-[10px] sm:rounded-[6px] max-h-[85dvh]'
+    : 'rounded-t-[10px] sm:rounded-[6px] max-h-[90dvh]';
+
   return `
+    <style>
+      @keyframes asBackdropFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes asSheetSlideUp {
+        from {
+          opacity: 0;
+          transform: translate3d(0, 22px, 0) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+      }
+      .as-backdrop-anim {
+        animation: asBackdropFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .as-sheet-slide-up {
+        animation: asSheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        will-change: transform, opacity;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .as-backdrop-anim,
+        .as-sheet-slide-up {
+          animation: none !important;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 520px) {
+        .as-sheet-slide-up {
+          max-height: 94dvh !important;
+          border-radius: 8px !important;
+        }
+        .as-form-landscape-aside {
+          padding: 8px 10px !important;
+          gap: 6px !important;
+        }
+        .as-form-landscape-work {
+          padding: 8px 10px !important;
+        }
+        .as-form-crew-grid {
+          display: flex !important;
+          overflow-x: auto !important;
+          gap: 6px !important;
+          padding-bottom: 2px;
+        }
+        .as-form-crew-grid > button {
+          flex: 0 0 42px !important;
+        }
+      }
+    </style>
     <div
       ${onBackdropClick ? `onclick="${onBackdropClick}"` : ''}
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
-      class="fixed inset-0 z-50 bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums"
+      class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex justify-center ${backdropAlignCls} tabular-nums"
     >
       <div
         onclick="event.stopPropagation()"
-        class="ios-sheet bg-white w-full ${maxWidthCls} rounded-t-[10px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl flex flex-col max-h-[90dvh] overflow-hidden text-[11.5px] text-[#22252f]"
+        class="as-sheet-slide-up ios-sheet bg-white w-full ${maxWidthCls} ${sheetRadiusCls} border border-[#dce2ea] shadow-2xl flex flex-col overflow-hidden text-[11.5px] text-[#22252f]"
       >
         ${headerHtml}
         <div style="-webkit-overflow-scrolling: touch;" class="${bodyWrapCls}">
@@ -313,7 +361,6 @@ export function renderFormModalHtml() {
   const headerSubtitle = formatShowDatesSmart({ startDate: f.startDate, endDate: f.endDate, activeDates });
   const savedAvatars = readSavedAvatarsMap();
 
-  // Sắp xếp toàn bộ nhân sự theo thứ tự bảng chữ cái tiếng Việt
   const sortedMembers = [...(state.members || [])].sort((a, b) =>
     String(a?.name || '').localeCompare(String(b?.name || ''), 'vi')
   );
@@ -323,12 +370,10 @@ export function renderFormModalHtml() {
   );
   const conflictCount = selectedIds.filter(mid => (busyMap[mid] || []).length > 0).length;
   const externalCrewList = Array.isArray(f.externalCrew) ? f.externalCrew : [];
-  // Thêm 1 cột cho ô + CTV ngay cuối hàng Avatar (Desktop: 14 cột 1 hàng | Mobile: 7 cột x 2 hàng)
   const desktopCols = Math.max(2, (sortedMembers.length || 13) + 1);
 
-  // Cột trái: Sidebar thông tin cơ bản (Desktop 330px-350px | Mobile xếp lên trên)
   const sidebarHtml = `
-    <aside class="bg-[#f6f7f9] border-b md:border-b-0 md:border-r border-[#dce2ea] p-3.5 flex flex-col gap-2.5 md:gap-3">
+    <aside class="as-form-landscape-aside bg-[#f6f7f9] border-b md:border-b-0 md:border-r border-[#dce2ea] p-3.5 flex flex-col gap-2.5 md:gap-3">
       ${f.error ? `
         <div class="px-2.5 py-1.5 rounded-[5px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] font-semibold text-[10.5px] flex items-center gap-1.5">
           <span class="shrink-0">${M_SVG.warn}</span>
@@ -336,7 +381,6 @@ export function renderFormModalHtml() {
         </div>
       ` : ''}
 
-      <!-- ĐỊA ĐIỂM / TÊN SHOW -->
       <div class="space-y-1">
         <label class="block text-[10.5px] font-bold text-[#181a20]">Địa điểm / Tên show <span class="text-[#e11d48]">*</span></label>
         <input
@@ -348,7 +392,6 @@ export function renderFormModalHtml() {
         />
       </div>
 
-      <!-- ĐỐI TÁC / KHÁCH HÀNG -->
       <div class="space-y-1">
         <div class="flex items-center justify-between gap-2">
           <label class="block text-[10.5px] font-semibold text-slate-600">Đối tác / Khách hàng</label>
@@ -366,7 +409,6 @@ export function renderFormModalHtml() {
         />
       </div>
 
-      <!-- THỜI GIAN + CÔNG TẮC CÁCH NGÀY -->
       <div class="pt-2.5 border-t border-[#e5e7eb] space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10.5px] font-bold text-[#181a20]">Thời gian (${activeDates.length} ngày)</span>
@@ -420,7 +462,6 @@ export function renderFormModalHtml() {
         `}
       </div>
 
-      <!-- CHỦ SHOW -->
       <div class="space-y-1">
         <label class="block text-[10.5px] font-semibold text-slate-600">Chủ show</label>
         <select onchange="appActions.updateFormField('ownerId', this.value)" class="w-full h-8 px-2.5 rounded-[5px] bg-white border border-[#dce2ea] focus:border-[#181a20] text-[11px] font-semibold text-[#181a20] focus:outline-none">
@@ -428,7 +469,6 @@ export function renderFormModalHtml() {
         </select>
       </div>
 
-      <!-- TÓM TẮT NHANH (CHỈ HIỆN TRÊN DESKTOP) -->
       <div class="hidden md:block mt-auto p-2.5 rounded-[5px] bg-white border border-[#dce2ea] space-y-1 text-[10.5px]">
         <div class="flex items-center justify-between text-slate-600">
           <span>Tổng thời lượng</span>
@@ -453,7 +493,6 @@ export function renderFormModalHtml() {
     </aside>
   `;
 
-  // Lưới Avatar nhân sự (Desktop: 1 hàng | Mobile: 7 cột x 2 hàng, thấy đủ toàn bộ ekip + ô + CTV)
   const avatarItemsHtml = sortedMembers.map(m => {
     const picked = selectedIds.includes(m.id);
     const busyShows = busyMap[m.id] || [];
@@ -491,7 +530,6 @@ export function renderFormModalHtml() {
     `;
   }).join('');
 
-  // Ô + CTV đặt cuối hàng Avatar (vừa khít lưới 7x2 trên Mobile và 1 hàng trên Desktop)
   const ctvTileHtml = `
     <button
       type="button"
@@ -513,7 +551,6 @@ export function renderFormModalHtml() {
     </button>
   `;
 
-  // Danh sách thẻ chi tiết nhân sự đã chọn theo kiểu Studio Pass tràn viền không padding trái
   const hasAnyCrew = selectedIds.length > 0 || externalCrewList.length > 0;
   const detailCardsHtml = !hasAnyCrew ? `
     <div class="py-4 px-3 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-center text-[11px] text-slate-500">
@@ -534,7 +571,6 @@ export function renderFormModalHtml() {
     return `
       <div class="rounded-[6px] border ${busyShows.length > 0 ? 'border-[#fda4af] bg-[#fff1f2]/25' : 'border-[#dce2ea] bg-white'} overflow-hidden shadow-[0_1px_2px_rgba(24,26,32,0.03)] transition hover:border-[#cbd5e1]">
         <div class="flex items-stretch min-w-0">
-          <!-- Khối Avatar Studio Pass tràn viền sát 3 cạnh trên-trái-dưới -->
           <div
             style="${av ? '' : `background: linear-gradient(145deg, ${m.bg || '#334155'} 0%, #181a20 145%);`}"
             class="relative w-11 sm:w-[52px] shrink-0 flex items-center justify-center select-none overflow-hidden"
@@ -548,7 +584,6 @@ export function renderFormModalHtml() {
             ${busyShows.length > 0 ? `<span title="Trùng lịch" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#fb7185] ring-2 ring-white/80 z-10"></span>` : ''}
           </div>
 
-          <!-- Nội dung 2 dòng bên phải -->
           <div class="flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 sm:py-2 flex flex-col justify-between gap-1.5">
             <div class="flex items-center justify-between gap-1.5 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0 flex-1">
@@ -573,7 +608,6 @@ export function renderFormModalHtml() {
               </div>
             </div>
 
-            <!-- Dãy công việc gọn 1 hàng, màu xanh #38cab3 khi chọn -->
             <div class="flex items-center gap-1 flex-wrap">
               ${(ROLE_OPTIONS || []).map(r => {
                 const roleId = typeof r === 'string' ? r : r.id;
@@ -598,7 +632,6 @@ export function renderFormModalHtml() {
     `;
   }).join('');
 
-  // Danh sách thẻ CTV cùng kiểu Studio Pass nối tiếp ngay dưới danh sách nhân sự
   const externalCrewCardsHtml = externalCrewList.map((ext, idx) => {
     const extRoles = Array.isArray(ext?.roles) ? ext.roles : [];
     return `
@@ -633,9 +666,8 @@ export function renderFormModalHtml() {
     `;
   }).join('');
 
-  // Cột phải: Không gian chọn nhân sự & danh sách thẻ Studio Pass
   const workspaceHtml = `
-    <section class="bg-white p-3.5 sm:p-4 space-y-3 min-w-0">
+    <section class="as-form-landscape-work bg-white p-3.5 sm:p-4 space-y-3 min-w-0">
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold text-[#181a20]">Nhân sự tham gia (${selectedIds.length}${externalCrewList.length ? ` + ${externalCrewList.length} CTV` : ''})</span>
@@ -645,14 +677,12 @@ export function renderFormModalHtml() {
           </div>
         </div>
 
-        <!-- Hàng Avatar + ô + CTV cuối lưới -->
         <style>@media (min-width: 768px) { .as-form-crew-grid { grid-template-columns: repeat(var(--as-crew-cols, 14), minmax(0, 1fr)) !important; } }</style>
         <div class="as-form-crew-grid grid grid-cols-7 gap-x-1 gap-y-2 md:gap-1" style="--as-crew-cols:${desktopCols};">
           ${avatarItemsHtml}${ctvTileHtml}
         </div>
       </div>
 
-      <!-- Chi tiết vai trò từng nhân sự & CTV -->
       <div class="space-y-1.5 pt-2.5 border-t border-[#eaedf1]">
         ${detailCardsHtml}${externalCrewCardsHtml}
       </div>
@@ -773,7 +803,6 @@ export function renderCrewPassModalHtml() {
       </div>
     </div>
   ` : `
-    <!-- MẶT TRƯỚC THẺ VIP NỀN TỐI (BẤM ĐỂ LẬT BẢNG VÀNG THI ĐUA) -->
     <div
       onclick="appActions.toggleVipCardFlip()"
       title="Chạm vào thẻ để lật xem Bảng Xếp Hạng Thi Đua"
@@ -824,7 +853,6 @@ export function renderCrewPassModalHtml() {
       </div>
     </div>
 
-    <!-- MẶT SAU THẺ VIP: BẢNG VÀNG THI ĐUA -->
     <div class="${isFlipped ? 'block' : 'hidden'} p-3 rounded-[8px] bg-[#141821] text-white border border-slate-700/90 space-y-2.5">
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
         <div class="min-w-0">
@@ -863,7 +891,6 @@ export function renderCrewPassModalHtml() {
       </div>
     </div>
 
-    <!-- THANH INFO + CÔNG CỤ + THÔNG TIN CÁ NHÂN -->
     <div class="p-2.5 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] space-y-1.5 text-[11px]">
       <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-[#eaedf1]">
         <div class="flex items-center gap-1">
@@ -994,6 +1021,7 @@ export function renderHoldComposerModalHtml() {
 
   return renderModalShellHtml({
     maxWidthCls: 'max-w-md',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: 'GIỮ LỊCH',
       title: 'Tạo lịch giữ chỗ tạm',
@@ -1040,6 +1068,7 @@ export function renderHoldBellModalHtml() {
   return renderModalShellHtml({
     onBackdropClick: 'holdBellActions.closeBellDrawer()',
     maxWidthCls: 'max-w-md',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: 'THÔNG BÁO',
       title: `Lịch giữ chỗ (${activeHolds.length})`,
@@ -1269,6 +1298,7 @@ export function renderQuickExpenseModalHtml() {
 
   return renderModalShellHtml({
     maxWidthCls: 'max-w-md',
+    alwaysCenter: true,
     headerHtml: renderModalHeaderHtml({
       badge: 'PHÁT SINH',
       title: 'Note chi phí phát sinh',
