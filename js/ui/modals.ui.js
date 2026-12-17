@@ -85,7 +85,8 @@ function renderModalShellHtml({
   bodyHtml = '',
   footerHtml = '',
   bodyNoPadding = false,
-  alwaysCenter = false
+  alwaysCenter = false,
+  noAnim = false
 }) {
   const bodyWrapCls = bodyNoPadding
     ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll bg-white'
@@ -167,11 +168,12 @@ function renderModalShellHtml({
     </style>
     <div
       ${onBackdropClick ? `onclick="${onBackdropClick}"` : ''}
-      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
+      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;${noAnim ? ' animation: none !important;' : ''}"
       class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex justify-center ${backdropAlignCls} tabular-nums"
     >
       <div
         onclick="event.stopPropagation()"
+        ${noAnim ? 'style="animation: none !important;"' : ''}
         class="as-sheet-slide-up ios-sheet bg-white w-full ${maxWidthCls} ${sheetRadiusCls} border border-[#dce2ea] shadow-2xl flex flex-col overflow-hidden text-[11.5px] text-[#22252f]"
       >
         ${headerHtml}
@@ -1297,6 +1299,7 @@ export function renderClientDebtBillModalHtml() {
     onBackdropClick: 'ownerActions.closeClientDebtBill()',
     maxWidthCls: 'max-w-2xl',
     alwaysCenter: true,
+    noAnim: Boolean(dbm._skipAnim),
     headerHtml: renderModalHeaderHtml({
       title: `Công nợ khách hàng (${dbm.periodLabel || ''})`,
       subtitle: `Phụ trách: <b class="text-[#181a20]">${escapeHtml(dbm.ownerName || '')}</b>`,
