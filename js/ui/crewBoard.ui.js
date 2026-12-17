@@ -1,7 +1,6 @@
 import { state } from '../state/store.js';
 import { escapeHtml } from '../utils/helpers.js';
 import { getBusyMembersMap } from '../services/show.service.js';
-import { renderWorkSubHeaderHtml } from './matrix.ui.js';
 
 function formatIsoToDmy(isoStr) {
   const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -99,48 +98,58 @@ export function renderCrewBoardTabHtml() {
     { label: 'TỶ LỆ RẢNH', val: `${freePct}%`, wrapCls: 'bg-white border-[#dce2ea] text-[#181a20]', labelCls: 'text-slate-400', valCls: 'text-[#181a20]' }
   ];
 
-  // Thanh chọn khoảng ngày gọn gàng đặt ngay bên phải của sub-header dùng chung
-  const rightDateControlsHtml = `
-    <div class="inline-flex items-center gap-1.5 h-8 px-2 bg-white border border-[#dce2ea] rounded-[5px] shrink-0">
-      <div class="flex items-center gap-1">
-        <span class="text-[9.5px] font-bold text-slate-400 uppercase">Từ</span>
-        <span class="font-mono font-bold text-[10.5px] text-[#181a20] tabular-nums">${escapeHtml(startDmy)}</span>
-        <label class="relative w-5 h-5 rounded-[4px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn từ ngày">
-          <span class="font-mono font-bold text-[9px] text-[#181a20] tabular-nums pointer-events-none">${escapeHtml(startDayNum)}</span>
-          <input
-            type="date"
-            aria-label="Từ ngày"
-            value="${escapeHtml(state.checkStart)}"
-            onchange="appActions.setCheckDate('checkStart', this.value)"
-            class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-          />
-        </label>
-      </div>
-      <span class="text-slate-400 font-bold text-[10px]">→</span>
-      <div class="flex items-center gap-1">
-        <span class="text-[9.5px] font-bold text-slate-400 uppercase">Đến</span>
-        <span class="font-mono font-bold text-[10.5px] text-[#181a20] tabular-nums">${escapeHtml(endDmy)}</span>
-        <label class="relative w-5 h-5 rounded-[4px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn đến ngày">
-          <span class="font-mono font-bold text-[9px] text-[#181a20] tabular-nums pointer-events-none">${escapeHtml(endDayNum)}</span>
-          <input
-            type="date"
-            aria-label="Đến ngày"
-            min="${escapeHtml(state.checkStart)}"
-            value="${escapeHtml(state.checkEnd)}"
-            onchange="appActions.setCheckDate('checkEnd', this.value)"
-            class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-          />
-        </label>
-      </div>
-    </div>
-  `;
-
   return `
     <div
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
       class="flex-1 flex flex-col min-h-0 bg-[#f4f6f9] text-xs tabular-nums"
     >
-      ${renderWorkSubHeaderHtml('free_finder', rightDateControlsHtml)}
+      <!-- Thanh công cụ ngữ cảnh: Nút Quay lại Bảng + Bộ chọn khoảng ngày rộng rãi -->
+      <div class="as-work-subbar bg-[#f8f9fa] border-b border-[#dce2ea] px-2.5 sm:px-3 py-1.5 shrink-0 flex items-center justify-between gap-1.5 min-h-[40px]">
+        <button
+          type="button"
+          onclick="appActions.setTab('matrix')"
+          class="h-7 px-2 sm:px-2.5 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition"
+        >
+          <span>←</span>
+          <span class="sm:hidden">Quay lại</span>
+          <span class="hidden sm:inline">Quay lại Bảng</span>
+        </button>
+
+        <div class="flex items-center justify-end min-w-0 flex-1 overflow-x-auto no-scrollbar">
+          <div class="inline-flex items-center gap-1 sm:gap-1.5 h-7 px-1.5 sm:px-2 bg-white border border-[#dce2ea] rounded-[5px] shrink-0">
+            <div class="flex items-center gap-1">
+              <span class="text-[9px] sm:text-[9.5px] font-bold text-slate-400 uppercase">Từ</span>
+              <span class="font-mono font-bold text-[10px] sm:text-[10.5px] text-[#181a20] tabular-nums">${escapeHtml(startDmy)}</span>
+              <label class="relative w-5 h-5 rounded-[4px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn từ ngày">
+                <span class="font-mono font-bold text-[9px] text-[#181a20] tabular-nums pointer-events-none">${escapeHtml(startDayNum)}</span>
+                <input
+                  type="date"
+                  aria-label="Từ ngày"
+                  value="${escapeHtml(state.checkStart)}"
+                  onchange="appActions.setCheckDate('checkStart', this.value)"
+                  class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                />
+              </label>
+            </div>
+            <span class="text-slate-400 font-bold text-[10px]">→</span>
+            <div class="flex items-center gap-1">
+              <span class="text-[9px] sm:text-[9.5px] font-bold text-slate-400 uppercase">Đến</span>
+              <span class="font-mono font-bold text-[10px] sm:text-[10.5px] text-[#181a20] tabular-nums">${escapeHtml(endDmy)}</span>
+              <label class="relative w-5 h-5 rounded-[4px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] flex items-center justify-center cursor-pointer shrink-0" title="Chọn đến ngày">
+                <span class="font-mono font-bold text-[9px] text-[#181a20] tabular-nums pointer-events-none">${escapeHtml(endDayNum)}</span>
+                <input
+                  type="date"
+                  aria-label="Đến ngày"
+                  min="${escapeHtml(state.checkStart)}"
+                  value="${escapeHtml(state.checkEnd)}"
+                  onchange="appActions.setCheckDate('checkEnd', this.value)"
+                  class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Layout 2 cột đồng bộ trên Desktop -->
       <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)]">
