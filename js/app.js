@@ -141,11 +141,11 @@ function renderZaloTomorrowModalHtml() {
       <div onclick="event.stopPropagation()" class="as-sheet-slide-up bg-white w-full max-w-md rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl max-h-[86dvh] flex flex-col overflow-hidden text-[11.5px] text-[#22252f]">
         <div class="flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <span class="w-[3px] h-7 rounded-full bg-[#38cab3] shrink-0"></span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#22252f] text-white text-[9px] font-bold uppercase tracking-wide shrink-0">NGÀY MAI • ${escapeHtml(formatDayMonth(tomorrowIso))}</span>
                 <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Điểm danh ngày mai</h3>
+                <span class="px-1.5 py-[2px] rounded-[4px] bg-white border border-[#dce2ea] text-[#0f766e] text-[9.5px] font-bold shrink-0">${escapeHtml(formatDayMonth(tomorrowIso))}</span>
               </div>
               <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">${activeShows.length} show chính thức đang chạy</p>
             </div>
@@ -153,10 +153,10 @@ function renderZaloTomorrowModalHtml() {
           <button type="button" onclick="appActions.closeZaloTomorrowModal()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] inline-flex items-center justify-center shrink-0 cursor-pointer transition">${closeSvg}</button>
         </div>
 
-        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-2 bg-white">
+        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-2 bg-[#f8fafc]">
           ${activeShows.length === 0 ? `
-            <div class="py-7 px-4 text-center rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] space-y-1">
-              <div class="font-bold text-[#181a20]">Chưa có show chính thức nào cho ngày mai</div>
+            <div class="py-7 px-4 text-center rounded-[6px] bg-white border border-[#e2e8f0] space-y-1">
+              <div class="font-semibold text-[#181a20]">Chưa có show chính thức nào cho ngày mai</div>
               <div class="text-[10.5px] text-slate-400">Các lịch giữ chỗ tạm không tính vào điểm danh chính thức</div>
             </div>
           ` : activeShows.map((sh, idx) => {
@@ -167,10 +167,10 @@ function renderZaloTomorrowModalHtml() {
               const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
               return `
                 <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9] first:border-t-0">
-                  <span class="font-bold text-[11px] text-[#181a20] truncate">${escapeHtml(m.name)}</span>
+                  <span class="font-semibold text-[11px] text-[#1e293b] truncate">${escapeHtml(m.name)}</span>
                   ${rolesArr.length
-                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#38cab3] text-[#181a20] text-[9px] font-bold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
-                    : `<span class="text-[9.5px] font-medium text-slate-400">Chưa gắn vai trò</span>`
+                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+                    : `<span class="text-[10px] text-slate-400">Chưa gắn vai trò</span>`
                   }
                 </div>
               `;
@@ -181,31 +181,29 @@ function renderZaloTomorrowModalHtml() {
               const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
               return `
                 <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9]">
-                  <span class="font-bold text-[11px] text-[#0f766e] truncate">CTV: ${escapeHtml(label)}</span>
+                  <span class="font-semibold text-[11px] text-[#0f766e] truncate">CTV: ${escapeHtml(label)}</span>
                   ${rolesArr.length
-                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[9px] font-bold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
-                    : `<span class="text-[9.5px] font-medium text-slate-400">Freelancer</span>`
+                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
+                    : `<span class="text-[10px] text-slate-400">Freelancer</span>`
                   }
                 </div>
               `;
             }).join('');
 
             return `
-              <div class="rounded-[6px] border border-[#dce2ea] bg-white overflow-hidden">
-                <div class="flex items-stretch min-w-0">
-                  <div class="w-9 shrink-0 bg-[#181a20] text-[#38cab3] flex items-center justify-center font-extrabold text-[11px] select-none">#${idx + 1}</div>
-                  <div class="flex-1 min-w-0 px-2.5 py-2 space-y-1">
-                    <div class="flex items-baseline justify-between gap-2">
-                      <div class="font-extrabold text-[12px] text-[#181a20] truncate">
-                        ${escapeHtml(sh.location)}${partner ? ` <span class="font-medium text-slate-400">(${escapeHtml(partner)})</span>` : ''}
-                      </div>
-                      <span class="text-[10px] text-slate-500 shrink-0">Chủ: <b class="text-[#181a20]">${escapeHtml(owner.name)}</b></span>
-                    </div>
-                    <div>
-                      ${membersHtml}${extHtml}
-                      ${(!membersHtml && !extHtml) ? `<div class="text-[10.5px] text-slate-400 italic py-0.5">Chưa phân công nhân sự</div>` : ''}
+              <div class="rounded-[6px] border border-[#e2e8f0] bg-white px-3 py-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-5 h-5 rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[10px] font-bold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <div class="font-bold text-[12px] text-[#181a20] truncate">
+                      ${escapeHtml(sh.location)}${partner ? ` <span class="font-normal text-slate-400">(${escapeHtml(partner)})</span>` : ''}
                     </div>
                   </div>
+                  <span class="text-[10px] text-slate-500 shrink-0">Chủ: <b class="text-[#181a20] font-semibold">${escapeHtml(owner.name)}</b></span>
+                </div>
+                <div class="pl-6">
+                  ${membersHtml}${extHtml}
+                  ${(!membersHtml && !extHtml) ? `<div class="text-[10.5px] text-slate-400 italic py-0.5">Chưa phân công nhân sự</div>` : ''}
                 </div>
               </div>
             `;
