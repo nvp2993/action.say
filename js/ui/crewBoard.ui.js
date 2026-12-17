@@ -345,3 +345,8 @@ export function renderCrewBoardTabHtml() {
               </section>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
