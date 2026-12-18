@@ -1247,72 +1247,109 @@ export function renderClientDebtBillModalHtml() {
   const totalPaid = visibleRows.reduce((s, r) => s + (Number(r.depositPaid) || 0), 0);
   const totalRemaining = visibleRows.reduce((s, r) => s + (Number(r.remaining) || 0), 0);
 
-  const bodyHtml = `
-    ${(dbm.clients || []).length > 1 ? `
-      <div class="flex items-center justify-between gap-2">
-        <label class="text-[10.5px] font-bold uppercase text-slate-500 shrink-0">Lọc khách hàng</label>
-        <select
-          onchange="ownerActions.setClientDebtFilter(this.value)"
-          class="flex-1 max-w-xs h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold text-[#181a20] focus:outline-none focus:border-[#38cab3]"
-        >
-          <option value="all" ${clientFilter === 'all' ? 'selected' : ''}>Tất cả khách hàng (${(dbm.rows || []).length} show)</option>
-          ${(dbm.clients || []).map(c => `<option value="${escapeHtml(c.key)}" ${clientFilter === c.key ? 'selected' : ''}>${escapeHtml(c.label)} (${c.count} show)</option>`).join('')}
-        </select>
+  const prof = state.memberProfiles?.[state.currentUserId] || {};
+  const bankHolderName = (state.officialLegalNames?.[state.currentUserId] || prof.fullName || dbm.ownerName || '').trim().toUpperCase();
+  const qrUrl = prof.bankAcc ? buildVietQrUrl(prof.bankBin, prof.bankAcc) : '';
+  const noAnim = Boolean(dbm._skipAnim);
+
+  return `
+    <div
+      onclick="ownerActions.closeClientDebtBill()"
+      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;${noAnim ? ' animation: none !important;' : ''}"
+      class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4 tabular-nums"
+    >
+      <div
+        onclick="event.stopPropagation()"
+        id="client-debt-bill-capture-area"
+        ${noAnim ? 'style="animation: none !important;"' : ''}
+        class="as-sheet-slide-up bg-white w-full max-w-2xl rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] text-[11.5px] text-[#22252f] shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden"
+      >
+        <div class="as-debt-bill-head flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <div class="min-w-0">
+              <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Công nợ khách hàng (${escapeHtml(dbm.periodLabel || '')})</h3>
+              <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">Phụ trách: <b class="text-[#181a20]">${escapeHtml(dbm.ownerName || '')}</b></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${(dbm.clients || []).length > 1 ? `
+              <select
+                onchange="ownerActions.setClientDebtFilter(this.value)"
+                class="h-7 px-2 rounded-[5px] bg-white border border-[#dce2ea] text-[10.5px] font-semibold text-[#181a20] max-w-[165px] sm:max-w-[220px] focus:outline-none focus:border-[#38cab3]"
+              >
+                <option value="all" ${clientFilter === 'all' ? 'selected' : ''}>Tất cả khách (${(dbm.rows || []).length} show)</option>
+                ${(dbm.clients || []).map(c => `<option value="${escapeHtml(c.key)}" ${clientFilter === c.key ? 'selected' : ''}>${escapeHtml(c.label)} (${c.count} show)</option>`).join('')}
+              </select>
+            ` : ''}
+            <button
+              type="button"
+              onclick="ownerActions.closeClientDebtBill()"
+              aria-label="Đóng"
+              style="border-radius: 5px !important;"
+              class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+            >${M_SVG.close}</button>
+          </div>
+        </div>
+
+        <div class="as-debt-bill-body flex-1 min-h-0 flex flex-col p-3.5 sm:p-4 gap-3 overflow-hidden bg-white">
+          <div class="as-debt-bill-left flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+            <div style="-webkit-overflow-scrolling: touch;" class="as-debt-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-[#dce2ea] rounded-[5px]">
+              <table class="w-full min-w-[520px] border-collapse text-[10.5px]">
+                <thead class="sticky top-0 bg-[#f1f4f9] text-[#22252f] font-bold border-b border-[#dce2ea]">
+                  <tr>
+                    <th class="py-1.5 px-2 text-left">Show / Khách</th>
+                    <th class="py-1.5 px-2 text-left">Nội dung</th>
+                    <th class="py-1.5 px-2 text-right">Báo giá</th>
+                    <th class="py-1.5 px-2 text-right">Đã thu</th>
+                    <th class="py-1.5 px-2 text-right">Còn lại</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#eaedf1] bg-white">
+                  ${visibleRows.map(r => `
+                    <tr>
+                      <td class="py-1.5 px-2 font-semibold text-[#181a20]">${escapeHtml(r.dateLabel)} • ${escapeHtml(r.title)}</td>
+                      <td class="py-1.5 px-1.5">
+                        <input type="text" value="${escapeHtml(r.content || '')}" oninput="ownerActions.updateClientDebtRowContent('${escapeHtml(r.showId)}', this.value)" placeholder="Ghi nội dung..." class="w-full h-6 px-1.5 rounded-[4px] bg-[#f8f9fa] border border-[#eaedf1] text-[10.5px]" />
+                      </td>
+                      <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${Number(r.clientPrice || 0).toLocaleString('vi-VN')}đ</td>
+                      <td class="py-1.5 px-2 text-right text-[#1d8f7d] font-semibold whitespace-nowrap">${Number(r.depositPaid || 0).toLocaleString('vi-VN')}đ</td>
+                      <td class="py-1.5 px-2 text-right text-[#dc2626] font-bold whitespace-nowrap">${Number(r.remaining || 0).toLocaleString('vi-VN')}đ</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="p-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold shrink-0">
+              <span>Báo giá: ${totalPrice.toLocaleString('vi-VN')}đ</span>
+              <span class="text-[#1d8f7d]">Đã thu: ${totalPaid.toLocaleString('vi-VN')}đ</span>
+              <span class="text-[#dc2626]">Còn nợ: ${totalRemaining.toLocaleString('vi-VN')}đ</span>
+            </div>
+          </div>
+
+          <div class="as-debt-bill-right flex flex-col gap-2.5 shrink-0">
+            ${qrUrl ? `
+              <div class="as-debt-bill-qr flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] shrink-0">
+                <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
+                  <div class="font-bold text-[#181a20] uppercase whitespace-nowrap">Quét mã VietQR</div>
+                  <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#181a20]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
+                  <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#181a20]">${escapeHtml(bankHolderName)}</b></div>
+                  <div class="truncate text-slate-600">Số TK: <b class="text-[#0f766e]">${escapeHtml(prof.bankAcc)}</b></div>
+                </div>
+                <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#dce2ea] shrink-0" />
+              </div>
+            ` : ''}
+
+            <div style="padding-bottom: max(4px, env(safe-area-inset-bottom));" class="as-debt-bill-actions pt-2 border-t border-[#eaedf1] grid grid-cols-2 gap-2 shrink-0">
+              <button type="button" onclick="ownerActions.captureClientDebtBill()" class="h-8 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] text-[#181a20] font-bold text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer transition">${M_SVG.camera}<span>Xuất Ảnh Bill</span></button>
+              <button type="button" onclick="ownerActions.copyClientDebtText()" class="h-8 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold text-[11px] cursor-pointer transition">Copy Gửi Khách</button>
+            </div>
+          </div>
+        </div>
       </div>
-    ` : ''}
-
-    <div class="overflow-x-auto border border-[#dce2ea] rounded-[5px]">
-      <table class="w-full min-w-[520px] border-collapse text-[10.5px]">
-        <thead class="bg-[#f1f4f9] text-[#22252f] font-bold border-b border-[#dce2ea]">
-          <tr>
-            <th class="py-1.5 px-2 text-left">Show / Khách</th>
-            <th class="py-1.5 px-2 text-left">Nội dung</th>
-            <th class="py-1.5 px-2 text-right">Báo giá</th>
-            <th class="py-1.5 px-2 text-right">Đã thu</th>
-            <th class="py-1.5 px-2 text-right">Còn nợ</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[#eaedf1]">
-          ${visibleRows.map(r => `
-            <tr>
-              <td class="py-1.5 px-2 font-semibold">${escapeHtml(r.dateLabel)} • ${escapeHtml(r.title)}</td>
-              <td class="py-1.5 px-1.5">
-                <input type="text" value="${escapeHtml(r.content || '')}" oninput="ownerActions.updateClientDebtRowContent('${escapeHtml(r.showId)}', this.value)" placeholder="Ghi nội dung..." class="w-full h-6 px-1.5 rounded-[4px] bg-[#f8f9fa] border border-[#eaedf1] text-[10.5px]" />
-              </td>
-              <td class="py-1.5 px-2 text-right font-semibold">${Number(r.clientPrice || 0).toLocaleString('vi-VN')}đ</td>
-              <td class="py-1.5 px-2 text-right text-[#1d8f7d] font-semibold">${Number(r.depositPaid || 0).toLocaleString('vi-VN')}đ</td>
-              <td class="py-1.5 px-2 text-right text-[#dc2626] font-bold">${Number(r.remaining || 0).toLocaleString('vi-VN')}đ</td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>
-
-    <div class="p-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-      <span>Báo giá: ${totalPrice.toLocaleString('vi-VN')}đ</span>
-      <span class="text-[#1d8f7d]">Đã thu: ${totalPaid.toLocaleString('vi-VN')}đ</span>
-      <span class="text-[#dc2626]">Còn nợ: ${totalRemaining.toLocaleString('vi-VN')}đ</span>
     </div>
   `;
-
-  return renderModalShellHtml({
-    onBackdropClick: 'ownerActions.closeClientDebtBill()',
-    maxWidthCls: 'max-w-2xl',
-    alwaysCenter: true,
-    noAnim: Boolean(dbm._skipAnim),
-    headerHtml: renderModalHeaderHtml({
-      title: `Công nợ khách hàng (${dbm.periodLabel || ''})`,
-      subtitle: `Phụ trách: <b class="text-[#181a20]">${escapeHtml(dbm.ownerName || '')}</b>`,
-      onClose: 'ownerActions.closeClientDebtBill()'
-    }),
-    bodyHtml,
-    footerHtml: `
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="ownerActions.captureClientDebtBill()" class="py-2 rounded-[5px] bg-[#f7b731] text-[#22252f] font-bold text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer">${M_SVG.camera}<span>Xuất Ảnh Bill</span></button>
-        <button type="button" onclick="ownerActions.copyClientDebtText()" class="py-2 rounded-[5px] bg-[#38cab3] text-white font-bold text-[11px] cursor-pointer">Copy Gửi Khách</button>
-      </div>
-    `
-  });
 }
 
 export function renderQuickExpenseModalHtml() {
