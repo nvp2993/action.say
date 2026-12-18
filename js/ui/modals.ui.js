@@ -421,13 +421,13 @@ export function renderPinModalHtml() {
   let mRowIdx = 0;
   while (mCursor < membersList.length) {
     const rowSize = mRowIdx % 2 === 0 ? 3 : 2;
-    mobileRows.push({
-      startIdx: mCursor,
-      items: membersList.slice(mCursor, mCursor + rowSize)
-    });
-    mCursor += rowSize;
-    mRowIdx++;
-  }
+  // Mobile: chia hàng Ziczac #10: 3(trái) - 3(phải) - 3(trái) - 4(giữa) (13 nhân sự)
+  const mobileZigzagRows = [
+    { startIdx: 0, items: membersList.slice(0, 3), alignCls: 'justify-start' },
+    { startIdx: 3, items: membersList.slice(3, 6), alignCls: 'justify-end' },
+    { startIdx: 6, items: membersList.slice(6, 9), alignCls: 'justify-start' },
+    { startIdx: 9, items: membersList.slice(9, 13), alignCls: 'justify-center' }
+  ].filter(row => row.items.length > 0);
 
   // Desktop: chia hàng 5 - 5 - 3 căn trái
   const desktopRows = [];
@@ -552,11 +552,11 @@ export function renderPinModalHtml() {
                 <span class="text-[11px] font-semibold text-slate-500">${membersList.length} hồ sơ</span>
               </div>
 
-              <!-- Mobile: xếp so le 3 - 2 - 3 - 2 - 3 căn giữa, bỏ nút Admin -->
-              <div class="flex md:hidden flex-col items-center gap-2.5 w-full mx-auto">
-                ${mobileRows.map(row => `
-                  <div class="flex items-center justify-center gap-3">
-                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[80px] h-[80px]')).join('')}
+              <!-- Mobile: xếp Ziczac #10 (3 trái - 3 phải - 3 trái - 4 giữa), bỏ nút Admin -->
+              <div class="flex md:hidden flex-col gap-2.5 w-full max-w-[336px] mx-auto">
+                ${mobileZigzagRows.map(row => `
+                  <div class="flex items-center ${row.alignCls} gap-2.5 w-full">
+                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[74px] h-[74px]')).join('')}
                   </div>
                 `).join('')}
               </div>
