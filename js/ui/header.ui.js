@@ -157,7 +157,12 @@ function renderLiveMarqueeHtml() {
 export function renderHeaderHtml(totalAlerts = 0) {
   const curMem = getMember(state.currentUserId);
   const prof = state.memberProfiles?.[state.currentUserId] || {};
-  const savedAvatars = JSON.parse(localStorage.getItem('as_member_avatars_2026') || '{}');
+  let savedAvatars = {};
+  try {
+    savedAvatars = JSON.parse(localStorage.getItem('as_member_avatars_2026') || '{}') || {};
+  } catch {
+    savedAvatars = {};
+  }
   const avatarSrc = prof.avatarUrl || prof.avatar || savedAvatars[state.currentUserId] || '';
   const logoSrc = getHeaderLogoSrc();
   const isExpanded = !!state.zenFullscreen;
@@ -202,7 +207,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
             onclick="appActions.openQuickExpenseModal()"
             title="Note phát sinh"
             style="border-radius: 5px !important;"
-            class="h-6 px-2 bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+            class="as-header-note-btn h-6 px-2 bg-[#f7b731] hover:bg-[#e5a620] active:scale-95 text-[#22252f] text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
             ${H_SVG.note}
             <span>Note<span class="hidden sm:inline">&nbsp;phát sinh</span></span>
@@ -224,9 +229,12 @@ export function renderHeaderHtml(totalAlerts = 0) {
 
       ${!isExpanded ? renderLiveMarqueeHtml() : ''}
 
-      ${!isExpanded && state.cloudSynced && state.readonlyMaintenanceMode === true ? `
-        <div class="bg-[#fffbeb] border border-[#f7b731]/50 text-[#b46905] rounded-[5px] px-3 py-1 text-[11px] font-bold flex items-center gap-1.5">
-          ${H_SVG.shield}<span>Hệ thống đang khóa bảo trì (Chế độ chỉ xem)</span>
+      ${!isExpanded && state.cloudSynced && state.readonlyMaintenanceMode === true && state.isAdminMode ? `
+        <div class="bg-[#fffbeb] border border-[#f7b731]/60 text-[#b45309] rounded-[5px] px-2.5 py-1 text-[10.5px] font-semibold flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            ${H_SVG.shield}<span class="truncate">Đang bật chế độ Bảo trì — thành viên đang thấy màn hình tạm khóa</span>
+          </div>
+          <button type="button" onclick="adminProActions.toggleMaintenanceMode()" class="px-2 py-0.5 rounded-[4px] bg-[#181a20] hover:bg-slate-800 text-white text-[10px] font-bold shrink-0 cursor-pointer transition">Tắt bảo trì</button>
         </div>
       ` : ''}
 
