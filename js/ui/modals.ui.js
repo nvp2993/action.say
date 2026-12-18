@@ -383,7 +383,10 @@ export function renderPinModalHtml() {
         background:
           radial-gradient(circle at 8% 12%, rgba(56, 202, 179, 0.18), transparent 42%),
           linear-gradient(108deg, #090c12 0%, #0f1520 32%, #1d2636 62%, #2c384e 100%);
-        position: relative;
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
         overflow: hidden;
       }
       .as-pin-ambient-glow {
@@ -420,16 +423,16 @@ export function renderPinModalHtml() {
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));"
       class="as-backdrop-anim as-pin-seamless-bg fixed inset-0 z-50 text-white flex items-center justify-center p-4 sm:p-8 overflow-y-auto tabular-nums"
     >
+      <!-- Watermark lớn chìm nền phủ kín đáy màn hình giống STANDBY -->
+      <div class="pointer-events-none fixed -right-4 sm:-right-8 bottom-[-14px] sm:bottom-[-28px] text-[96px] sm:text-[186px] font-black leading-none tracking-tighter text-white/[0.06] select-none whitespace-nowrap z-[1]">
+        CREW
+      </div>
+
       <div
         onmouseleave="const g=document.getElementById('as-pin-ambient-glow');if(g)g.style.background='radial-gradient(circle at 72% 48%, rgba(56, 202, 179, 0.28), transparent 56%)';"
-        class="as-sheet-slide-up relative w-full max-w-[390px] sm:max-w-[1040px] min-h-full sm:min-h-[480px] flex flex-col justify-between sm:grid sm:grid-cols-[310px_minmax(0,1fr)] sm:items-center gap-4 sm:gap-8 my-auto"
+        class="as-sheet-slide-up relative z-10 w-full max-w-[390px] sm:max-w-[1040px] min-h-[420px] sm:min-h-[480px] flex flex-col justify-between sm:grid sm:grid-cols-[310px_minmax(0,1fr)] sm:items-center gap-4 sm:gap-8 my-auto"
       >
         <div id="as-pin-ambient-glow" class="as-pin-ambient-glow"></div>
-
-        <!-- Watermark lớn chìm nền kiểu STANDBY -->
-        <div class="pointer-events-none absolute -right-4 sm:-right-6 bottom-[-10px] sm:bottom-[-18px] text-[92px] sm:text-[158px] font-black leading-none tracking-tighter text-white/[0.06] select-none whitespace-nowrap">
-          CREW
-        </div>
 
         <!-- Cột trái / Header Mobile: Logo + Tiêu đề + Hướng dẫn -->
         <div class="relative z-10 flex flex-col justify-between sm:h-full gap-2.5 sm:gap-0 sm:py-1 shrink-0">
