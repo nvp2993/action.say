@@ -357,7 +357,7 @@ export function renderPinModalHtml() {
               return `
                 <div
                   data-pin-slot="${i}"
-                  class="w-12 h-13 md:w-13 md:h-14 rounded-[8px] bg-white/95 border flex items-center justify-center shadow-[0_2px_8px_-3px_rgba(15,23,42,0.12)] transition-all ${
+                  class="w-12 h-12 md:w-14 md:h-14 rounded-[8px] bg-white/95 border flex items-center justify-center shadow-[0_2px_8px_-3px_rgba(15,23,42,0.12)] transition-all ${
                     pm.error
                       ? 'border-rose-400 bg-rose-50/70'
                       : filled
@@ -380,7 +380,7 @@ export function renderPinModalHtml() {
               autocomplete="one-time-code"
               aria-label="Nhập mã PIN 4 số"
               value="${escapeHtml(curPin)}"
-              oninput="const c=this.value.replace(/[^0-9]/g,'').slice(0,4);this.value=c;document.querySelectorAll('[data-pin-slot]').forEach((slot,i)=>{const f=i<c.length;const cur=i===Math.min(c.length,3);slot.className='w-12 h-13 md:w-13 md:h-14 rounded-[8px] bg-white/95 border flex items-center justify-center shadow-[0_2px_8px_-3px_rgba(15,23,42,0.12)] transition-all '+(f?'border-[#0f766e] ring-2 ring-[#0f766e]/15':cur?'border-slate-400':'border-slate-200/90');const dot=slot.querySelector('[data-pin-dot]');if(dot)dot.className='w-2.5 h-2.5 rounded-full transition-all '+(f?'bg-[#0f766e] scale-100':'bg-slate-200 scale-75');});appActions.handleNativePinInput(c);"
+              oninput="const c=this.value.replace(/[^0-9]/g,'').slice(0,4);this.value=c;document.querySelectorAll('[data-pin-slot]').forEach((slot,i)=>{const f=i<c.length;const cur=i===Math.min(c.length,3);slot.className='w-12 h-12 md:w-14 md:h-14 rounded-[8px] bg-white/95 border flex items-center justify-center shadow-[0_2px_8px_-3px_rgba(15,23,42,0.12)] transition-all '+(f?'border-[#0f766e] ring-2 ring-[#0f766e]/15':cur?'border-slate-400':'border-slate-200/90');const dot=slot.querySelector('[data-pin-dot]');if(dot)dot.className='w-2.5 h-2.5 rounded-full transition-all '+(f?'bg-[#0f766e] scale-100':'bg-slate-200 scale-75');});appActions.handleNativePinInput(c);"
               autofocus
               class="absolute inset-0 w-full h-full opacity-0 cursor-text"
             />
@@ -391,25 +391,31 @@ export function renderPinModalHtml() {
               ? `<span class="px-2.5 py-1 rounded-[5px] bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-600">${escapeHtml(pm.error)}</span>`
               : pm.loading
                 ? `<span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#0f766e]"><span class="w-2 h-2 rounded-full bg-[#0f766e] animate-pulse"></span>Đang xác thực mã PIN...</span>`
-                : `<span class="text-[11px] text-slate-400">Chạm vào các ô để nhập mật khẩu</span>`
+                : `<span class="text-[11px] text-slate-600 font-medium">Chạm vào các ô để nhập mật khẩu</span>`
             }
           </div>
         </div>
 
         <div class="pt-3 border-t border-slate-900/10 flex items-center justify-center">
-          <span class="text-[10.5px] text-slate-400 font-medium">Tự động đăng nhập khi đủ 4 chữ số</span>
+          <span class="text-[10.5px] text-slate-500 font-medium">Tự động đăng nhập khi đủ 4 chữ số</span>
         </div>
       </div>
     `;
   };
 
-  // Mobile: tự động tính độ rộng thẻ Admin để lấp tròn khối lưới 3 cột (13 người -> thẻ Admin chiếm 2 cột)
-  const mobileRem = membersList.length % 3;
-  const mobileAdminSpanCls = mobileRem === 1
-    ? 'col-span-2'
-    : mobileRem === 2
-      ? 'col-span-1'
-      : 'col-span-3 h-12';
+  // Mobile: chia hàng so le 3 - 2 - 3 - 2 - 3 căn giữa (13 nhân sự khớp tròn 5 hàng)
+  const mobileRows = [];
+  let mCursor = 0;
+  let mRowIdx = 0;
+  while (mCursor < membersList.length) {
+    const rowSize = mRowIdx % 2 === 0 ? 3 : 2;
+    mobileRows.push({
+      startIdx: mCursor,
+      items: membersList.slice(mCursor, mCursor + rowSize)
+    });
+    mCursor += rowSize;
+    mRowIdx++;
+  }
 
   // Desktop: chia hàng 5 - 5 - 3 căn trái
   const desktopRows = [];
@@ -541,13 +547,13 @@ export function renderPinModalHtml() {
                   type="button"
                   onclick="appActions.enterBackendPortal()"
                   class="as-pin-crew-tile ${mobileAdminSpanCls} as-pin-sidebar-dark text-white px-3.5 py-2.5 flex flex-col justify-between text-left cursor-pointer"
-                >
-                  <span class="text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#38cab3]">Quản trị</span>
-                  <div class="flex items-center justify-between gap-1.5 w-full">
-                    <span class="text-[13px] font-black tracking-tight text-white">Admin</span>
-                    <span class="text-[14px] font-black text-[#5eead4] leading-none">→</span>
+              <!-- Mobile: xếp so le 3 - 2 - 3 - 2 - 3 căn giữa, bỏ nút Admin -->
+              <div class="flex md:hidden flex-col items-center gap-2.5 w-full mx-auto">
+                ${mobileRows.map(row => `
+                  <div class="flex items-center justify-center gap-3">
+                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[80px] h-[80px]')).join('')}
                   </div>
-                </button>
+                `).join('')}
               </div>
 
               <!-- Desktop: lưới 5-5-3 căn trái -->
