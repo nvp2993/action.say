@@ -122,20 +122,26 @@ function renderLiveMarqueeHtml() {
   const tmrShows = myActive.filter(s => s.startDate <= tmrIso && s.endDate >= tmrIso);
 
   let badge = 'TRỐNG LỊCH';
-  let pillCls = 'bg-[#38cab3] text-slate-950';
+  let wrapCls = 'bg-[#f0fdfa] border-[#99f6e4]';
+  let pillCls = 'bg-[#0f766e]';
+  let pillStyle = 'color: #ffffff !important;';
   let barCls = 'bg-[#38cab3]';
   let sentence = '';
 
   if (todayShows.length > 0) {
     badge = 'HÔM NAY';
-    pillCls = 'bg-rose-500 text-white';
-    barCls = 'bg-rose-500';
-    sentence = `Bạn có <b>${todayShows.length} show</b> tại <b>${escapeHtml(todayShows[0].location)}</b> — Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng.`;
+    wrapCls = 'bg-[#fff5f6] border-[#fecdd3]';
+    pillCls = 'bg-[#e11d48]';
+    pillStyle = 'color: #ffffff !important;';
+    barCls = 'bg-[#e11d48]';
+    sentence = `Bạn có <b style="color:#181a20 !important;">${todayShows.length} show</b> tại <b style="color:#181a20 !important;">${escapeHtml(todayShows[0].location)}</b> — Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng.`;
   } else if (tmrShows.length > 0) {
     badge = 'NGÀY MAI';
-    pillCls = 'bg-amber-500 text-slate-950';
-    barCls = 'bg-amber-500';
-    sentence = `Ngày mai bạn có <b>${tmrShows.length} show</b> tại <b>${escapeHtml(tmrShows[0].location)}</b> — Chuẩn bị thiết bị sẵn sàng.`;
+    wrapCls = 'bg-[#fffbeb] border-[#fde68a]';
+    pillCls = 'bg-[#f59e0b]';
+    pillStyle = 'color: #181a20 !important;';
+    barCls = 'bg-[#f59e0b]';
+    sentence = `Ngày mai bạn có <b style="color:#181a20 !important;">${tmrShows.length} show</b> tại <b style="color:#181a20 !important;">${escapeHtml(tmrShows[0].location)}</b> — Chuẩn bị thiết bị sẵn sàng.`;
   } else {
     sentence = `Hôm nay &amp; Ngày mai không có show — Tranh thủ trả deadline hoặc nghỉ ngơi, rủ anh em cà phê lụm job thêm.`;
   }
@@ -175,13 +181,16 @@ function renderLiveMarqueeHtml() {
     <div
       data-live-marquee="true"
       data-marquee-key="${escapeHtml(noticeKey)}"
-      class="relative overflow-hidden rounded-[6px] bg-[#141a26] border border-white/10 flex items-center gap-2 px-1.5 py-1 text-white"
+      class="relative overflow-hidden rounded-[6px] ${wrapCls} border flex items-center gap-2 px-1.5 py-1"
     >
-      <span class="px-1.5 py-0.5 rounded-[4px] ${pillCls} text-[9px] font-black uppercase tracking-wider shrink-0 inline-flex items-center gap-1">
-        <span class="w-1.5 h-1.5 rounded-full bg-current opacity-85"></span>
+      <span
+        style="${pillStyle}"
+        class="px-1.5 py-0.5 rounded-[4px] ${pillCls} text-[9px] font-black uppercase tracking-wider shrink-0 inline-flex items-center gap-1"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-current opacity-90"></span>
         <span>${badge}</span>
       </span>
-      <div class="as-ticker-wrap flex-1 min-w-0 overflow-hidden text-[11px] text-slate-200">
+      <div style="color: #334155 !important;" class="as-ticker-wrap flex-1 min-w-0 overflow-hidden text-[11px] font-medium">
         <div class="as-ticker-track">
           <span class="pr-10">${sentence}</span>
           <span class="pr-10" aria-hidden="true">${sentence}</span>
@@ -192,9 +201,10 @@ function renderLiveMarqueeHtml() {
         onclick="appActions.dismissLiveMarquee()"
         title="Ẩn dòng thông báo"
         aria-label="Ẩn dòng thông báo"
-        class="w-5 h-5 rounded-[4px] bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+        style="color: #64748b !important;"
+        class="w-5 h-5 rounded-[4px] bg-white/80 hover:bg-white border border-slate-200/80 text-[10px] font-bold inline-flex items-center justify-center shrink-0 cursor-pointer transition"
       >✕</button>
-      <span class="as-ticker-progress-15s pointer-events-none absolute left-0 bottom-0 h-[1.5px] ${barCls} opacity-80"></span>
+      <span class="as-ticker-progress-15s pointer-events-none absolute left-0 bottom-0 h-[1.5px] ${barCls} opacity-85"></span>
     </div>
   `;
 }
