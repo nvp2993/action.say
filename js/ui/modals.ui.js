@@ -299,55 +299,49 @@ export function renderPinModalHtml() {
   if (pm.step === 'pin' && pm.selectedId) {
     const m = getMember(pm.selectedId);
 
-    const bodyHtml = `
-      <div class="flex flex-col items-center text-center py-3 space-y-3 max-w-[260px] mx-auto">
-        <div class="w-16 h-16 rounded-[6px] overflow-hidden border border-[#dce2ea] shadow-sm shrink-0">
-          ${renderTileArt(m, true)}
+    return `
+      <style>
+        .as-pin-fullscreen-bg {
+          background:
+            radial-gradient(circle at 8% 12%, rgba(56, 202, 179, 0.18), transparent 42%),
+            linear-gradient(108deg, #090c12 0%, #0f1520 32%, #1d2636 62%, #2c384e 100%);
+        }
+      </style>
+      <div
+        style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom));"
+        class="as-backdrop-anim as-pin-fullscreen-bg fixed inset-0 z-50 text-white flex flex-col items-center justify-center p-5 tabular-nums overflow-y-auto"
+      >
+        <div class="as-sheet-slide-up flex flex-col items-center text-center space-y-3.5 max-w-[300px] w-full">
+          <div class="w-16 h-16 rounded-[6px] overflow-hidden border border-white/20 shadow-lg shrink-0">
+            ${renderTileArt(m, true)}
+          </div>
+          <div class="space-y-0.5">
+            <div class="font-extrabold text-[15px] text-white uppercase">${escapeHtml(m.name)}</div>
+            <div class="text-[11.5px] text-slate-400">Chạm trực tiếp vào avatar và nhập mã PIN để đăng nhập.</div>
+          </div>
+          <input
+            type="password"
+            inputmode="numeric"
+            maxlength="4"
+            autocomplete="one-time-code"
+            value="${escapeHtml(pm.pinInput || '')}"
+            oninput="appActions.handleNativePinInput(this.value)"
+            placeholder="••••"
+            autofocus
+            class="w-40 h-11 text-center tracking-[0.45em] text-base font-bold bg-black/35 border border-white/20 rounded-[6px] text-white focus:outline-none focus:border-[#38cab3]"
+          />
+          ${pm.error ? `<div class="text-[11px] font-semibold text-rose-400">${escapeHtml(pm.error)}</div>` : ''}
+          ${pm.loading ? `<div class="text-[11px] font-semibold text-[#5eead4]">Đang xác thực PIN...</div>` : ''}
+          <button
+            type="button"
+            onclick="appActions.backToSelectMemberPin()"
+            class="w-full h-9 rounded-[5px] bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-semibold text-[11.5px] cursor-pointer transition"
+          >
+            ← Chọn nhân sự khác
+          </button>
         </div>
-        <div class="space-y-0.5">
-          <div class="font-extrabold text-[13.5px] text-[#181a20] uppercase">${escapeHtml(m.name)}</div>
-          <div class="text-[11px] text-slate-500">Chạm ô dưới để nhập mã PIN 4 số</div>
-        </div>
-        <input
-          type="password"
-          inputmode="numeric"
-          maxlength="4"
-          autocomplete="one-time-code"
-          value="${escapeHtml(pm.pinInput || '')}"
-          oninput="appActions.handleNativePinInput(this.value)"
-          placeholder="••••"
-          autofocus
-          class="w-36 h-10 text-center tracking-[0.45em] text-base font-bold bg-white border border-[#dce2ea] rounded-[6px] text-[#181a20] focus:outline-none focus:border-[#38cab3]"
-        />
-        ${pm.error ? `<div class="text-[11px] font-semibold text-[#dc2626]">${escapeHtml(pm.error)}</div>` : ''}
-        ${pm.loading ? `<div class="text-[11px] font-semibold text-[#1d8f7d]">Đang xác thực PIN...</div>` : ''}
       </div>
     `;
-
-    const footerHtml = `
-      <button type="button" onclick="appActions.backToSelectMemberPin()" class="w-full py-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] font-semibold text-[11px] cursor-pointer transition">
-        ← Chọn nhân sự khác
-      </button>
-    `;
-
-    return renderModalShellHtml({
-      maxWidthCls: 'max-w-xs',
-      alwaysCenter: true,
-      headerHtml: `
-        <div class="flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#141821] text-white border-b border-slate-800 shrink-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-[3.5px] h-6 rounded-[2px] bg-[#38cab3] shrink-0"></span>
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#141821] text-[8.5px] font-extrabold uppercase shrink-0">PIN 4 SỐ</span>
-              <h3 class="font-bold text-[13px] text-white truncate">${escapeHtml(m.name)}</h3>
-            </div>
-          </div>
-          <button type="button" onclick="appActions.backToSelectMemberPin()" aria-label="Đóng" class="w-7 h-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer">${M_SVG.close}</button>
-        </div>
-      `,
-      bodyHtml,
-      footerHtml
-    });
   }
 
   const renderMemberTile = (m, idx) => {
@@ -424,11 +418,11 @@ export function renderPinModalHtml() {
 
     <div
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));"
-      class="as-backdrop-anim as-pin-backdrop fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto tabular-nums"
+      class="as-backdrop-anim as-pin-seamless-bg fixed inset-0 z-50 text-white flex items-center justify-center p-4 sm:p-8 overflow-y-auto tabular-nums"
     >
       <div
         onmouseleave="const g=document.getElementById('as-pin-ambient-glow');if(g)g.style.background='radial-gradient(circle at 72% 48%, rgba(56, 202, 179, 0.28), transparent 56%)';"
-        class="as-sheet-slide-up relative w-full max-w-[390px] sm:max-w-[920px] sm:min-h-[430px] rounded-[8px] border border-white/15 overflow-hidden shadow-2xl as-pin-seamless-bg text-white flex flex-col sm:grid sm:grid-cols-[290px_minmax(0,1fr)] sm:items-center p-3.5 sm:p-6 gap-3 sm:gap-6 my-auto"
+        class="as-sheet-slide-up relative w-full max-w-[390px] sm:max-w-[1040px] min-h-full sm:min-h-[480px] flex flex-col justify-between sm:grid sm:grid-cols-[310px_minmax(0,1fr)] sm:items-center gap-4 sm:gap-8 my-auto"
       >
         <div id="as-pin-ambient-glow" class="as-pin-ambient-glow"></div>
 
@@ -459,7 +453,7 @@ export function renderPinModalHtml() {
               Chọn hồ sơ<br class="hidden sm:inline" /> của bạn.
             </h1>
             <p class="text-[11px] sm:text-[12px] text-slate-400 leading-snug sm:leading-relaxed">
-              Chạm trực tiếp vào avatar để nhập mã PIN 4 số và mở khóa lịch quay.
+              Chạm trực tiếp vào avatar và nhập mã PIN để đăng nhập.
             </p>
           </div>
 
@@ -487,6 +481,7 @@ export function renderPinModalHtml() {
     </div>
   `;
 }
+
 function renderSwitchHtml({ checked = false, onclick = '', label = '', activeBg = 'bg-[#38cab3]' }) {
   return `
     <button
