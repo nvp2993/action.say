@@ -540,13 +540,6 @@ export function renderPinModalHtml() {
                 <span class="text-[11px] font-semibold text-slate-500">${membersList.length} hồ sơ</span>
               </div>
 
-              <!-- Mobile: khối chữ nhật 3 cột vuông vức (13 nhân sự + thẻ Admin 2 cột ở hàng cuối) -->
-              <div class="grid md:hidden grid-cols-3 gap-2.5 w-full max-w-[276px] mx-auto">
-                ${membersList.map((m, idx) => renderMemberTile(m, idx, 'w-full aspect-square')).join('')}
-                <button
-                  type="button"
-                  onclick="appActions.enterBackendPortal()"
-                  class="as-pin-crew-tile ${mobileAdminSpanCls} as-pin-sidebar-dark text-white px-3.5 py-2.5 flex flex-col justify-between text-left cursor-pointer"
               <!-- Mobile: xếp so le 3 - 2 - 3 - 2 - 3 căn giữa, bỏ nút Admin -->
               <div class="flex md:hidden flex-col items-center gap-2.5 w-full mx-auto">
                 ${mobileRows.map(row => `
