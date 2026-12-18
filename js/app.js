@@ -925,6 +925,22 @@ registerRenderer(renderApp);
 
 window.state = state;
 window.appActions = {
+  toggleThemeMode() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const next = isDark ? 'light' : 'dark';
+    if (next === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    try {
+      localStorage.setItem('as_theme_mode_2026', next);
+    } catch {}
+    const meta = document.getElementById('theme-color-meta');
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#1f222d' : '#f4f5f7');
+    renderApp();
+    showToast(next === 'dark' ? '🌙 Đã bật Nowa Dark Mode' : '☀️ Đã chuyển về Giao diện Sáng');
+  },
   toggleMemberDateSwitch(mid, isOpen) {
     const f = state.formModal;
     if (!f || !mid) return;
