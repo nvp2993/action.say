@@ -303,65 +303,6 @@ export function renderPinModalHtml() {
       <style>
         .as-pin-fullscreen-bg {
           background:
-            radial-gradient(circle at 8% 12%, rgba(56, 202, 179, 0.18), transparent 42%),
-            linear-gradient(108deg, #090c12 0%, #0f1520 32%, #1d2636 62%, #2c384e 100%);
-        }
-      </style>
-      <div
-        style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom));"
-        class="as-backdrop-anim as-pin-fullscreen-bg fixed inset-0 z-50 text-white flex flex-col items-center justify-center p-5 tabular-nums overflow-y-auto"
-      >
-        <div class="as-sheet-slide-up flex flex-col items-center text-center space-y-3.5 max-w-[300px] w-full">
-          <div class="w-16 h-16 rounded-[6px] overflow-hidden border border-white/20 shadow-lg shrink-0">
-            ${renderTileArt(m, true)}
-          </div>export function renderPinModalHtml() {
-  const pm = state.pinModal || { step: 'select', selectedId: null, pinInput: '', error: '', loading: false };
-  const savedAvatars = readSavedAvatarsMap();
-  const membersList = Array.isArray(state.members) ? state.members : [];
-  const customLogo =
-    state.customLogoDataUrl ||
-    state.customLogoUrl ||
-    state.studioLogoUrl ||
-    (() => {
-      try {
-        return localStorage.getItem('as_custom_logo_2026') || '';
-      } catch {
-        return '';
-      }
-    })();
-
-  const logoSrc =
-    customLogo &&
-    (customLogo.startsWith('data:image/') ||
-      customLogo.startsWith('http://') ||
-      customLogo.startsWith('https://') ||
-      customLogo.startsWith('./') ||
-      customLogo.startsWith('/'))
-      ? customLogo
-      : './assets/logo.png';
-  const fallbackLogoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
-
-  const renderTileArt = (m, isPinView = false) => {
-    const prof = state.memberProfiles?.[m.id] || {};
-    const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
-    if (av) {
-      return `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover block" />`;
-    }
-    const bgTop = m.bg || '#334155';
-    return `
-      <div style="background: linear-gradient(160deg, ${bgTop} 0%, #090c12 135%); color: ${m.text || '#ffffff'};" class="w-full h-full flex items-center justify-center">
-        <span class="${isPinView ? 'text-base' : 'text-[13px] sm:text-[16px]'} font-extrabold tracking-tight ${isPinView ? '' : '-mt-2'}">${escapeHtml(getMemberInitials(m))}</span>
-      </div>
-    `;
-  };
-
-  if (pm.step === 'pin' && pm.selectedId) {
-    const m = getMember(pm.selectedId);
-
-    return `
-      <style>
-        .as-pin-fullscreen-bg {
-          background:
             radial-gradient(circle at 8% 12%, rgba(56, 202, 179, 0.20), transparent 44%),
             linear-gradient(108deg, #090c12 0%, #0f1520 34%, #1d2636 66%, #2c384e 100%);
         }
