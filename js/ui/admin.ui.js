@@ -25,10 +25,10 @@ const CREW_DISTINCT_PALETTE = [
 ];
 
 const ICONS = {
-  dashboard: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M10 3H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM9 9H5V5h4v4zm11-6h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm-1 6h-4V5h4v4zm-9 4H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1zm-1 6H5v-4h4v4zm8-6c-2.206 0-4 1.794-4 4s1.794 4 4 4 4-1.794 4-4-1.794-4-4-4zm0 6c-1.103 0-2-.897-2-2s.897-2 2-2 2 .897 2 2-.897 2-2 2z"/></svg>`,
-  users: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M16.604 11.048a5.67 5.67 0 0 0 .751-3.44c-.179-1.784-1.175-3.361-2.803-4.44l-1.105 1.666c1.119.742 1.8 1.799 1.918 2.974a3.693 3.693 0 0 1-1.072 2.986l-1.192 1.192 1.618.475C18.951 13.701 19 17.957 19 18h2c0-1.789-.956-5.285-4.396-6.952z"/><path d="M9.5 12c2.206 0 4-1.794 4-4s-1.794-4-4-4-4 1.794-4 4 1.794 4 4 4zm0-6c1.103 0 2 .897 2 2s-.897 2-2 2-2-.897-2-2 .897-2 2-2zm1.5 7H8c-3.309 0-6 2.691-6 6v1h2v-1c0-2.206 1.794-4 4-4h3c2.206 0 4 1.794 4 4v1h2v-1c0-3.309-2.691-6-6-6z"/></svg>`,
-  layers: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M22 7.999a1 1 0 0 0-.516-.874l-9.022-5a1.003 1.003 0 0 0-.968 0l-8.978 4.96a1 1 0 0 0-.003 1.748l9.022 5.04a.995.995 0 0 0 .973.001l8.978-5A1 1 0 0 0 22 7.999zm-9.977 3.855L5.06 7.965l6.917-3.822 6.964 3.859-6.918 3.852z"/><path d="M20.515 11.126 12 15.856l-8.515-4.73-.971 1.748 9 5a1 1 0 0 0 .971 0l9-5-.97-1.748z"/><path d="M20.515 15.126 12 19.856l-8.515-4.73-.971 1.748 9 5a1 1 0 0 0 .971 0l9-5-.97-1.748z"/></svg>`,
-  shield: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M20.995 6.9a.998.998 0 0 0-.548-.795l-8-4a1 1 0 0 0-.895 0l-8 4a1.002 1.002 0 0 0-.547.795c-.011.107-.961 10.767 8.589 15.014a.987.987 0 0 0 .812 0c9.55-4.247 8.6-14.906 8.589-15.014zM12 19.897C5.231 16.625 4.911 9.642 4.966 7.635L12 4.118l7.029 3.515c.037 1.989-.328 9.018-7.029 12.264z"/><path d="m11 12.586-2.293-2.293-1.414 1.414L11 15.414l5.707-5.707-1.414-1.414z"/></svg>`,
+  dashboard: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10 3H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zM9 9H5V5h4v4zm11-6h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1zm-1 6h-4V5h4v4zm-9 4H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1zm-1 6H5v-4h4v4zm8-6c-2.206 0-4 1.794-4 4s1.794 4 4 4 4-1.794 4-4-1.794-4-4-4zm0 6c-1.103 0-2-.897-2-2s.897-2 2-2 2 .897 2 2-.897 2-2 2z"/></svg>`,
+  users: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.604 11.048a5.67 5.67 0 0 0 .751-3.44c-.179-1.784-1.175-3.361-2.803-4.44l-1.105 1.666c1.119.742 1.8 1.799 1.918 2.974a3.693 3.693 0 0 1-1.072 2.986l-1.192 1.192 1.618.475C18.951 13.701 19 17.957 19 18h2c0-1.789-.956-5.285-4.396-6.952z"/><path d="M9.5 12c2.206 0 4-1.794 4-4s-1.794-4-4-4-4 1.794-4 4 1.794 4 4 4zm0-6c1.103 0 2 .897 2 2s-.897 2-2 2-2-.897-2-2 .897-2 2-2zm1.5 7H8c-3.309 0-6 2.691-6 6v1h2v-1c0-2.206 1.794-4 4-4h3c2.206 0 4 1.794 4 4v1h2v-1c0-3.309-2.691-6-6-6z"/></svg>`,
+  layers: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M22 7.999a1 1 0 0 0-.516-.874l-9.022-5a1.003 1.003 0 0 0-.968 0l-8.978 4.96a1 1 0 0 0-.003 1.748l9.022 5.04a.995.995 0 0 0 .973.001l8.978-5A1 1 0 0 0 22 7.999zm-9.977 3.855L5.06 7.965l6.917-3.822 6.964 3.859-6.918 3.852z"/><path d="M20.515 11.126 12 15.856l-8.515-4.73-.971 1.748 9 5a1 1 0 0 0 .971 0l9-5-.97-1.748z"/><path d="M20.515 15.126 12 19.856l-8.515-4.73-.971 1.748 9 5a1 1 0 0 0 .971 0l9-5-.97-1.748z"/></svg>`,
+  shield: `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.995 6.9a.998.998 0 0 0-.548-.795l-8-4a1 1 0 0 0-.895 0l-8 4a1.002 1.002 0 0 0-.547.795c-.011.107-.961 10.767 8.589 15.014a.987.987 0 0 0 .812 0c9.55-4.247 8.6-14.906 8.589-15.014zM12 19.897C5.231 16.625 4.911 9.642 4.966 7.635L12 4.118l7.029 3.515c.037 1.989-.328 9.018-7.029 12.264z"/><path d="m11 12.586-2.293-2.293-1.414 1.414L11 15.414l5.707-5.707-1.414-1.414z"/></svg>`,
   bag: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M5 22h14c1.103 0 2-.897 2-2V9a1 1 0 0 0-1-1h-3V7c0-2.757-2.243-5-5-5S7 4.243 7 7v1H4a1 1 0 0 0-1 1v11c0 1.103.897 2 2 2zM9 7c0-1.654 1.346-3 3-3s3 1.346 3 3v1H9V7zm-4 3h2v2h2v-2h6v2h2v-2h2l.002 10H5V10z"/></svg>`,
   bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1l-1 7h3.51c.4 0 .62.19.4.66C12.97 17.55 11 21 11 21z"/></svg>`,
   external: `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="m13 3 3.293 3.293-7 7 1.414 1.414 7-7L21 11V3z"/><path d="M19 19H5V5h7l-2-2H5c-1.103 0-2 .897-2 2v14c0 1.103.897 2 2 2h14c1.103 0 2-.897 2-2v-5l-2-2v7z"/></svg>`,
@@ -38,7 +38,7 @@ const ICONS = {
   trash: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5l-1-1h-5l-1 1H5v2h14V4h-3.5z"/></svg>`,
   lock: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.243 2 7 4.243 7 7v3H6c-1.103 0-2 .897-2 2v8c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-8c0-1.103-.897-2-2-2h-1V7c0-2.757-2.243-5-5-5zm6 10 .002 8H6v-8h12zm-9-2V7c0-1.654 1.346-3 3-3s3 1.346 3 3v3H9z"/></svg>`,
   unlock: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17 8V7c0-2.757-2.243-5-5-5S7 4.243 7 7v3H6c-1.103 0-2 .897-2 2v8c0 1.103.897 2 2 2h12c1.103 0 2-.897 2-2v-8c0-1.103-.897-2-2-2H9V7c0-1.654 1.346-3 3-3s3 1.346 3 3v1h2zm1 4 .002 8H6v-8h12z"/></svg>`,
-  download: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2v7z"/></svg>`,
+  download: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="m12 16 4-5h-3V4h-2v7H8z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2v7z"/></svg>`,
   upload: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M11 15h2V9h3l-4-5-4 5h3z"/><path d="M20 18H4v-7H2v7c0 1.103.897 2 2 2h16c1.103 0 2-.897 2-2v-7h-2v7z"/></svg>`,
   bell: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13.586V10c0-3.217-2.185-5.927-5.145-6.742C13.562 2.52 12.846 2 12 2s-1.562.52-1.855 1.258C7.185 4.074 5 6.783 5 10v3.586l-1.707 1.707A.996.996 0 0 0 3 16v2a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-2a.996.996 0 0 0-.293-.707L19 13.586zM19 17H5v-.586l1.707-1.707A.996.996 0 0 0 7 14v-4c0-2.757 2.243-5 5-5s5 2.243 5 5v4c0 .266.105.52.293.707L19 16.414V17zm-7 5a2.98 2.98 0 0 0 2.818-2H9.182A2.98 2.98 0 0 0 12 22z"/></svg>`,
   search: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M10 18a7.952 7.952 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.952 7.952 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8zm0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6z"/></svg>`,
@@ -508,7 +508,7 @@ function renderCrewLeaderboardHtml(membersSorted) {
   `;
 }
 
-/* ================= TỔNG QUAN (TIMELINE 8 COLS TRÁI + THI ĐUA 1 CỘT DỌC 4 COLS PHẢI) ================= */
+/* ================= TỔNG QUAN ================= */
 function renderOverviewTabHtml(membersSorted, filteredShows) {
   const allShows = Array.isArray(state.shows) ? state.shows : [];
   const validShows = allShows.filter(s => s && !s.isCancelled && !s.isHold);
@@ -554,7 +554,6 @@ function renderOverviewTabHtml(membersSorted, filteredShows) {
 
   return `
     <div class="space-y-4 tabular-nums">
-      <!-- 1. 4 KPI STRIP -->
       <div class="bg-white rounded-xl border border-[#eaedf1] shadow-2xs overflow-hidden">
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#eaedf1]">
           <div class="p-4 flex items-center gap-3.5">
@@ -611,7 +610,6 @@ function renderOverviewTabHtml(membersSorted, filteredShows) {
         </div>
       </div>
 
-      <!-- 2. TIMELINE RỘNG 8 COLS BÊN TRÁI + THI ĐUA 1 CỘT DỌC 4 COLS BÊN PHẢI -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <div class="xl:col-span-8 bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs flex flex-col">
           ${renderSectionHeadingHtml(`Timeline hoạt động (${timelineItems.length})`)}
@@ -644,13 +642,12 @@ function renderOverviewTabHtml(membersSorted, filteredShows) {
         </div>
       </div>
 
-      <!-- 3. BẢNG SHOW PHÂN TRANG 100 / TRANG -->
       ${renderShowSummaryTableHtml(filteredShows, todayKey)}
     </div>
   `;
 }
 
-/* ================= NHÂN SỰ (HIỂN THỊ ĐỦ PIN THỰC TẾ & THÔNG TIN HỒ SƠ) ================= */
+/* ================= NHÂN SỰ ================= */
 function renderCrewTabHtml(membersSorted) {
   const editId = state.adminEditMemberId || null;
   const isAdding = !!state.adminAddMemberOpen;
@@ -1027,7 +1024,7 @@ export function renderAdminPortalHtml() {
 
   return `
     <div class="as-admin-portal w-full h-[100dvh] bg-[#f8f9fa] text-slate-900 flex flex-col lg:flex-row overflow-hidden">
-      <!-- NOWA VERTICAL LEFT SIDEBAR (DESKTOP) -->
+      <!-- SIDEBAR DỌC BÊN TRÁI (DESKTOP) -->
       <aside class="hidden lg:flex w-60 shrink-0 bg-white border-r border-[#eaedf1] flex-col justify-between">
         <div class="p-4 space-y-5">
           <div class="flex items-center gap-2.5 px-2 pt-1 pb-3 border-b border-[#eaedf1]">
@@ -1077,48 +1074,80 @@ export function renderAdminPortalHtml() {
 
       <!-- MAIN RIGHT SHELL -->
       <div class="flex-1 min-w-0 min-h-0 flex flex-col">
-        <header style="padding-top: max(10px, env(safe-area-inset-top));" class="bg-white border-b border-[#eaedf1] px-3.5 sm:px-6 pb-2.5 shrink-0 flex items-center justify-between gap-3 tabular-nums">
-          <div class="flex items-center gap-2.5 min-w-0">
+        <!-- HEADER GỌN KHÔNG CHỒNG CHÉO TRÊN MOBILE -->
+        <header style="padding-top: max(10px, env(safe-area-inset-top));" class="bg-white border-b border-[#eaedf1] px-3 sm:px-6 pb-2.5 shrink-0 flex items-center justify-between gap-2 tabular-nums">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
             <img src="${escapeHtml(curLogo)}" onerror="this.onerror=null;this.src='${FALLBACK_LOGO_SVG}'" alt="Logo" class="lg:hidden w-8 h-8 rounded-lg object-contain bg-slate-900 p-1 shrink-0" />
-            <div class="min-w-0 flex items-center gap-2">
-              <h1 class="lg:hidden font-extrabold text-sm text-[#22252f] tracking-tight truncate">STUDIO CONTROL</h1>
-              <span class="px-2.5 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#22a08c] font-bold text-[11px] shrink-0">
+            <div class="min-w-0 flex flex-col lg:flex-row lg:items-center lg:gap-2">
+              <span class="lg:hidden font-extrabold text-[11px] text-[#22252f] tracking-tight leading-none truncate">ADMIN</span>
+              <span class="mt-1 lg:mt-0 inline-flex items-center w-fit px-2 py-0.5 rounded-[4px] bg-[#38cab3]/15 text-[#22a08c] font-bold text-[10px] sm:text-[11px] leading-none shrink-0">
                 ${state.shows.length.toLocaleString('vi-VN')} Shows
               </span>
-              <span class="text-[11px] text-slate-400 hidden sm:inline truncate">Action Media x Say Studios • Hệ thống điều hành trung tâm</span>
+              <span class="text-[11px] text-slate-400 hidden lg:inline truncate">Action Media x Say Studios • Hệ thống điều hành trung tâm</span>
             </div>
           </div>
 
-          <div class="flex gap-2 shrink-0 flex-wrap justify-end">
-            <button type="button" onclick="adminProActions.exportFullJsonBackup()" class="lg:hidden px-3 py-1.5 rounded-[5px] bg-[#eef0f7] text-slate-800 font-semibold text-xs">Backup</button>
-            <button type="button" onclick="appActions.logoutAdminToNormalUser()" class="px-3 py-1.5 rounded-[5px] bg-[#f34343] hover:bg-[#dc2626] text-white font-semibold text-xs transition">Đăng xuất Admin</button>
-            <button type="button" onclick="appActions.exitBackendPortal()" class="px-3 py-1.5 rounded-[5px] bg-[#343a40] hover:bg-[#23272b] text-white font-semibold text-xs transition">← Về App</button>
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onclick="adminProActions.exportFullJsonBackup()"
+              title="Tải Backup JSON"
+              aria-label="Backup JSON"
+              class="lg:hidden h-8 w-8 sm:w-auto sm:px-3 rounded-[6px] bg-[#eef0f7] hover:bg-slate-200 text-slate-700 font-semibold text-xs inline-flex items-center justify-center gap-1.5 shrink-0 transition"
+            >
+              ${ICONS.download}
+              <span class="hidden sm:inline">Backup</span>
+            </button>
+            <button
+              type="button"
+              onclick="appActions.logoutAdminToNormalUser()"
+              class="h-8 px-2.5 sm:px-3 rounded-[6px] bg-[#f34343] hover:bg-[#dc2626] text-white font-semibold text-[11px] sm:text-xs whitespace-nowrap shrink-0 transition"
+            >
+              <span class="sm:hidden">Đăng xuất</span>
+              <span class="hidden sm:inline">Đăng xuất Admin</span>
+            </button>
+            <button
+              type="button"
+              onclick="appActions.exitBackendPortal()"
+              class="h-8 px-2.5 sm:px-3 rounded-[6px] bg-[#343a40] hover:bg-[#23272b] text-white font-semibold text-[11px] sm:text-xs whitespace-nowrap shrink-0 transition"
+            >← Về App</button>
           </div>
         </header>
 
-        <!-- MOBILE HORIZONTAL NAV PILLS -->
-        <div class="lg:hidden bg-white border-b border-[#eaedf1] px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <!-- NỘI DUNG CUỘN (ĐỆM ĐÁY RỘNG CHO BOTTOM DOCK KIỂU BITGET) -->
+        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 sm:p-6 text-xs pb-24 lg:pb-12">
+          <div class="max-w-7xl mx-auto">
+            ${bodyHtml}
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE FLOATING BOTTOM DOCK KIỂU BITGET (DÙNG DIV ĐỂ KHÔNG BỊ CSS NAV CHUNG ĐÈ) -->
+      <div
+        role="navigation"
+        aria-label="Điều hướng Admin"
+        style="padding-bottom: max(12px, env(safe-area-inset-bottom));"
+        class="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3.5 pt-2 pointer-events-none"
+      >
+        <div class="pointer-events-auto max-w-md mx-auto bg-white/95 backdrop-blur-md border border-[#e2e8f0] rounded-[22px] shadow-[0_10px_30px_-8px_rgba(15,23,42,0.20)] px-1.5 py-1.5 grid grid-cols-4 gap-1">
           ${flatTabs.map(t => {
             const isAct = curAdminTab === t.id;
             return `
               <button
                 type="button"
                 onclick="adminProActions.setAdminTab('${t.id}')"
-                class="px-3.5 py-1.5 rounded-[5px] text-xs whitespace-nowrap inline-flex items-center gap-1.5 transition ${
-                  isAct ? 'bg-[#38cab3] text-white font-semibold' : 'bg-[#eef0f7] text-[#4d5875] font-medium'
+                class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-[16px] transition-all cursor-pointer active:scale-95 ${
+                  isAct
+                    ? 'bg-[#f1f5f9] text-[#181a20] font-bold'
+                    : 'text-[#94a3b8] hover:text-slate-600 font-medium'
                 }"
               >
-                <span class="${isAct ? 'text-white' : 'text-[#7b8191]'}">${t.icon}</span>
-                <span>${t.label}</span>
+                <span class="${isAct ? 'text-[#181a20]' : 'text-[#94a3b8]'}">${t.icon}</span>
+                <span class="text-[10px] leading-none mt-1.5 tracking-tight truncate max-w-full">${t.label}</span>
+                ${isAct ? `<span class="w-3.5 h-[2.5px] rounded-full bg-[#38cab3] mt-1"></span>` : `<span class="w-3.5 h-[2.5px] mt-1 opacity-0"></span>`}
               </button>
             `;
           }).join('')}
-        </div>
-
-        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 sm:p-6 text-xs pb-16">
-          <div class="max-w-7xl mx-auto">
-            ${bodyHtml}
-          </div>
         </div>
       </div>
 
