@@ -324,8 +324,8 @@ export function renderPinModalHtml() {
 
     return `
       <div class="as-pin-fade flex-1 flex flex-col justify-between min-h-[280px] md:min-h-0">
-        <!-- Thanh tiêu đề đồng bộ với bước chọn lưới -->
-        <div class="flex items-center justify-between gap-3 pb-3.5 mb-4 border-b border-slate-900/10">
+        <!-- Thanh tiêu đề đồng bộ với bước chọn lưới (chỉ hiện trên Desktop) -->
+        <div class="hidden md:flex items-center justify-between gap-3 pb-3.5 mb-4 border-b border-slate-900/10">
           <button
             type="button"
             onclick="appActions.backToSelectMemberPin()"
@@ -394,9 +394,21 @@ export function renderPinModalHtml() {
                 : `<span class="text-[11px] text-slate-600 font-medium">Chạm vào các ô để nhập mật khẩu</span>`
             }
           </div>
+
+          <!-- Nút bấm Chọn nhân sự khác riêng cho Mobile, nằm ngay dưới ô nhập PIN -->
+          <div class="md:hidden w-full max-w-[240px] pt-1">
+            <button
+              type="button"
+              onclick="appActions.backToSelectMemberPin()"
+              class="w-full h-10 px-4 rounded-[8px] bg-white/90 hover:bg-white active:scale-[0.98] border border-slate-900/12 shadow-[0_8px_20px_-10px_rgba(15,23,42,0.28)] text-[#181a20] font-bold text-[12px] inline-flex items-center justify-center gap-2 cursor-pointer transition"
+            >
+              <span class="text-[#0f766e]">←</span>
+              <span>Chọn nhân sự khác</span>
+            </button>
+          </div>
         </div>
 
-        <div class="pt-3 border-t border-slate-900/10 flex items-center justify-center">
+        <div class="hidden md:flex pt-3 border-t border-slate-900/10 items-center justify-center">
           <span class="text-[10.5px] text-slate-500 font-medium">Tự động đăng nhập khi đủ 4 chữ số</span>
         </div>
       </div>
