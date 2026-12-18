@@ -171,17 +171,43 @@ function renderLiveMarqueeHtml() {
       .as-ticker-progress-15s {
         animation: asTickerAutoHideBar 15s linear forwards;
       }
+      .as-live-marquee-box {
+        max-height: 56px;
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        transition:
+          max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.28s ease-out,
+          transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+          padding-top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+          padding-bottom 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+          margin-top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+          border-width 0.28s ease-out;
+      }
+      .as-live-marquee-box.as-live-marquee-leaving {
+        max-height: 0 !important;
+        opacity: 0 !important;
+        transform: translate3d(0, -4px, 0) !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        margin-top: 0 !important;
+        border-width: 0 !important;
+        pointer-events: none !important;
+      }
       @media (prefers-reduced-motion: reduce) {
         .as-ticker-track,
         .as-ticker-progress-15s {
           animation: none !important;
+        }
+        .as-live-marquee-box {
+          transition: none !important;
         }
       }
     </style>
     <div
       data-live-marquee="true"
       data-marquee-key="${escapeHtml(noticeKey)}"
-      class="relative overflow-hidden rounded-[6px] ${wrapCls} border flex items-center gap-2 px-1.5 py-1"
+      class="as-live-marquee-box relative overflow-hidden rounded-[6px] ${wrapCls} border flex items-center gap-2 px-1.5 py-1"
     >
       <span
         style="${pillStyle}"
