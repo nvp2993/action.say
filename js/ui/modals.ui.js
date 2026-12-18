@@ -984,25 +984,23 @@ export function renderCrewPassModalHtml() {
   const hidden = Boolean(state.vipInfoHidden);
   const isFlipped = Boolean(state.vipCardFlipped);
   const periodMode = state.vipLeaderboardPeriod === 'year' ? 'year' : 'month';
+  const targetYear = Number(state.selectedYear || 2026);
+  const targetMonth = Number(state.selectedMonth || (new Date().getMonth() + 1));
   const fullName = (state.officialLegalNames?.[uid] || prof.fullName || m.name || '').toUpperCase();
   const maskVal = (val) => (hidden ? '••••••••' : (val || '-'));
   const cardBg = m.bg || '#22252f';
   const cardText = m.text || '#ffffff';
 
-  const activeShowsCount = (state.shows || []).filter(s =>
-    s && !s.isCancelled && !s.isHold && (s.memberIds || []).includes(uid)
-  ).length;
+  // Tính bảng xếp hạng Năm để xác định hạng thẻ (Top 1-3: Midnight, 4-8: Gold, 9+: Silver)
+  const membersArr = Array.isArray(state.members) ? state.members : [];
+  const showsArr = Array.isArray(state.shows) ? state.shows : [];
 
-  const sortedAllMembers = [...(state.members || [])].sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
-  const myRankIdx = sortedAllMembers.findIndex(x => x.id === uid);
-  const myRank = myRankIdx >= 0 ? myRankIdx + 1 : 1;
-
-  const boardMembers = (state.members || []).map((mem, idx) => {
-    const cnt = (state.shows || []).filter(s => {
+  const buildBoard = (mode) => membersArr.map((mem, idx) => {
+    const cnt = showsArr.filter(s => {
       if (!s || s.isCancelled || s.isHold || !(s.memberIds || []).includes(mem.id) || !s.startDate) return false;
       const [y, mo] = String(s.startDate).split('-').map(Number);
-      if (periodMode === 'year') return y === Number(state.selectedYear || 2026);
-      return y === Number(state.selectedYear || 2026) && mo === Number(state.selectedMonth || (new Date().getMonth() + 1));
+      if (mode === 'year') return y === targetYear;
+      return y === targetYear && mo === targetMonth;
     }).length;
     return {
       id: mem.id,
@@ -1014,183 +1012,394 @@ export function renderCrewPassModalHtml() {
     };
   }).sort((a, b) => b.count - a.count || a.order - b.order);
 
-  const periodLabel = periodMode === 'year'
-    ? `Năm ${state.selectedYear || 2026}`
-    : `Tháng ${state.selectedMonth || (new Date().getMonth() + 1)}/${state.selectedYear || 2026}`;
+  const yearBoard = buildBoard('year');
+  const boardMembers = periodMode === 'year' ? yearBoard : buildBoard('month');
+  const maxBoardCount = Math.max(1, ...boardMembers.map(x => x.count));
 
-  const bodyHtml = state.isEditingCrewProfile ? `
-    <div class="space-y-2">
+  const myYearIdx = yearBoard.findIndex(x => x.id === uid);
+  const myYearRank = myYearIdx >= 0 ? myYearIdx + 1 : membersArr.length || 1;
+  const myYearShows = myYearIdx >= 0 ? yearBoard[myYearIdx].count : 0;
+
+  const myBoardIdx = boardMembers.findIndex(x => x.id === uid);
+  const myBoardRank = myBoardIdx >= 0 ? myBoardIdx + 1 : 1;
+  const myBoardShows = myBoardIdx >= 0 ? boardMembers[myBoardIdx].count : 0;
+
+  // Phân hạng thẻ tự động theo thứ hạng năm: 1-3 Midnight, 4-8 Gold, 9+ Silver
+  const tierKey = myYearRank <= 3 ? 'midnight' : myYearRank <= 8 ? 'gold' : 'silver';
+
+  const TIER_THEMES = {
+    midnight: {
+      badge: 'TOP 3 • MIDNIGHT',
+      passTitle: 'Midnight VIP Pass',
+      accent: '#f4a98a',
+      accentHover: '#f7bc9f',
+      accentTextDark: '#091021',
+      accentRgb: '244, 169, 138',
+      shellBg: 'radial-gradient(circle at 92% 4%, rgba(244, 169, 138, 0.13), transparent 36%), radial-gradient(circle at 6% 96%, rgba(56, 189, 248, 0.08), transparent 40%), linear-gradient(170deg, #0d172c 0%, #080f1e 60%, #0b1426 100%)',
+      headerBg: 'rgba(10, 18, 36, 0.92)',
+      footerBg: 'rgba(7, 13, 26, 0.92)',
+      inputBg: '#070d1b',
+      frontBg: 'radial-gradient(circle at 86% 14%, rgba(244, 169, 138, 0.24), transparent 46%), radial-gradient(circle at 12% 92%, rgba(56, 189, 248, 0.15), transparent 48%), repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.015) 0px, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 4px), linear-gradient(145deg, #132342 0%, #0a1326 56%, #16294c 100%)',
+      backBg: 'radial-gradient(circle at 14% 8%, rgba(244, 169, 138, 0.16), transparent 45%), radial-gradient(circle at 88% 92%, rgba(56, 202, 179, 0.11), transparent 45%), linear-gradient(155deg, #101e38 0%, #081021 60%, #11213d 100%)',
+      barTint: 'rgba(56, 189, 248, 0.08)'
+    },
+    gold: {
+      badge: 'GOLD TIER',
+      passTitle: 'Gold Member Pass',
+      accent: '#e5be6d',
+      accentHover: '#f1cf88',
+      accentTextDark: '#171207',
+      accentRgb: '229, 190, 109',
+      shellBg: 'radial-gradient(circle at 92% 4%, rgba(229, 190, 109, 0.14), transparent 36%), radial-gradient(circle at 6% 96%, rgba(180, 130, 45, 0.09), transparent 40%), linear-gradient(170deg, #1c1811 0%, #110e09 60%, #17130c 100%)',
+      headerBg: 'rgba(24, 20, 13, 0.94)',
+      footerBg: 'rgba(16, 13, 8, 0.94)',
+      inputBg: '#120f0a',
+      frontBg: 'radial-gradient(circle at 86% 14%, rgba(245, 208, 122, 0.26), transparent 46%), radial-gradient(circle at 12% 92%, rgba(180, 130, 45, 0.18), transparent 48%), repeating-linear-gradient(115deg, rgba(255, 240, 200, 0.02) 0px, rgba(255, 240, 200, 0.02) 1px, transparent 1px, transparent 4px), linear-gradient(145deg, #2d2415 0%, #17120a 56%, #332714 100%)',
+      backBg: 'radial-gradient(circle at 14% 8%, rgba(229, 190, 109, 0.16), transparent 45%), radial-gradient(circle at 88% 92%, rgba(245, 184, 73, 0.10), transparent 45%), linear-gradient(155deg, #241d11 0%, #120e08 60%, #261e11 100%)',
+      barTint: 'rgba(229, 190, 109, 0.08)'
+    },
+    silver: {
+      badge: 'SILVER TIER',
+      passTitle: 'Silver Member Pass',
+      accent: '#cbd5e1',
+      accentHover: '#e2e8f0',
+      accentTextDark: '#0f172a',
+      accentRgb: '203, 213, 225',
+      shellBg: 'radial-gradient(circle at 92% 4%, rgba(226, 232, 240, 0.12), transparent 36%), radial-gradient(circle at 6% 96%, rgba(148, 163, 184, 0.08), transparent 40%), linear-gradient(170deg, #1a202c 0%, #11151d 60%, #171d27 100%)',
+      headerBg: 'rgba(20, 25, 34, 0.94)',
+      footerBg: 'rgba(15, 19, 27, 0.94)',
+      inputBg: '#0f131b',
+      frontBg: 'radial-gradient(circle at 86% 14%, rgba(226, 232, 240, 0.22), transparent 46%), radial-gradient(circle at 12% 92%, rgba(148, 163, 184, 0.15), transparent 48%), repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.02) 0px, rgba(255, 255, 255, 0.02) 1px, transparent 1px, transparent 4px), linear-gradient(145deg, #2b3444 0%, #171c26 56%, #2f3a4d 100%)',
+      backBg: 'radial-gradient(circle at 14% 8%, rgba(203, 213, 225, 0.15), transparent 45%), radial-gradient(circle at 88% 92%, rgba(148, 163, 184, 0.10), transparent 45%), linear-gradient(155deg, #212836 0%, #12161f 60%, #232b3a 100%)',
+      barTint: 'rgba(203, 213, 225, 0.08)'
+    }
+  };
+
+  const th = TIER_THEMES[tierKey];
+  const periodMonthLabel = `Tháng ${targetMonth}/${targetYear}`;
+  const periodYearLabel = `Năm ${targetYear}`;
+
+  const chipSvg = `
+    <svg width="24" height="17" viewBox="0 0 28 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0 opacity-85">
+      <rect x="0.75" y="0.75" width="26.5" height="18.5" rx="3.25" stroke="rgba(${th.accentRgb},0.7)" stroke-width="1.2"/>
+      <path d="M9.5 1V19M18.5 1V19M1 7.5H9.5M18.5 7.5H27M1 12.5H9.5M18.5 12.5H27" stroke="rgba(${th.accentRgb},0.55)" stroke-width="1"/>
+    </svg>
+  `;
+
+  const inpStyle = `background:${th.inputBg} !important; border-color:rgba(255,255,255,0.16) !important; color:#ffffff !important;`;
+
+  const editFormHtml = `
+    <div class="space-y-2.5 text-white">
       <div class="space-y-1">
-        <label class="block text-[10px] font-bold uppercase text-slate-500">Họ và tên (in trên bill / CCCD)</label>
-        <input id="prof-fullname" type="text" value="${escapeHtml(prof.fullName || fullName)}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
+        <label style="color:rgba(${th.accentRgb},0.9) !important;" class="block text-[9.5px] font-bold uppercase tracking-wider">Họ và tên (in trên bill / CCCD)</label>
+        <input id="prof-fullname" type="text" value="${escapeHtml(prof.fullName || fullName)}" style="${inpStyle}" class="w-full h-8 px-2.5 rounded-[5px] border text-[11px] font-semibold focus:outline-none" />
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div class="space-y-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-500">Số CCCD</label>
-          <input id="prof-cccd" type="text" value="${escapeHtml(prof.cccd || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
+          <label class="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Số CCCD</label>
+          <input id="prof-cccd" type="text" value="${escapeHtml(prof.cccd || '')}" style="${inpStyle}" class="w-full h-8 px-2.5 rounded-[5px] border text-[11px] font-mono focus:outline-none" />
         </div>
         <div class="space-y-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-500">Ngày sinh</label>
-          <input id="prof-dob" type="text" value="${escapeHtml(prof.dob || '')}" placeholder="DD/MM/YYYY" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-2">
-        <div class="space-y-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-500">Số điện thoại</label>
-          <input id="prof-phone" type="text" value="${escapeHtml(prof.phone || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
-        </div>
-        <div class="space-y-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-500">Vị trí / Chức danh</label>
-          <input id="prof-title" type="text" value="${escapeHtml(prof.title || '')}" placeholder="Cam.Op" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px]" />
+          <label class="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Ngày sinh</label>
+          <input id="prof-dob" type="text" value="${escapeHtml(prof.dob || '')}" placeholder="DD/MM/YYYY" style="${inpStyle}" class="w-full h-8 px-2.5 rounded-[5px] border text-[11px] font-mono focus:outline-none" />
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div class="space-y-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-500">Ngân hàng (BIN)</label>
-          <select id="prof-bank-bin" class="w-full h-8 px-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold">
-            ${[['970436','Vietcombank'],['970415','VietinBank'],['970418','BIDV'],['970407','Techcombank'],['970422','MB Bank'],['970416','ACB'],['970432','VPBank'],['970423','TPBank'],['970403','Sacombank'],['970441','VIB']].map(([bin, bName]) => `<option value="${bin}" ${(prof.bankBin || '970407') === bin ? 'selected' : ''}>${bName}</option>`).join('')}
+          <label class="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Số điện thoại</label>
+          <input id="prof-phone" type="text" value="${escapeHtml(prof.phone || '')}" style="${inpStyle}" class="w-full h-8 px-2.5 rounded-[5px] border text-[11px] font-mono focus:outline-none" />
+        </div>
+        <div class="space-y-1">
+          <label class="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Vị trí / Chức danh</label>
+          <input id="prof-title" type="text" value="${escapeHtml(prof.title || '')}" placeholder="Media Crew" style="${inpStyle}" class="w-full h-8 px-2.5 rounded-[5px] border text-[11px] focus:outline-none" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+          <label class="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Ngân hàng (BIN)</label>
+          <select id="prof-bank-bin" style="${inpStyle}" class="w-full h-8 px-2 rounded-[5px] border text-[11px] font-semibold focus:outline-none">
+            ${[['970436','Vietcombank'],['970415','VietinBank'],['970418','BIDV'],['970407','Techcombank'],['970422','MB Bank'],['970416','ACB'],['970432','VPBank'],['970423','TPBank'],['970403','Sacombank'],['970441','VIB']].map(([bin, bName]) => `<option value="${bin}" style="background:#0f172a;color:#ffffff;" ${(prof.bankBin || '970407') === bin ? 'selected' : ''}>${bName}</option>`).join('')}
           </select>
         </div>
         <div class="space-y-1">
-          <label class="block text-[10px] font-bold uppercase text-slate-500">Số tài khoản</label>
-          <input id="prof-bank-acc" type="text" value="${escapeHtml(prof.bankAcc || '')}" class="w-full h-8 px-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] text-[11px] font-semibold" />
+          <label class="block text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Số tài khoản</label>
+          <input id="prof-bank-acc" type="text" value="${escapeHtml(prof.bankAcc || '')}" style="${inpStyle}" class="w-full h-8 px-2.5 rounded-[5px] border text-[11px] font-mono font-semibold focus:outline-none" />
         </div>
       </div>
     </div>
-  ` : `
+  `;
+
+  const cardFrontHtml = `
     <div
       onclick="appActions.toggleVipCardFlip()"
-      title="Chạm vào thẻ để lật xem Bảng Xếp Hạng Thi Đua"
-      style="background: linear-gradient(135deg, #1b1f2a 0%, #0d1017 52%, #292011 100%); box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.25), 0 12px 26px -10px rgba(0, 0, 0, 0.55);"
-      class="${isFlipped ? 'hidden' : 'block'} relative overflow-hidden p-3.5 rounded-[8px] text-white border border-amber-400/40 space-y-3 cursor-pointer select-none"
+      title="Chạm vào thẻ để lật xem Bảng Vàng Thi Đua"
+      style="background:${th.frontBg}; border:1px solid rgba(${th.accentRgb},0.38); box-shadow:inset 0 1px 0 rgba(255,255,255,0.14), 0 20px 38px -18px rgba(0,0,0,0.8);"
+      class="as-vip-sheen relative overflow-hidden rounded-[12px] p-4 text-white cursor-pointer select-none min-h-[296px] flex flex-col justify-between"
     >
-      <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: repeating-linear-gradient(-45deg, #fbbf24 0px, #fbbf24 1px, transparent 1px, transparent 9px);"></div>
-      <div class="pointer-events-none absolute -top-12 -right-10 w-36 h-36 rounded-full bg-amber-400/15 blur-2xl"></div>
+      <!-- Vòng cung trang trí -->
+      <div style="border-color:rgba(${th.accentRgb},0.16);" class="pointer-events-none absolute -right-14 -bottom-14 w-48 h-48 rounded-full border"></div>
+      <div style="border-color:rgba(${th.accentRgb},0.10);" class="pointer-events-none absolute -right-8 -bottom-8 w-36 h-36 rounded-full border"></div>
 
+      <!-- Chữ chìm A×S góc trên phải -->
+      <div class="pointer-events-none select-none absolute -right-2 -top-3 text-[72px] font-black tracking-tighter text-white/[0.035] leading-none">A×S</div>
+
+      <!-- Chữ chìm CREW ngay sau cụm VietQR -->
+      <div style="color:rgba(${th.accentRgb},0.065);" class="pointer-events-none select-none absolute right-2 bottom-7 text-[60px] font-black tracking-tighter leading-none uppercase">CREW</div>
+
+      <!-- Hàng trên: Chip + Thương hiệu + Hạng năm -->
       <div class="relative z-10 flex items-center justify-between gap-2">
-        <span class="px-2 py-0.5 rounded-[4px] bg-gradient-to-r from-amber-300/20 to-amber-500/10 border border-amber-300/45 text-amber-200 text-[9px] font-black uppercase tracking-[0.12em]">ACTION × SAY • VIP PASS</span>
-        <span class="px-2 py-0.5 rounded-[4px] bg-amber-400/15 border border-amber-400/40 text-amber-300 text-[10px] font-mono font-extrabold">#${myRank}</span>
+        <div class="flex items-center gap-2 min-w-0">
+          ${chipSvg}
+          <div class="min-w-0">
+            <div style="color:${th.accent} !important;" class="text-[8.5px] font-extrabold uppercase tracking-[0.22em] truncate">ACTION × SAY</div>
+            <div class="text-[7.5px] uppercase tracking-[0.16em] text-slate-400 truncate">${escapeHtml(th.passTitle)}</div>
+          </div>
+        </div>
+        <span style="border-color:rgba(${th.accentRgb},0.34); color:${th.accent} !important;" class="px-2 py-0.5 rounded-full bg-white/[0.06] border font-mono text-[9.5px] font-bold shrink-0">
+          #${myYearRank} · ${myYearShows} SHOWS
+        </span>
       </div>
 
-      <div class="relative z-10 flex items-center gap-3">
+      <!-- Thông tin thành viên -->
+      <div class="relative z-10 flex items-center gap-3 my-3">
         <div class="relative shrink-0" onclick="event.stopPropagation()">
           ${avatarSrc
-            ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(m.name)}" class="w-12 h-12 rounded-[6px] object-cover ring-2 ring-amber-400/70" />`
-            : `<span style="background:${cardBg};color:${cardText}" class="w-12 h-12 rounded-[6px] text-xs font-black uppercase flex items-center justify-center ring-2 ring-amber-400/70">${escapeHtml(getMemberInitials(m))}</span>`
+            ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(m.name)}" style="box-shadow:0 0 0 1.5px rgba(${th.accentRgb},0.65);" class="w-12 h-12 rounded-[9px] object-cover" />`
+            : `<span style="background:${cardBg};color:${cardText};box-shadow:0 0 0 1.5px rgba(${th.accentRgb},0.65);" class="w-12 h-12 rounded-[9px] text-xs font-black uppercase flex items-center justify-center">${escapeHtml(getMemberInitials(m))}</span>`
           }
-          <button type="button" onclick="appActions.triggerVipAvatarUpload()" title="Đổi ảnh" class="w-5 h-5 rounded-[4px] bg-[#141821] text-amber-300 flex items-center justify-center absolute -bottom-1 -right-1 border border-amber-400/50 cursor-pointer">${M_SVG.camera}</button>
+          <button
+            type="button"
+            onclick="appActions.triggerVipAvatarUpload()"
+            title="Đổi ảnh đại diện"
+            style="background:${th.inputBg} !important; border-color:rgba(${th.accentRgb},0.55) !important; color:${th.accent} !important;"
+            class="w-5 h-5 rounded-[4px] flex items-center justify-center absolute -bottom-1 -right-1 border cursor-pointer"
+          >${M_SVG.camera}</button>
           <input id="vip-avatar-file-input" type="file" accept="image/*" onchange="appActions.handleVipAvatarUpload(this)" class="hidden" />
         </div>
         <div class="min-w-0 flex-1">
-          <div class="font-black text-[14.5px] text-amber-50 uppercase tracking-tight truncate">${escapeHtml(fullName)}</div>
-          <div class="text-[10.5px] text-amber-200/70 font-medium truncate">${escapeHtml(prof.title || 'Cam.Op')}</div>
-          <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-            <span style="background:${cardBg};color:${cardText}" class="px-1.5 py-0.5 rounded-[4px] text-[9px] font-black uppercase">${escapeHtml(m.name)}</span>
-            <span class="px-1.5 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-amber-200 font-mono text-[9px] font-bold">${activeShowsCount} SHOWS</span>
+          <div style="color:#ffffff !important;" class="text-[14.5px] font-black tracking-tight uppercase truncate">${escapeHtml(fullName)}</div>
+          <div class="flex items-center gap-1.5 text-[10.5px] text-slate-300/85 font-medium mt-0.5 min-w-0">
+            <span style="color:${th.accent} !important;" class="font-bold shrink-0">${escapeHtml(m.name)}</span>
+            <span class="text-slate-500">•</span>
+            <span class="truncate">${escapeHtml(prof.title || 'Media Crew')}</span>
           </div>
         </div>
       </div>
 
-      <div class="relative z-10 p-2.5 rounded-[6px] bg-black/35 border border-amber-400/25 flex items-center justify-between gap-2.5">
-        <div class="min-w-0 space-y-0.5 text-[10.5px]">
-          <div class="text-[9px] font-black uppercase tracking-wider text-amber-300">VIETQR NHẬN CTP</div>
-          <div class="font-bold text-white truncate">${escapeHtml(getBankName(prof.bankBin))}</div>
-          <div class="font-mono font-black text-[#38cab3] text-[12px] tracking-wide truncate">${escapeHtml(maskVal(prof.bankAcc))}</div>
-          <div class="font-bold text-slate-300 text-[10px] uppercase truncate">${escapeHtml(fullName)}</div>
+      <!-- Đường kẻ chuyển sắc mảnh -->
+      <div style="background:linear-gradient(90deg, rgba(${th.accentRgb},0.42), rgba(255,255,255,0.10), transparent);" class="relative z-10 h-[1px]"></div>
+
+      <!-- Cụm VietQR + STK -->
+      <div class="relative z-10 flex items-center justify-between gap-3 mt-3">
+        <div class="min-w-0 space-y-1">
+          <div style="color:rgba(${th.accentRgb},0.92) !important;" class="text-[8.5px] font-bold uppercase tracking-[0.16em] truncate">VIETQR • ${escapeHtml(getBankName(prof.bankBin))}</div>
+          <div style="color:#ffffff !important;" class="font-mono text-[13.5px] font-extrabold tracking-[0.05em] truncate">${escapeHtml(maskVal(prof.bankAcc))}</div>
+          <div class="text-[9.5px] text-slate-400 uppercase font-medium truncate">${escapeHtml(fullName)}</div>
         </div>
         ${(!hidden && prof.bankAcc) ? `
-          <div class="p-1.5 rounded-[6px] bg-white shadow-sm shrink-0">
-            <img src="${buildVietQrUrl(prof.bankBin, prof.bankAcc)}" alt="VietQR" class="w-20 h-20 object-contain" />
+          <div style="box-shadow:0 10px 24px -8px rgba(0,0,0,0.65), 0 0 0 1px rgba(${th.accentRgb},0.35);" class="w-[78px] h-[78px] p-1.5 rounded-[8px] bg-white shrink-0">
+            <img src="${buildVietQrUrl(prof.bankBin, prof.bankAcc)}" alt="VietQR" class="w-full h-full object-contain block" />
           </div>
         ` : `
-          <div class="w-20 h-20 rounded-[6px] bg-slate-800/80 border border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">QR ẨN</div>
+          <div style="border-color:rgba(${th.accentRgb},0.28);" class="w-[78px] h-[78px] rounded-[8px] bg-white/[0.05] border flex items-center justify-center text-[9.5px] font-bold text-slate-400 shrink-0">QR ẨN</div>
         `}
       </div>
 
-      <div class="relative z-10 pt-1 border-t border-amber-400/20 text-center text-[10px] font-semibold text-amber-300/90">
-        Chạm vào thẻ để lật xem Bảng Xếp Hạng Thi Đua
+      <!-- Gợi ý lật thẻ -->
+      <div class="relative z-10 pt-2.5 mt-2 border-t border-white/[0.08] flex items-center justify-between text-[9.5px] text-slate-400">
+        <span>Chạm vào thẻ để lật xem Bảng Xếp Hạng</span>
+        <span style="color:${th.accent} !important;" class="font-bold shrink-0">Lật 3D ↻</span>
       </div>
     </div>
+  `;
 
-    <div class="${isFlipped ? 'block' : 'hidden'} p-3 rounded-[8px] bg-[#141821] text-white border border-amber-400/40 space-y-2.5">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+  const cardBackHtml = `
+    <div
+      style="background:${th.backBg}; border:1px solid rgba(${th.accentRgb},0.38); box-shadow:inset 0 1px 0 rgba(255,255,255,0.12), 0 20px 38px -18px rgba(0,0,0,0.8);"
+      class="relative overflow-hidden rounded-[12px] p-3.5 text-white h-full flex flex-col justify-between"
+    >
+      <div class="pointer-events-none select-none absolute -right-3 bottom-2 text-[68px] font-black tracking-tighter text-white/[0.025] leading-none">A×S</div>
+
+      <!-- Header BXH -->
+      <div class="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-white/10 shrink-0">
         <div class="min-w-0">
-          <div class="font-black text-xs text-amber-300 uppercase tracking-tight truncate">BẢNG VÀNG THI ĐUA</div>
-          <div class="text-[10px] text-slate-400 truncate">Action Media • Say Studios</div>
+          <div class="flex items-center gap-1.5">
+            <span style="background:${th.accent};" class="w-1.5 h-1.5 rounded-full shrink-0"></span>
+            <span style="color:${th.accent} !important;" class="text-[11px] font-black uppercase tracking-[0.14em] truncate">Bảng Vàng Thi Đua</span>
+          </div>
+          <div class="text-[9.5px] text-slate-400 mt-0.5">
+            Hạng của bạn: <b class="text-white">#${myBoardRank}</b> · <b style="color:#5eead4 !important;">${myBoardShows} show</b>
+          </div>
         </div>
-        <button type="button" onclick="appActions.toggleVipCardFlip()" class="h-6 px-2 rounded-[4px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-white cursor-pointer shrink-0">
-          ← Thẻ VIP
-        </button>
+        <button
+          type="button"
+          onclick="appActions.toggleVipCardFlip()"
+          style="border-color:rgba(${th.accentRgb},0.35) !important; color:${th.accent} !important;"
+          class="h-6 px-2.5 rounded-[5px] bg-white/[0.08] hover:bg-white/[0.15] border text-[10px] font-bold cursor-pointer shrink-0 transition"
+        >← Thẻ VIP</button>
       </div>
 
-      <div class="flex items-center justify-between gap-1.5">
-        <div class="inline-flex items-center gap-1 p-0.5 rounded-[5px] bg-slate-800 border border-slate-700">
-          <button type="button" onclick="appActions.setVipLeaderboardPeriod('month')" class="h-5 px-2 rounded-[4px] text-[10px] font-bold cursor-pointer ${periodMode === 'month' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}">${escapeHtml(periodMode === 'year' ? `Tháng ${state.selectedMonth || (new Date().getMonth() + 1)}/${state.selectedYear || 2026}` : periodLabel)}</button>
-          <button type="button" onclick="appActions.setVipLeaderboardPeriod('year')" class="h-5 px-2 rounded-[4px] text-[10px] font-bold cursor-pointer ${periodMode === 'year' ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}">Năm ${state.selectedYear || 2026}</button>
+      <!-- Bộ lọc Tháng / Năm -->
+      <div class="relative z-10 flex items-center justify-between gap-2 py-2 shrink-0">
+        <div style="background:${th.inputBg};" class="inline-flex items-center gap-0.5 p-0.5 rounded-[6px] border border-white/10">
+          <button
+            type="button"
+            onclick="appActions.setVipLeaderboardPeriod('month')"
+            style="${periodMode === 'month' ? `background:${th.accent} !important;color:${th.accentTextDark} !important;` : 'color:#94a3b8 !important;'}"
+            class="h-5 px-2.5 rounded-[4px] text-[10px] font-bold cursor-pointer transition"
+          >${escapeHtml(periodMonthLabel)}</button>
+          <button
+            type="button"
+            onclick="appActions.setVipLeaderboardPeriod('year')"
+            style="${periodMode === 'year' ? `background:${th.accent} !important;color:${th.accentTextDark} !important;` : 'color:#94a3b8 !important;'}"
+            class="h-5 px-2.5 rounded-[4px] text-[10px] font-bold cursor-pointer transition"
+          >${escapeHtml(periodYearLabel)}</button>
         </div>
-        <span class="text-[10px] font-mono text-slate-400">${(state.members || []).length} thành viên</span>
+        <span class="font-mono text-[9.5px] text-slate-400 shrink-0">${boardMembers.length} thành viên</span>
       </div>
 
-      <div class="max-h-48 overflow-y-auto custom-scroll space-y-1 pr-0.5">
+      <!-- Danh sách Xếp hạng có thanh tiến độ & nhãn phân hạng -->
+      <div class="as-vip-scroll relative z-10 flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
         ${boardMembers.map((item, idx) => {
           const rankNo = idx + 1;
           const isMe = item.id === uid;
+          const pct = Math.max(8, Math.round((item.count / maxBoardCount) * 100));
+          const rankColor = rankNo <= 3
+            ? '#f4a98a'
+            : rankNo <= 8
+              ? '#e5be6d'
+              : '#94a3b8';
+
           return `
-            <div class="px-2.5 py-1.5 rounded-[5px] ${isMe ? 'bg-amber-400/15 border border-amber-400/40' : 'bg-[#1b212e] border border-slate-800'} flex items-center justify-between gap-2 text-[11px]">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-mono font-black text-[10px] w-5 text-center shrink-0 ${rankNo <= 3 ? 'text-amber-300' : 'text-slate-400'}">#${rankNo}</span>
-                <span style="background:${item.bg};color:${item.text}" class="px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-black uppercase truncate">${escapeHtml(item.name)}</span>
-                ${rankNo === 1 ? `<span class="px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 text-[8.5px] font-black uppercase shrink-0">MVP</span>` : ''}
+            <div
+              style="${isMe ? `background:rgba(${th.accentRgb},0.16); border-color:rgba(${th.accentRgb},0.48);` : 'background:rgba(255,255,255,0.035); border-color:rgba(255,255,255,0.07);'}"
+              class="relative overflow-hidden px-2.5 py-1.5 rounded-[6px] border"
+            >
+              <div style="width:${pct}%; background:${isMe ? `rgba(${th.accentRgb},0.15)` : th.barTint};" class="pointer-events-none absolute inset-y-0 left-0"></div>
+              <div class="relative z-10 flex items-center justify-between gap-2 text-[11px]">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span style="color:${rankColor} !important;" class="font-mono font-black text-[10px] w-5 text-center shrink-0">#${rankNo}</span>
+                  <span style="background:${item.bg};color:${item.text}" class="px-1.5 py-[2px] rounded-[4px] text-[9.5px] font-extrabold uppercase truncate">${escapeHtml(item.name)}</span>
+                  ${rankNo === 1 ? `<span style="background:${th.accent};color:${th.accentTextDark};" class="px-1.5 py-[1px] rounded text-[8px] font-black uppercase shrink-0">MVP</span>` : ''}
+                  ${isMe ? `<span style="color:${th.accent} !important;" class="text-[9px] font-bold shrink-0">(Bạn)</span>` : ''}
+                </div>
+                <span style="color:${isMe ? th.accent : '#5eead4'} !important;" class="font-mono font-extrabold text-[11px] shrink-0">${item.count} show</span>
               </div>
-              <span class="font-mono font-black text-[#38cab3] shrink-0">${item.count} show</span>
             </div>
           `;
         }).join('')}
       </div>
     </div>
+  `;
 
-    <div class="p-2.5 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] space-y-1.5 text-[11px]">
-      <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-[#eaedf1]">
-        <div class="flex items-center gap-1">
-          <span class="text-[10px] font-black uppercase text-slate-500">INFO</span>
-          <button type="button" onclick="appActions.toggleVipInfoHidden()" class="h-5 px-1.5 rounded-[4px] bg-white border border-[#dce2ea] text-[9.5px] font-semibold text-slate-600 cursor-pointer">${hidden ? 'Hiện' : 'Ẩn'}</button>
+  return `
+    <style>
+      .as-vip-flip-scene { perspective: 1200px; }
+      .as-vip-flip-inner {
+        position: relative;
+        width: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.66s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .as-vip-flip-inner.is-flipped { transform: rotateY(180deg); }
+      .as-vip-flip-face {
+        width: 100%;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
+      .as-vip-flip-back {
+        position: absolute;
+        inset: 0;
+        transform: rotateY(180deg);
+      }
+      .as-vip-sheen::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 22%, rgba(${th.accentRgb}, 0.16) 48%, transparent 74%);
+        transform: translateX(-125%);
+        transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+      .as-vip-sheen:hover::after { transform: translateX(125%); }
+      .as-vip-scroll::-webkit-scrollbar { width: 4px; }
+      .as-vip-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); border-radius: 4px; }
+      .as-vip-scroll::-webkit-scrollbar-thumb { background: rgba(${th.accentRgb}, 0.35); border-radius: 4px; }
+    </style>
+
+    <div
+      onclick="appActions.closeCrewPassModal()"
+      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
+      class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 tabular-nums"
+    >
+      <div
+        onclick="event.stopPropagation()"
+        style="background:${th.shellBg}; border:1px solid rgba(${th.accentRgb},0.28); box-shadow:0 32px 72px -20px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.08);"
+        class="as-sheet-slide-up ios-sheet w-full max-w-[392px] max-h-[90dvh] rounded-[12px] overflow-hidden flex flex-col text-[11.5px] text-white"
+      >
+        <!-- Header đồng bộ theo hạng thẻ -->
+        <div style="background:${th.headerBg};" class="flex items-center justify-between gap-2.5 px-4 py-3 border-b border-white/10 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span style="background:${th.accent};" class="w-[3.5px] h-6 rounded-[2px] shrink-0"></span>
+            <span style="background:rgba(${th.accentRgb},0.15); border-color:rgba(${th.accentRgb},0.38); color:${th.accent} !important;" class="px-1.5 py-0.5 rounded-[4px] border text-[8.5px] font-black uppercase tracking-wider shrink-0">${escapeHtml(th.badge)}</span>
+            <h3 style="color:#ffffff !important;" class="font-bold text-[13px] leading-tight truncate">Hồ sơ ${escapeHtml(m.name)}</h3>
+          </div>
+          <button
+            type="button"
+            onclick="appActions.closeCrewPassModal()"
+            aria-label="Đóng"
+            style="border-radius: 6px !important; color: #cbd5e1 !important;"
+            class="w-7 h-7 bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+          >${M_SVG.close}</button>
         </div>
-        <div class="flex items-center gap-1">
-          <button type="button" onclick="appActions.copyVipInfoText()" class="h-6 px-2 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer">${M_SVG.copy}<span>Copy</span></button>
-          <button type="button" onclick="appActions.toggleEditCrewProfile(true)" class="h-6 px-2 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] text-[10px] font-bold cursor-pointer">Sửa</button>
-          <button type="button" onclick="appActions.openSelfChangePinModal()" class="h-6 px-2 rounded-[4px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] text-[10px] font-semibold cursor-pointer">Đổi PIN</button>
+
+        <!-- Body -->
+        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto overscroll-contain as-vip-scroll p-3.5 space-y-3">
+          ${state.isEditingCrewProfile ? editFormHtml : `
+            <div class="as-vip-flip-scene">
+              <div id="as-vip-flip-inner" class="as-vip-flip-inner ${isFlipped ? 'is-flipped' : ''}">
+                <div class="as-vip-flip-face">${cardFrontHtml}</div>
+                <div class="as-vip-flip-face as-vip-flip-back">${cardBackHtml}</div>
+              </div>
+            </div>
+
+            <!-- Khối INFO đồng bộ theo hạng thẻ -->
+            <div style="border-color:rgba(${th.accentRgb},0.22);" class="p-3 rounded-[10px] bg-white/[0.04] border space-y-2 text-[11px]">
+              <div class="flex items-center justify-between gap-1.5 pb-2 border-b border-white/10">
+                <div class="flex items-center gap-1.5">
+                  <span style="color:${th.accent} !important;" class="text-[9.5px] font-extrabold uppercase tracking-[0.14em]">INFO</span>
+                  <button type="button" onclick="appActions.toggleVipInfoHidden()" style="color:#e2e8f0 !important;" class="h-5 px-2 rounded-[4px] bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-[9.5px] font-semibold cursor-pointer transition">${hidden ? 'Hiện' : 'Ẩn'}</button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="appActions.copyVipInfoText()" style="color:#f1f5f9 !important;" class="h-6 px-2 rounded-[5px] bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer transition">${M_SVG.copy}<span>Copy</span></button>
+                  <button type="button" onclick="appActions.toggleEditCrewProfile(true)" style="background:rgba(${th.accentRgb},0.16); border-color:rgba(${th.accentRgb},0.38); color:${th.accent} !important;" class="h-6 px-2 rounded-[5px] border text-[10px] font-bold cursor-pointer transition">Sửa</button>
+                  <button type="button" onclick="appActions.openSelfChangePinModal()" style="color:#f1f5f9 !important;" class="h-6 px-2 rounded-[5px] bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-[10px] font-semibold cursor-pointer transition">Đổi PIN</button>
+                </div>
+              </div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">CCCD</span><span style="color:#f8fafc !important;" class="font-mono font-semibold truncate">${escapeHtml(maskVal(prof.cccd))}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">Ngày sinh</span><span style="color:#f8fafc !important;" class="font-mono font-semibold truncate">${escapeHtml(maskVal(prof.dob))}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">Điện thoại</span><span style="color:#f8fafc !important;" class="font-mono font-semibold truncate">${escapeHtml(maskVal(prof.phone))}</span></div>
+            </div>
+          `}
+        </div>
+
+        <!-- Footer đồng bộ -->
+        <div style="background:${th.footerBg}; padding-bottom: max(10px, env(safe-area-inset-bottom));" class="px-3.5 pt-2.5 border-t border-white/10 shrink-0">
+          ${state.isEditingCrewProfile ? `
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="appActions.toggleEditCrewProfile(false)" style="color:#e2e8f0 !important;" class="px-3.5 py-2 rounded-[6px] bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 text-[11px] font-semibold cursor-pointer transition">Hủy</button>
+              <button type="button" onclick="appActions.saveMyMemberProfile()" style="background:${th.accent} !important; color:${th.accentTextDark} !important;" class="flex-1 py-2 rounded-[6px] font-extrabold text-[11px] cursor-pointer transition">Lưu Hồ Sơ</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="appActions.switchMemberFromVipCard()" style="color:#ffffff !important;" class="py-2 px-2.5 rounded-[6px] bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 text-[11px] font-bold cursor-pointer transition">Đổi Nhân Sự</button>
+              <button type="button" onclick="appActions.logoutMember()" style="color:#fda4af !important;" class="py-2 px-2.5 rounded-[6px] bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-bold cursor-pointer transition">Đăng xuất</button>
+            </div>
+          `}
         </div>
       </div>
-      <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">CCCD</span><span class="font-mono font-semibold text-[#181a20] truncate">${escapeHtml(maskVal(prof.cccd))}</span></div>
-      <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Ngày sinh</span><span class="font-mono font-semibold text-[#181a20] truncate">${escapeHtml(maskVal(prof.dob))}</span></div>
-      <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Điện thoại</span><span class="font-mono font-semibold text-[#181a20] truncate">${escapeHtml(maskVal(prof.phone))}</span></div>
     </div>
   `;
-
-  const footerHtml = state.isEditingCrewProfile ? `
-    <div class="flex items-center gap-2">
-      <button type="button" onclick="appActions.toggleEditCrewProfile(false)" class="px-3 py-2 rounded-[5px] bg-white border border-[#dce2ea] text-[11px] font-semibold cursor-pointer">Hủy</button>
-      <button type="button" onclick="appActions.saveMyMemberProfile()" class="flex-1 py-2 rounded-[5px] bg-[#38cab3] text-[#181a20] font-bold text-[11px] cursor-pointer">Lưu Hồ Sơ</button>
-    </div>
-  ` : `
-    <div class="grid grid-cols-2 gap-2">
-      <button type="button" onclick="appActions.switchMemberFromVipCard()" class="py-2 px-2.5 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] text-[11px] font-bold cursor-pointer">Đổi Nhân Sự</button>
-      <button type="button" onclick="appActions.logoutMember()" class="py-2 px-2.5 rounded-[5px] bg-[#fff1f2] hover:bg-[#ffe4e6] border border-[#fda4af] text-[#be123c] text-[11px] font-bold cursor-pointer">Đăng xuất</button>
-    </div>
-  `;
-
-  return renderModalShellHtml({
-    onBackdropClick: 'appActions.closeCrewPassModal()',
-    maxWidthCls: 'max-w-sm',
-    alwaysCenter: true,
-    headerHtml: renderModalHeaderHtml({
-      badge: 'THẺ VIP',
-      title: `Hồ sơ ${m.name}`,
-      onClose: 'appActions.closeCrewPassModal()'
-    }),
-    bodyHtml,
-    footerHtml
-  });
 }
 
 export function renderCtpCustomShowModalHtml() {
