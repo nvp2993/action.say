@@ -40,7 +40,8 @@ import {
   renderCrewManifestModalHtml,
   renderClientDebtBillModalHtml,
   renderQuickExpenseModalHtml,
-  renderDayShowsPickerModalHtml
+  renderDayShowsPickerModalHtml,
+  renderMaintenanceScreenHtml
 } from './ui/modals.ui.js';
 import { renderAdminPortalHtml } from './ui/admin.ui.js';
 
@@ -868,6 +869,12 @@ function renderApp() {
     return;
   }
 
+  if (state.cloudSynced && state.readonlyMaintenanceMode === true && !state.isAdminMode) {
+    root.innerHTML = `${renderMaintenanceScreenHtml()}${renderToastHtml()}`;
+    applyCustomLogoToDom();
+    return;
+  }
+
   if (!state.currentUserId) {
     root.innerHTML = `${renderPinModalHtml()}${renderToastHtml()}`;
     applyCustomLogoToDom();
@@ -930,6 +937,14 @@ registerRenderer(renderApp);
 
 window.state = state;
 window.appActions = {
+  checkMaintenanceStatus() {
+    if (!state.readonlyMaintenanceMode) {
+      renderApp();
+      showToast('✅ Hệ thống đã hoạt động trở lại!');
+    } else {
+      showToast('🔒 Hệ thống vẫn đang trong thời gian bảo trì.');
+    }
+  },
   toggleThemeMode() {
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const next = isDark ? 'light' : 'dark';
@@ -3579,7 +3594,35 @@ window.adminProActions = {
     navigator.clipboard?.writeText(payload);
     showToast('📋 Đã copy toàn bộ JSON ra clipboard!');
   },
+  async saveMaintenanceNote() {
+    const noteInp = document.getElementById('adm-maint-note-inp');
+    const noteVal = String(noteInp?.value || '').trim();
+    state.studioBroadcast = {
+      enabled: Boolean(state.studioBroadcast?.enabled),
+      text: state.studioBroadcast?.text || '',
+      updatedAt: state.studioBroadcast?.updatedAt || Date.now(),
+      maintenanceNote: noteVal
+    };
+    try {
+      localStorage.setItem('as_studio_broadcast_2026', JSON.stringify(state.studioBroadcast));
+    } catch {}
+    await pushAdminConfigToCloud();
+    renderApp();
+    showToast(noteVal ? '✅ Đã cập nhật ghi chú bảo trì!' : '✅ Đã xóa ghi chú bảo trì!');
+  },
   async toggleMaintenanceMode() {
+    const noteInp = document.getElementById('adm-maint-note-inp');
+    if (noteInp) {
+      state.studioBroadcast = {
+        enabled: Boolean(state.studioBroadcast?.enabled),
+        text: state.studioBroadcast?.text || '',
+        updatedAt: state.studioBroadcast?.updatedAt || Date.now(),
+        maintenanceNote: String(noteInp.value || '').trim()
+      };
+      try {
+        localStorage.setItem('as_studio_broadcast_2026', JSON.stringify(state.studioBroadcast));
+      } catch {}
+    }
     state.readonlyMaintenanceMode = !state.readonlyMaintenanceMode;
     await pushAdminConfigToCloud();
     await logStudioActivity(state.readonlyMaintenanceMode ? 'Bật Khóa bảo trì' : 'Tắt Khóa bảo trì');
