@@ -113,19 +113,28 @@ function isLiveNoticeDismissed(key) {
 function renderLiveMarqueeHtml() {
   const uid = state.currentUserId;
   const todayIso = getTodayISO();
-  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
-  const tmrIso = `${tmr.getFullYear()}-${String(tmr.getMonth()+1).padStart(2,'0')}-${String(tmr.getDate()).padStart(2,'0')}`;
+  const tmr = new Date();
+  tmr.setDate(tmr.getDate() + 1);
+  const tmrIso = `${tmr.getFullYear()}-${String(tmr.getMonth() + 1).padStart(2, '0')}-${String(tmr.getDate()).padStart(2, '0')}`;
 
   const myActive = (state.shows || []).filter(s => s && !s.isCancelled && !s.isHold && (s.memberIds || []).includes(uid));
   const todayShows = myActive.filter(s => s.startDate <= todayIso && s.endDate >= todayIso);
   const tmrShows = myActive.filter(s => s.startDate <= tmrIso && s.endDate >= tmrIso);
 
-  let badge = 'TRỐNG LỊCH', isFree = true, sentence = '';
+  let badge = 'TRỐNG LỊCH';
+  let pillCls = 'bg-[#38cab3] text-slate-950';
+  let barCls = 'bg-[#38cab3]';
+  let sentence = '';
+
   if (todayShows.length > 0) {
-    badge = 'HÔM NAY'; isFree = false;
+    badge = 'HÔM NAY';
+    pillCls = 'bg-rose-500 text-white';
+    barCls = 'bg-rose-500';
     sentence = `Bạn có <b>${todayShows.length} show</b> tại <b>${escapeHtml(todayShows[0].location)}</b> — Kiểm tra pin, thẻ nhớ &amp; thiết bị sẵn sàng.`;
   } else if (tmrShows.length > 0) {
-    badge = 'NGÀY MAI'; isFree = false;
+    badge = 'NGÀY MAI';
+    pillCls = 'bg-amber-500 text-slate-950';
+    barCls = 'bg-amber-500';
     sentence = `Ngày mai bạn có <b>${tmrShows.length} show</b> tại <b>${escapeHtml(tmrShows[0].location)}</b> — Chuẩn bị thiết bị sẵn sàng.`;
   } else {
     sentence = `Hôm nay &amp; Ngày mai không có show — Tranh thủ trả deadline hoặc nghỉ ngơi, rủ anh em cà phê lụm job thêm.`;
@@ -135,21 +144,57 @@ function renderLiveMarqueeHtml() {
   if (isLiveNoticeDismissed(noticeKey)) return '';
 
   return `
-    <div data-live-marquee="true" data-marquee-key="${escapeHtml(noticeKey)}" class="bg-slate-800/90 border border-slate-700/80 rounded-[5px] px-2 py-1 flex items-center justify-between gap-2 text-[11px]">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
-        <span class="px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-bold shrink-0 inline-flex items-center gap-1 ${isFree ? 'bg-[#38cab3]/20 text-[#5eead4]' : 'bg-[#f34343]/20 text-rose-300'}">
-          <span class="w-1.5 h-1.5 rounded-full ${isFree ? 'bg-[#38cab3]' : 'bg-[#f34343]'}"></span>
-          <span>${badge}</span>
-        </span>
-        <span class="text-slate-200 truncate">${sentence}</span>
+    <style>
+      @keyframes asTickerScroll {
+        0% { transform: translate3d(0, 0, 0); }
+        100% { transform: translate3d(-50%, 0, 0); }
+      }
+      @keyframes asTickerAutoHideBar {
+        0% { width: 100%; }
+        100% { width: 0%; }
+      }
+      .as-ticker-track {
+        display: inline-flex;
+        white-space: nowrap;
+        will-change: transform;
+        animation: asTickerScroll 16s linear infinite;
+      }
+      .as-ticker-wrap:hover .as-ticker-track {
+        animation-play-state: paused;
+      }
+      .as-ticker-progress-15s {
+        animation: asTickerAutoHideBar 15s linear forwards;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .as-ticker-track,
+        .as-ticker-progress-15s {
+          animation: none !important;
+        }
+      }
+    </style>
+    <div
+      data-live-marquee="true"
+      data-marquee-key="${escapeHtml(noticeKey)}"
+      class="relative overflow-hidden rounded-[6px] bg-[#141a26] border border-white/10 flex items-center gap-2 px-1.5 py-1 text-white"
+    >
+      <span class="px-1.5 py-0.5 rounded-[4px] ${pillCls} text-[9px] font-black uppercase tracking-wider shrink-0 inline-flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-current opacity-85"></span>
+        <span>${badge}</span>
+      </span>
+      <div class="as-ticker-wrap flex-1 min-w-0 overflow-hidden text-[11px] text-slate-200">
+        <div class="as-ticker-track">
+          <span class="pr-10">${sentence}</span>
+          <span class="pr-10" aria-hidden="true">${sentence}</span>
+        </div>
       </div>
       <button
         type="button"
         onclick="appActions.dismissLiveMarquee()"
         title="Ẩn dòng thông báo"
         aria-label="Ẩn dòng thông báo"
-        class="w-5 h-5 rounded-[4px] bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition"
+        class="w-5 h-5 rounded-[4px] bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0 cursor-pointer transition"
       >✕</button>
+      <span class="as-ticker-progress-15s pointer-events-none absolute left-0 bottom-0 h-[1.5px] ${barCls} opacity-80"></span>
     </div>
   `;
 }
