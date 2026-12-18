@@ -851,7 +851,12 @@ function renderApp() {
   state.welcomeSplashVisible = false;
 
   if (!state.authReady) {
-    root.innerHTML = `<div class="h-[100dvh] flex items-center justify-center bg-slate-950 text-white text-xs font-bold">⏳ Đang kết nối Action &amp; Say Cloud...</div>`;
+    // Giữ nguyên màn hình chờ Logo mượt mà từ index.html, tránh bị chớp màn hình
+    if (document.getElementById('as-boot-splash')) {
+      scheduleBroadcastAutoHide();
+      return;
+    }
+    root.innerHTML = `<div class="h-[100dvh] flex items-center justify-center bg-[#f8f9fa] text-[#181a20] text-xs font-bold">⏳ Đang kết nối Action &amp; Say Cloud...</div>`;
     scheduleBroadcastAutoHide();
     return;
   }
