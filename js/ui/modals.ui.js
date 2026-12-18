@@ -258,123 +258,117 @@ export function renderToastHtml() {
 export function renderPinModalHtml() {
   const pm = state.pinModal || { step: 'select', selectedId: null, pinInput: '', error: '', loading: false };
   const savedAvatars = readSavedAvatarsMap();
-  const membersList = Array.isArray(state.members) ? state.members : [];
-  const customLogo =
-    state.customLogoDataUrl ||
-    state.customLogoUrl ||
-    state.studioLogoUrl ||
-    (() => {
-      try {
-        return localStorage.getItem('as_custom_logo_2026') || '';
-      } catch {
-        return '';
-      }
-    })();
-
-  const logoSrc =
-    customLogo &&
-    (customLogo.startsWith('data:image/') ||
-      customLogo.startsWith('http://') ||
-      customLogo.startsWith('https://') ||
-      customLogo.startsWith('./') ||
-      customLogo.startsWith('/'))
-      ? customLogo
-      : './assets/logo.png';
-  const fallbackLogoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
-  const escapedFallbackLogoSvg = escapeHtml(fallbackLogoSvg);
-
-  const renderTileArt = (m, isPinView = false) => {
-    const prof = state.memberProfiles?.[m.id] || {};
-    const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
-    if (av) {
-      return `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover block" />`;
-    }
-    const bgTop = m.bg || '#334155';
-    return `
-      <div style="background: linear-gradient(160deg, ${bgTop} 0%, #090c12 135%); color: ${m.text || '#ffffff'};" class="w-full h-full flex items-center justify-center">
-        <span class="${isPinView ? 'text-base' : 'text-[13px] sm:text-[16px]'} font-extrabold tracking-tight ${isPinView ? '' : '-mt-2'}">${escapeHtml(getMemberInitials(m))}</span>
-      </div>
-    `;
-  };
 
   if (pm.step === 'pin' && pm.selectedId) {
     const m = getMember(pm.selectedId);
+    const prof = state.memberProfiles?.[pm.selectedId] || {};
+    const av = prof.avatarUrl || prof.avatar || savedAvatars[pm.selectedId] || '';
 
-    return `
-      <style>
-        .as-pin-fullscreen-bg {
-          background:
-            radial-gradient(circle at 8% 12%, rgba(56, 202, 179, 0.20), transparent 44%),
-            linear-gradient(108deg, #090c12 0%, #0f1520 34%, #1d2636 66%, #2c384e 100%);
+    const bodyHtml = `
+      <div class="flex flex-col items-center text-center py-2 space-y-2.5">
+        ${av
+          ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-12 h-12 rounded-[6px] object-cover border border-[#dce2ea]" />`
+          : `<span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}" class="w-12 h-12 rounded-[6px] text-sm font-bold uppercase flex items-center justify-center">${escapeHtml(getMemberInitials(m))}</span>`
         }
-      </style>
-      <div
-        style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom));"
-        class="as-backdrop-anim as-pin-fullscreen-bg fixed inset-0 w-screen h-[100dvh] z-50 text-white flex flex-col items-center justify-center p-5 tabular-nums overflow-y-auto"
-      >
-        <div class="as-sheet-slide-up flex flex-col items-center text-center space-y-4 max-w-[320px] w-full">
-          <div class="w-16 h-16 rounded-[6px] overflow-hidden border border-white/20 shadow-lg shrink-0">
-            ${renderTileArt(m, true)}
-          </div>
-          <div class="space-y-0.5">
-            <div class="font-extrabold text-[16px] text-white uppercase">${escapeHtml(m.name)}</div>
-            <div class="text-[11.5px] text-slate-300/85">Chạm trực tiếp vào avatar và nhập mã PIN để đăng nhập.</div>
-          </div>
-          <input
-            type="password"
-            inputmode="numeric"
-            maxlength="4"
-            autocomplete="one-time-code"
-            value="${escapeHtml(pm.pinInput || '')}"
-            oninput="appActions.handleNativePinInput(this.value)"
-            placeholder="••••"
-            autofocus
-            class="w-44 h-12 text-center tracking-[0.45em] text-lg font-bold bg-black/40 border border-white/20 rounded-[6px] text-white focus:outline-none focus:border-[#38cab3]"
-          />
-          ${pm.error ? `<div class="text-[11.5px] font-semibold text-rose-400">${escapeHtml(pm.error)}</div>` : ''}
-          ${pm.loading ? `<div class="text-[11.5px] font-semibold text-[#5eead4]">Đang xác thực PIN...</div>` : ''}
-          <button
-            type="button"
-            onclick="appActions.backToSelectMemberPin()"
-            class="w-full h-10 rounded-[5px] bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 font-semibold text-[12px] cursor-pointer transition"
-          >
-            ← Chọn nhân sự khác
-          </button>
-        </div>
+        <div class="font-bold text-xs text-[#22252f] uppercase">${escapeHtml(m.name)}</div>
+        <input
+          type="password"
+          inputmode="numeric"
+          maxlength="4"
+          autocomplete="one-time-code"
+          value="${escapeHtml(pm.pinInput || '')}"
+          oninput="appActions.handleNativePinInput(this.value)"
+          placeholder="••••"
+          autofocus
+          class="w-36 h-10 text-center tracking-[0.45em] text-base font-bold bg-[#f8f9fa] border border-[#dce2ea] rounded-[5px] text-[#22252f] focus:outline-none focus:border-[#38cab3] focus:bg-white"
+        />
+        ${pm.error ? `<div class="text-[11px] font-semibold text-[#dc2626]">${escapeHtml(pm.error)}</div>` : ''}
+        ${pm.loading ? `<div class="text-[11px] font-semibold text-[#1d8f7d]">Đang xác thực PIN...</div>` : ''}
       </div>
     `;
-  }
 
-  const renderMemberTile = (m, idx) => {
-    const glowHex = String(m.bg || '#38cab3').replace(/'/g, '');
-    return `
-      <button
-        type="button"
-        onmouseenter="const g=document.getElementById('as-pin-ambient-glow');if(g)g.style.background='radial-gradient(circle at 72% 48%, ${glowHex}55, transparent 62%)';"
-        onfocus="const g=document.getElementById('as-pin-ambient-glow');if(g)g.style.background='radial-gradient(circle at 72% 48%, ${glowHex}55, transparent 62%)';"
-        onclick="appActions.chooseMemberForPin('${escapeHtml(m.id)}')"
-        class="as-pin-tile aspect-square cursor-pointer text-left group"
-      >
-        ${renderTileArt(m, false)}
-        <span class="pointer-events-none absolute top-1 left-1 px-1 py-[1px] rounded-[3px] bg-black/50 text-white/85 group-hover:text-[#5eead4] text-[7.5px] sm:text-[8px] font-mono font-bold leading-none transition-colors">#${String(idx + 1).padStart(2, '0')}</span>
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 pt-5 sm:pt-6 pb-1 sm:pb-1.5 px-1.5 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
-          <span class="block text-[9.5px] sm:text-[11px] font-extrabold text-white tracking-tight truncate">${escapeHtml(m.name)}</span>
-        </div>
+    const footerHtml = `
+      <button type="button" onclick="appActions.backToSelectMemberPin()" class="w-full py-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] font-semibold text-[11px] cursor-pointer transition">
+        ← Chọn nhân sự khác
       </button>
     `;
-  };
 
-  const row1 = membersList.slice(0, 5);
-  const row2 = membersList.slice(5, 10);
-  const row3 = membersList.slice(10);
-  const row3Cols = Math.min(5, Math.max(1, row3.length));
-  const row3WidthCls = row3.length === 3 ? 'w-[60%]' : 'w-full';
-
-  const mobileRows = [];
-  for (let i = 0; i < membersList.length; i += 3) {
-    mobileRows.push(membersList.slice(i, i + 3));
+    return renderModalShellHtml({
+      maxWidthCls: 'max-w-xs',
+      alwaysCenter: true,
+      headerHtml: `
+        <div class="flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#141821] text-white border-b border-slate-800 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-[3.5px] h-6 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#141821] text-[8.5px] font-extrabold uppercase shrink-0">PIN 4 SỐ</span>
+              <h3 class="font-bold text-[13px] text-white truncate">${escapeHtml(m.name)}</h3>
+            </div>
+          </div>
+          <button type="button" onclick="appActions.backToSelectMemberPin()" aria-label="Đóng" class="w-7 h-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer">${M_SVG.close}</button>
+        </div>
+      `,
+      bodyHtml,
+      footerHtml
+    });
   }
 
+  const bodyHtml = `
+    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+      ${(state.members || []).map(m => {
+        const prof = state.memberProfiles?.[m.id] || {};
+        const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
+        return `
+          <button
+            type="button"
+            onclick="appActions.chooseMemberForPin('${escapeHtml(m.id)}')"
+            class="group p-2 rounded-[6px] bg-[#f8f9fa] hover:bg-white border border-[#dce2ea] hover:border-[#181a20] hover:shadow-xs flex flex-col items-center gap-1.5 text-center cursor-pointer transition"
+          >
+            ${av
+              ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-9 h-9 rounded-[5px] object-cover border border-[#dce2ea] group-hover:scale-105 transition-transform" />`
+              : `<span style="background:${m.bg || '#334155'};color:${m.text || '#ffffff'}" class="w-9 h-9 rounded-[5px] text-[10.5px] font-extrabold uppercase flex items-center justify-center group-hover:scale-105 transition-transform">${escapeHtml(getMemberInitials(m))}</span>`
+            }
+            <span class="text-[10.5px] font-bold text-[#181a20] truncate w-full">${escapeHtml(m.name)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  return renderModalShellHtml({
+    maxWidthCls: 'max-w-md',
+    alwaysCenter: true,
+    headerHtml: `
+      <div class="flex items-center justify-between gap-2.5 px-4 py-3 bg-[#141821] text-white border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded-[4px] bg-[#38cab3] text-[#141821] text-[9px] font-extrabold uppercase tracking-wider shrink-0">ACTION × SAY</span>
+              <h3 class="font-bold text-[13.5px] text-white leading-tight truncate">Chọn nhân sự đăng nhập</h3>
+            </div>
+            <p class="text-[10.5px] text-slate-400 mt-0.5 truncate">Chạm vào avatar của bạn để nhập mã PIN 4 số</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="appActions.enterBackendPortal()"
+          aria-label="Đóng"
+          class="w-7 h-7 rounded-[5px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+        >${M_SVG.close}</button>
+      </div>
+    `,
+    bodyHtml,
+    footerHtml: `
+      <div class="flex items-center justify-between text-[10.5px] text-slate-500">
+        <span>Ekip ${(state.members || []).length} thành viên</span>
+        <button type="button" onclick="appActions.enterBackendPortal()" class="font-bold text-[#22252f] hover:underline cursor-pointer">Cổng Admin →</button>
+      </div>
+    `
+  });
+}
+
+function renderSwitchHtml({ checked = false, onclick = '', label = '', activeBg = 'bg-[#38cab3]' }) {
   return `
     <button
       type="button"
@@ -1265,84 +1259,93 @@ export function renderClientDebtBillModalHtml() {
       class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4 tabular-nums"
     >
       <div
-        onmouseleave="const g=document.getElementById('as-pin-ambient-glow');if(g)g.style.background='radial-gradient(circle at 72% 48%, rgba(56, 202, 179, 0.14), transparent 64%)';"
-        class="as-sheet-slide-up relative z-10 w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between sm:grid sm:grid-cols-[340px_minmax(0,1fr)] sm:items-center gap-6 sm:gap-12"
+        onclick="event.stopPropagation()"
+        id="client-debt-bill-capture-area"
+        ${noAnim ? 'style="animation: none !important;"' : ''}
+        class="as-sheet-slide-up bg-white w-full max-w-2xl rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] text-[11.5px] text-[#22252f] shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden"
       >
-        <!-- Header Mobile: Logo + Admin -->
-        <div class="sm:hidden relative z-10 flex items-center justify-between gap-2 shrink-0">
+        <div class="as-debt-bill-head flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
-            <img
-              data-brand-logo="true"
-              src="${escapeHtml(logoSrc)}"
-              onerror="this.onerror=null;this.src='${escapedFallbackLogoSvg}';"
-              alt="Action x Say"
-              class="w-9 h-9 rounded-[6px] border border-white/15 object-cover shrink-0 bg-slate-900"
-            />
-            <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#38cab3] truncate">ACTION × SAY</div>
+            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <div class="min-w-0">
+              <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Công nợ khách hàng (${escapeHtml(dbm.periodLabel || '')})</h3>
+              <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">Phụ trách: <b class="text-[#181a20]">${escapeHtml(dbm.ownerName || '')}</b></p>
+            </div>
           </div>
-          <button type="button" onclick="appActions.enterBackendPortal()" class="h-7 px-3 rounded-[5px] bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-[#5eead4] cursor-pointer shrink-0 transition">Admin →</button>
-        </div>
-
-        <!-- Cột trái (Desktop): Logo + Tiêu đề + Hướng dẫn -->
-        <div class="hidden sm:flex relative z-10 flex-col justify-between h-full py-2 shrink-0">
-          <div class="flex items-center gap-3 min-w-0">
-            <img
-              data-brand-logo="true"
-              src="${escapeHtml(logoSrc)}"
-              onerror="this.onerror=null;this.src='${escapedFallbackLogoSvg}';"
-              alt="Action x Say"
-              class="w-10 h-10 rounded-[6px] border border-white/15 object-cover shrink-0 bg-slate-900"
-            />
-            <div class="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#38cab3] truncate">ACTION × SAY</div>
-          </div>
-
-          <div class="space-y-3 my-auto py-6">
-            <div class="w-8 h-[3px] bg-[#38cab3]"></div>
-            <h1 class="text-[32px] font-black tracking-tight leading-[1.12]">
-              Chọn hồ sơ<br/>của bạn.
-            </h1>
-            <p class="text-[13px] text-slate-300/80 leading-relaxed max-w-[290px]">
-              Chạm trực tiếp vào avatar và nhập mã PIN để đăng nhập.
-            </p>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 pt-4 border-t border-white/10 text-[11px] text-slate-300/80">
-            <span>Ekip ${membersList.length} thành viên</span>
-            <button type="button" onclick="appActions.enterBackendPortal()" class="h-7 px-3 rounded-[5px] bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-[#5eead4] cursor-pointer transition">Admin →</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${(dbm.clients || []).length > 1 ? `
+              <select
+                onchange="ownerActions.setClientDebtFilter(this.value)"
+                class="h-7 px-2 rounded-[5px] bg-white border border-[#dce2ea] text-[10.5px] font-semibold text-[#181a20] max-w-[165px] sm:max-w-[220px] focus:outline-none focus:border-[#38cab3]"
+              >
+                <option value="all" ${clientFilter === 'all' ? 'selected' : ''}>Tất cả khách (${(dbm.rows || []).length} show)</option>
+                ${(dbm.clients || []).map(c => `<option value="${escapeHtml(c.key)}" ${clientFilter === c.key ? 'selected' : ''}>${escapeHtml(c.label)} (${c.count} show)</option>`).join('')}
+              </select>
+            ` : ''}
+            <button
+              type="button"
+              onclick="ownerActions.closeClientDebtBill()"
+              aria-label="Đóng"
+              style="border-radius: 5px !important;"
+              class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+            >${M_SVG.close}</button>
           </div>
         </div>
 
-        <!-- Cột phải / Thân Mobile: cụm chọn hồ sơ + hướng dẫn nằm sát lưới avatar -->
-        <div class="relative z-10 flex flex-col items-start w-full my-auto gap-3.5 sm:gap-0">
-          <div class="sm:hidden space-y-1 text-left">
-            <div class="w-7 h-[2.5px] bg-[#38cab3]"></div>
-            <h1 class="text-[22px] font-black tracking-tight leading-[1.12]">Chọn hồ sơ của bạn.</h1>
-            <p class="text-[12px] text-slate-300/80 leading-snug">
-              Chạm trực tiếp vào avatar và nhập mã PIN để đăng nhập.
-            </p>
+        <div class="as-debt-bill-body flex-1 min-h-0 flex flex-col p-3.5 sm:p-4 gap-3 overflow-hidden bg-white">
+          <div class="as-debt-bill-left flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+            <div style="-webkit-overflow-scrolling: touch;" class="as-debt-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-[#dce2ea] rounded-[5px]">
+              <table class="w-full min-w-[520px] border-collapse text-[10.5px]">
+                <thead class="sticky top-0 bg-[#f1f4f9] text-[#22252f] font-bold border-b border-[#dce2ea]">
+                  <tr>
+                    <th class="py-1.5 px-2 text-left">Show / Khách</th>
+                    <th class="py-1.5 px-2 text-left">Nội dung</th>
+                    <th class="py-1.5 px-2 text-right">Báo giá</th>
+                    <th class="py-1.5 px-2 text-right">Đã thu</th>
+                    <th class="py-1.5 px-2 text-right">Còn lại</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#eaedf1] bg-white">
+                  ${visibleRows.map(r => `
+                    <tr>
+                      <td class="py-1.5 px-2 font-semibold text-[#181a20]">${escapeHtml(r.dateLabel)} • ${escapeHtml(r.title)}</td>
+                      <td class="py-1.5 px-1.5">
+                        <input type="text" value="${escapeHtml(r.content || '')}" oninput="ownerActions.updateClientDebtRowContent('${escapeHtml(r.showId)}', this.value)" placeholder="Ghi nội dung..." class="w-full h-6 px-1.5 rounded-[4px] bg-[#f8f9fa] border border-[#eaedf1] text-[10.5px]" />
+                      </td>
+                      <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${Number(r.clientPrice || 0).toLocaleString('vi-VN')}đ</td>
+                      <td class="py-1.5 px-2 text-right text-[#1d8f7d] font-semibold whitespace-nowrap">${Number(r.depositPaid || 0).toLocaleString('vi-VN')}đ</td>
+                      <td class="py-1.5 px-2 text-right text-[#dc2626] font-bold whitespace-nowrap">${Number(r.remaining || 0).toLocaleString('vi-VN')}đ</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="p-2.5 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold shrink-0">
+              <span>Báo giá: ${totalPrice.toLocaleString('vi-VN')}đ</span>
+              <span class="text-[#1d8f7d]">Đã thu: ${totalPaid.toLocaleString('vi-VN')}đ</span>
+              <span class="text-[#dc2626]">Còn nợ: ${totalRemaining.toLocaleString('vi-VN')}đ</span>
+            </div>
           </div>
 
-          <!-- Mobile: lưới 3 cột căn lề trái -->
-          <div class="sm:hidden as-pin-roster-grid relative z-10 flex flex-col gap-2.5 w-full max-w-[348px]">
-            ${mobileRows.map((chunk, rIdx) => `
-              <div class="grid grid-cols-3 gap-2.5 w-full">
-                ${chunk.map((m, cIdx) => renderMemberTile(m, rIdx * 3 + cIdx)).join('')}
+          <div class="as-debt-bill-right flex flex-col gap-2.5 shrink-0">
+            ${qrUrl ? `
+              <div class="as-debt-bill-qr flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] shrink-0">
+                <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
+                  <div class="font-bold text-[#181a20] uppercase whitespace-nowrap">Quét mã VietQR</div>
+                  <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#181a20]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
+                  <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#181a20]">${escapeHtml(bankHolderName)}</b></div>
+                  <div class="truncate text-slate-600">Số TK: <b class="text-[#0f766e]">${escapeHtml(prof.bankAcc)}</b></div>
+                </div>
+                <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#dce2ea] shrink-0" />
               </div>
-            `).join('')}
-          </div>
+            ` : ''}
 
-          <!-- Desktop: lưới 5-5-3 căn trái -->
-          <div class="hidden sm:flex as-pin-roster-grid relative z-10 flex-col gap-3 w-full max-w-[560px]">
-            ${row1.length ? `<div class="grid grid-cols-5 gap-3 w-full">${row1.map((m, i) => renderMemberTile(m, i)).join('')}</div>` : ''}
-            ${row2.length ? `<div class="grid grid-cols-5 gap-3 w-full">${row2.map((m, i) => renderMemberTile(m, i + 5)).join('')}</div>` : ''}
-            ${row3.length ? `<div class="grid grid-cols-${row3Cols} gap-3 ${row3WidthCls} self-start">${row3.map((m, i) => renderMemberTile(m, i + 10)).join('')}</div>` : ''}
+            <div style="padding-bottom: max(4px, env(safe-area-inset-bottom));" class="as-debt-bill-actions pt-2 border-t border-[#eaedf1] grid grid-cols-2 gap-2 shrink-0">
+              <button type="button" onclick="ownerActions.captureClientDebtBill()" class="h-8 rounded-[5px] bg-[#f7b731] hover:bg-[#e5a620] text-[#181a20] font-bold text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer transition">${M_SVG.camera}<span>Xuất Ảnh Bill</span></button>
+              <button type="button" onclick="ownerActions.copyClientDebtText()" class="h-8 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold text-[11px] cursor-pointer transition">Copy Gửi Khách</button>
+            </div>
           </div>
-        </div>
-
-        <!-- Chân modal Mobile -->
-        <div class="sm:hidden relative z-10 pt-3 border-t border-white/10 flex items-center justify-between text-[10.5px] text-slate-300/80 shrink-0">
-          <span>Ekip ${membersList.length} thành viên</span>
-          <button type="button" onclick="appActions.enterBackendPortal()" class="font-bold text-slate-100 hover:text-white cursor-pointer">Admin →</button>
         </div>
       </div>
     </div>
@@ -1616,7 +1619,7 @@ export function renderMaintenanceScreenHtml() {
             <img
               data-brand-logo="true"
               src="${escapeHtml(logoSrc)}"
-              onerror="this.onerror=null;this.src='${escapeHtml(fallbackSvg)}'"
+              onerror="this.onerror=null;this.src='${fallbackSvg}'"
               alt="Action x Say"
               class="w-full h-full object-cover"
             />
