@@ -1555,3 +1555,124 @@ export function renderDayShowsPickerModalHtml() {
     `
   });
 }
+
+export function renderMaintenanceScreenHtml() {
+  const customLogo =
+    state.customLogoDataUrl ||
+    state.customLogoUrl ||
+    state.studioLogoUrl ||
+    (() => {
+      try {
+        return localStorage.getItem('as_custom_logo_2026') || '';
+      } catch {
+        return '';
+      }
+    })();
+
+  const logoSrc =
+    customLogo &&
+    (customLogo.startsWith('data:image/') ||
+      customLogo.startsWith('http://') ||
+      customLogo.startsWith('https://') ||
+      customLogo.startsWith('./') ||
+      customLogo.startsWith('/'))
+      ? customLogo
+      : './assets/logo.png';
+
+  const fallbackSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
+  const customMaintNote = String(state.studioBroadcast?.maintenanceNote || '').trim();
+  const broadcastNote = state.studioBroadcast?.enabled && state.studioBroadcast?.text
+    ? String(state.studioBroadcast.text).trim()
+    : '';
+  const noteText = customMaintNote || broadcastNote;
+
+  return `
+    <style>
+      .as-maint-poster-grid {
+        background-color: #f6f7f9;
+        background-image:
+          linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+        background-size: 28px 28px;
+      }
+      @keyframes asMaintBlink {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.3; transform: scale(0.85); }
+      }
+      .as-maint-dot-blink {
+        animation: asMaintBlink 1.3s ease-in-out infinite;
+      }
+    </style>
+    <div
+      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(20px, env(safe-area-inset-bottom));"
+      class="as-maint-poster-grid fixed inset-0 z-[65] text-[#181a20] flex flex-col justify-between px-6 sm:px-10 overflow-hidden select-none tabular-nums"
+    >
+      <!-- Watermark chữ lớn chìm nền -->
+      <div class="pointer-events-none absolute -right-6 top-1/2 -translate-y-1/2 font-black text-[110px] sm:text-[170px] leading-none text-slate-900/[0.04] tracking-tighter whitespace-nowrap">
+        STANDBY
+      </div>
+
+      <!-- Top brand -->
+      <div class="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-[6px] bg-[#181a20] border border-[#dce2ea] overflow-hidden flex items-center justify-center shrink-0">
+            <img
+              data-brand-logo="true"
+              src="${escapeHtml(logoSrc)}"
+              onerror="this.onerror=null;this.src='${fallbackSvg}'"
+              alt="Action x Say"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <span class="text-[11px] font-extrabold tracking-[0.12em] uppercase text-[#181a20]">Action × Say</span>
+        </div>
+
+        <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#b45309]">
+          <span class="w-2 h-2 rounded-full bg-[#f59e0b] as-maint-dot-blink"></span>
+          <span>Maintenance</span>
+        </span>
+      </div>
+
+      <!-- Nội dung chính kiểu Studio Poster -->
+      <div class="relative z-10 w-full max-w-5xl mx-auto my-auto">
+        <div class="max-w-lg space-y-4">
+          <div class="w-10 h-1 bg-[#0f766e]"></div>
+
+          <h1 class="text-[30px] sm:text-[42px] font-black tracking-tight leading-[1.06] text-[#181a20]">
+            Hệ thống đang<br/>tạm nghỉ chút.
+          </h1>
+
+          <p class="text-[13px] sm:text-[14px] text-slate-500 font-medium leading-relaxed">
+            Đang cập nhật hệ thống - Vui lòng quay lại sau vài phút.
+          </p>
+
+          ${noteText ? `
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-[5px] bg-white border border-[#dce2ea] text-[11.5px] font-semibold text-[#181a20] shadow-2xs max-w-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0f766e] shrink-0"></span>
+              <span class="break-words">${escapeHtml(noteText)}</span>
+            </div>
+          ` : ''}
+
+          <div class="pt-1 flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onclick="appActions.checkMaintenanceStatus()"
+              class="h-9 px-5 rounded-[5px] bg-[#181a20] hover:bg-slate-800 text-white font-bold text-[11.5px] cursor-pointer transition"
+            >Kiểm tra lại</button>
+            <button
+              type="button"
+              onclick="appActions.enterBackendPortal()"
+              class="h-9 px-3.5 rounded-[5px] bg-white hover:bg-slate-50 border border-[#dce2ea] text-slate-600 hover:text-[#181a20] font-semibold text-[11px] cursor-pointer transition"
+            >Quản trị viên →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom bar -->
+      <div class="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between text-[10.5px] text-slate-400 font-medium">
+        <span>Action Media × Say Studios</span>
+        <span>Tự động mở lại</span>
+      </div>
+    </div>
+  `;
+}
