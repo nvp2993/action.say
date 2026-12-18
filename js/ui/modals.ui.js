@@ -403,14 +403,13 @@ export function renderPinModalHtml() {
     `;
   };
 
-  // Mobile: chia hàng 4 - 3 - 3 - 3 căn lề phải
-  const mobileRows = [];
-  if (membersList.length > 0) {
-    mobileRows.push({ startIdx: 0, items: membersList.slice(0, 4) });
-    for (let i = 4; i < membersList.length; i += 3) {
-      mobileRows.push({ startIdx: i, items: membersList.slice(i, i + 3) });
-    }
-  }
+  // Mobile: tự động tính độ rộng thẻ Admin để lấp tròn khối lưới 3 cột (13 người -> thẻ Admin chiếm 2 cột)
+  const mobileRem = membersList.length % 3;
+  const mobileAdminSpanCls = mobileRem === 1
+    ? 'col-span-2'
+    : mobileRem === 2
+      ? 'col-span-1'
+      : 'col-span-3 h-12';
 
   // Desktop: chia hàng 5 - 5 - 3 căn trái
   const desktopRows = [];
@@ -477,11 +476,6 @@ export function renderPinModalHtml() {
             />
             <span class="text-[11.5px] md:text-[13px] font-extrabold uppercase tracking-[0.2em] text-[#38cab3] truncate">ACTION × SAY</span>
           </div>
-          <button
-            type="button"
-            onclick="appActions.enterBackendPortal()"
-            class="md:hidden h-7 px-2.5 rounded-[5px] bg-white/10 hover:bg-white/15 border border-white/15 text-[10.5px] font-bold text-[#5eead4] cursor-pointer shrink-0 transition"
-          >Admin →</button>
         </div>
 
         <div class="space-y-1.5 md:space-y-4 md:my-auto">
@@ -540,13 +534,20 @@ export function renderPinModalHtml() {
                 <span class="text-[11px] font-semibold text-slate-500">${membersList.length} hồ sơ</span>
               </div>
 
-              <!-- Mobile: lưới 4-3-3-3 căn lề phải -->
-              <div class="flex md:hidden flex-col items-end gap-2.5 w-full">
-                ${mobileRows.map(row => `
-                  <div class="flex items-center justify-end gap-2.5">
-                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[72px] h-[72px]')).join('')}
+              <!-- Mobile: khối chữ nhật 3 cột vuông vức (13 nhân sự + thẻ Admin 2 cột ở hàng cuối) -->
+              <div class="grid md:hidden grid-cols-3 gap-2.5 w-full max-w-[276px] mx-auto">
+                ${membersList.map((m, idx) => renderMemberTile(m, idx, 'w-full aspect-square')).join('')}
+                <button
+                  type="button"
+                  onclick="appActions.enterBackendPortal()"
+                  class="as-pin-crew-tile ${mobileAdminSpanCls} as-pin-sidebar-dark text-white px-3.5 py-2.5 flex flex-col justify-between text-left cursor-pointer"
+                >
+                  <span class="text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#38cab3]">Quản trị</span>
+                  <div class="flex items-center justify-between gap-1.5 w-full">
+                    <span class="text-[13px] font-black tracking-tight text-white">Admin</span>
+                    <span class="text-[14px] font-black text-[#5eead4] leading-none">→</span>
                   </div>
-                `).join('')}
+                </button>
               </div>
 
               <!-- Desktop: lưới 5-5-3 căn trái -->
