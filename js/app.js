@@ -3601,11 +3601,33 @@ window.adminProActions = {
     const y = Number(state.adminLockViewYear) || Number(state.selectedYear) || 2026;
     const monthNum = Number(m);
     const key = `${y}-${monthNum}`;
-    if (!state.lockedMonths || typeof state.lockedMonths !== 'object') {
-      state.lockedMonths = {};
+    const paddedKey = `${y}-${String(monthNum).padStart(2, '0')}`;
+    let nextLocked = false;
+
+    if (Array.isArray(state.lockedMonths)) {
+      const exists = state.lockedMonths.includes(key) || state.lockedMonths.includes(paddedKey);
+      nextLocked = !exists;
+      if (nextLocked) {
+        const usePadded = state.lockedMonths.some(k => /^\d{4}-0\d$/.test(String(k)));
+        state.lockedMonths.push(usePadded ? paddedKey : key);
+      } else {
+        state.lockedMonths = state.lockedMonths.filter(k => k !== key && k !== paddedKey);
+      }
+    } else {
+      if (!state.lockedMonths || typeof state.lockedMonths !== 'object') {
+        state.lockedMonths = {};
+      }
+      const isCurLocked = Boolean(state.lockedMonths[key] || state.lockedMonths[paddedKey]);
+      nextLocked = !isCurLocked;
+      if (nextLocked) {
+        state.lockedMonths[key] = true;
+        if (paddedKey !== key) state.lockedMonths[paddedKey] = true;
+      } else {
+        delete state.lockedMonths[key];
+        delete state.lockedMonths[paddedKey];
+      }
     }
-    const nextLocked = !Boolean(state.lockedMonths[key]);
-    state.lockedMonths[key] = nextLocked;
+
     try {
       localStorage.setItem('as_locked_months_2026', JSON.stringify(state.lockedMonths));
     } catch {}
