@@ -897,6 +897,103 @@ export function renderFormModalHtml() {
             <span class="text-[8.5px] font-bold text-slate-400 mt-0.5">#${idx + 1}</span>
           </div>
           <div class="flex-1 min-w-0 px-2 sm:px-2.5 py-1.5 sm:py-2 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1.5 min-w-0">
+              <input
+                type="text"
+                value="${escapeHtml(ext?.name || '')}"
+                oninput="appActions.updateExternalCrewName(${idx}, this.value)"
+                placeholder="Tên CTV / Freelancer..."
+                class="flex-1 min-w-0 h-6 px-2 rounded-[4px] bg-[#f8f9fa] border border-[#dce2ea] focus:border-[#181a20] text-[11px] font-bold text-[#181a20] focus:outline-none"
+              />
+              <button type="button" onclick="appActions.removeExternalCrewDraft(${idx})" title="Xóa CTV" class="w-5 h-5 rounded-[4px] bg-transparent hover:bg-[#ffe4e6] text-slate-400 hover:text-[#be123c] text-[10px] font-bold inline-flex items-center justify-center cursor-pointer shrink-0 transition">✕</button>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">
+              ${(ROLE_OPTIONS || []).map(r => {
+                const roleId = typeof r === 'string' ? r : r.id;
+                const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
+                const active = extRoles.includes(roleId);
+                return `<button type="button" onclick="appActions.toggleExternalCrewRole(${idx}, '${escapeHtml(roleId)}')" class="h-[21px] px-1.5 sm:px-2 rounded-[4px] border text-[9.5px] sm:text-[10px] leading-none whitespace-nowrap cursor-pointer transition inline-flex items-center justify-center ${active ? 'bg-[#38cab3] text-[#181a20] border-[#38cab3] font-bold' : 'bg-[#f4f6f9] text-slate-600 border-[#e2e8f0] hover:bg-white font-medium'}">${escapeHtml(roleLabel)}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const workspaceHtml = `
+    <div class="as-form-landscape-work p-3.5 flex flex-col gap-3 min-w-0">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10.5px] font-bold text-[#181a20]">
+            Nhân sự tham gia (${selectedIds.length}${externalCrewList.length ? ` + ${externalCrewList.length} CTV` : ''})
+          </span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="appActions.selectOnlyMeInForm()" class="h-5 px-2 rounded-[4px] bg-[#f4f6f9] hover:bg-slate-200 border border-[#dce2ea] text-[9.5px] font-semibold text-slate-600 cursor-pointer transition">Chỉ mình tôi</button>
+            <button type="button" onclick="appActions.selectAllMembersInForm()" class="h-5 px-2 rounded-[4px] bg-[#f4f6f9] hover:bg-slate-200 border border-[#dce2ea] text-[9.5px] font-semibold text-slate-600 cursor-pointer transition">Cả ekip</button>
+          </div>
+        </div>
+
+        <div
+          style="--as-crew-cols:${desktopCols};"
+          class="as-form-crew-grid grid grid-cols-7 md:grid-cols-[repeat(var(--as-crew-cols),minmax(0,1fr))] gap-x-1 gap-y-2 p-2 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea]"
+        >
+          ${avatarItemsHtml}
+          ${ctvTileHtml}
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        ${detailCardsHtml}
+        ${externalCrewCardsHtml}
+      </div>
+    </div>
+  `;
+
+  return renderModalShellHtml({
+    onBackdropClick: 'appActions.closeFormModal()',
+    maxWidthCls: 'max-w-3xl',
+    bodyNoPadding: true,
+    headerHtml: renderModalHeaderHtml({
+      badge: isEdit ? 'CHỈNH SỬA' : 'NỔ SHOW',
+      title: isEdit ? `Sửa show: ${f.location || ''}` : 'Tạo lịch show mới',
+      subtitle: headerSubtitle,
+      onClose: 'appActions.closeFormModal()'
+    }),
+    bodyHtml: `
+      <div class="grid grid-cols-1 md:grid-cols-[268px_minmax(0,1fr)] min-h-full">
+        ${sidebarHtml}
+        ${workspaceHtml}
+      </div>
+    `,
+    footerHtml: `
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="appActions.closeFormModal()" class="px-4 py-2 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] font-semibold text-[11px] cursor-pointer transition">Hủy</button>
+        <button type="button" onclick="appActions.saveShowForm()" class="flex-1 py-2 rounded-[5px] bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold text-[11.5px] cursor-pointer transition">
+          ${isEdit ? 'Lưu thay đổi' : 'Xác nhận Nổ Show'}
+        </button>
+      </div>
+    `
+  });
+}
+
+export function renderCrewPassModalHtml() {
+  if (!state.crewPassModal) return '';
+  const uid = state.currentUserId;
+  const m = getMember(uid) || { id: uid, name: 'Nhân sự', bg: '#334155', text: '#ffffff' };
+  const prof = state.memberProfiles?.[uid] || {};
+  const fullName = (state.officialLegalNames?.[uid] || prof.fullName || m.name || '').trim();
+  const savedAvatars = readSavedAvatarsMap();
+  const avatarSrc = prof.avatarUrl || prof.avatar || savedAvatars[uid] || '';
+  const cardBg = m.bg || '#334155';
+  const cardText = m.text || '#ffffff';
+  const hidden = Boolean(state.vipInfoHidden);
+  const maskVal = (val) => (hidden ? '••••••••' : (val || 'Chưa cập nhật'));
+  const isFlipped = Boolean(state.vipCardFlipped);
+  const periodMode = state.vipLeaderboardPeriod === 'year' ? 'year' : 'month';
+  const targetYear = Number(state.selectedYear) || new Date().getFullYear();
+  const targetMonth = Number(state.selectedMonth) || (new Date().getMonth() + 1);
+
   // Tính bảng xếp hạng Năm để xác định hạng thẻ (Top 1-3: Titanium, 4-8: Gold, 9+: Silver)
   const membersArr = Array.isArray(state.members) ? state.members : [];
   const showsArr = Array.isArray(state.shows) ? state.shows : [];
