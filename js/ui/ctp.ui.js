@@ -718,17 +718,13 @@ export function renderCtpBillModalHtml() {
 if (typeof window !== 'undefined' && !window.__asLandscapeScrollBound) {
   window.__asLandscapeScrollBound = true;
   const lastScrollTopMap = new WeakMap();
-  let navHiddenState = false;
 
   function isPhoneViewport() {
-    return window.innerWidth <= 960 && Math.min(window.innerWidth, window.innerHeight) <= 600;
+    return window.innerWidth <= 1024 && Math.min(window.innerWidth, window.innerHeight) <= 600;
   }
 
   function setNavHidden(hide) {
     const nextState = isPhoneViewport() && Boolean(hide);
-    if (nextState === navHiddenState) return;
-    navHiddenState = nextState;
-
     document.querySelectorAll('nav').forEach(nav => {
       nav.classList.toggle('as-nav-hidden', nextState);
       nav.classList.toggle('as-nav-hidden-landscape', nextState);
@@ -743,7 +739,7 @@ if (typeof window !== 'undefined' && !window.__asLandscapeScrollBound) {
     if (!el || typeof el.scrollTop !== 'number') return;
 
     const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-    if (maxScroll <= 16) {
+    if (maxScroll <= 12) {
       setNavHidden(false);
       return;
     }
@@ -755,9 +751,9 @@ if (typeof window !== 'undefined' && !window.__asLandscapeScrollBound) {
 
     if (st <= 10) {
       setNavHidden(false);
-    } else if (delta > 10) {
+    } else if (delta > 6) {
       setNavHidden(true);
-    } else if (delta < -10) {
+    } else if (delta < -6) {
       setNavHidden(false);
     }
   };
