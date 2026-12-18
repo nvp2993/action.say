@@ -287,12 +287,6 @@ export function renderPinModalHtml() {
   const cameraBgUrl = 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1600&q=75';
   const photoStageStyle = `background-color: #eef2f6; background-image: linear-gradient(135deg, rgba(244, 246, 249, 0.84) 0%, rgba(238, 243, 248, 0.74) 55%, rgba(226, 242, 239, 0.80) 100%), url('${cameraBgUrl}'); background-size: cover; background-position: center; background-repeat: no-repeat;`;
 
-  // Ngày hôm nay & thứ hiển thị gọn trên Sidebar Desktop
-  const nowDt = new Date();
-  const dowLabels = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
-  const todayLabel = `${String(nowDt.getDate()).padStart(2, '0')}/${String(nowDt.getMonth() + 1).padStart(2, '0')}/${nowDt.getFullYear()}`;
-  const todayDow = dowLabels[nowDt.getDay()] || '';
-
   const renderTileArt = (m, isPinCard = false) => {
     const prof = state.memberProfiles?.[m.id] || {};
     const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
@@ -302,7 +296,7 @@ export function renderPinModalHtml() {
     const bgTop = m.bg || '#334155';
     return `
       <div style="background: linear-gradient(155deg, ${bgTop} 0%, #0b0f17 145%); color: ${m.text || '#ffffff'};" class="w-full h-full flex items-center justify-center">
-        <span class="${isPinCard ? 'text-base' : 'text-[14px] md:text-[17px] -mt-2'} font-extrabold tracking-tight">${escapeHtml(getMemberInitials(m))}</span>
+        <span class="${isPinCard ? 'text-xl' : 'text-[14px] md:text-[17px] -mt-2'} font-extrabold tracking-tight">${escapeHtml(getMemberInitials(m))}</span>
       </div>
     `;
   };
@@ -314,63 +308,111 @@ export function renderPinModalHtml() {
       class="as-pin-crew-tile ${sizeCls} shrink-0 cursor-pointer text-left group"
     >
       ${renderTileArt(m, false)}
-      <span class="pointer-events-none absolute top-1.5 left-1.5 px-1 py-[1px] rounded-[3px] bg-black/55 text-white/90 text-[7px] md:text-[8px] font-mono font-bold leading-none">#${String(idx + 1).padStart(2, '0')}</span>
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 pt-5 pb-1.5 px-1.5 md:px-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+      <span class="pointer-events-none absolute top-1.5 left-1.5 px-1 py-[1px] rounded-[3px] bg-black/50 text-white/90 text-[7px] md:text-[8px] font-mono font-bold leading-none">#${String(idx + 1).padStart(2, '0')}</span>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 pt-5 pb-1.5 px-1.5 md:px-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
         <span class="block text-[9.5px] md:text-[11px] font-extrabold text-white tracking-tight truncate">${escapeHtml(m.name)}</span>
       </div>
     </button>
   `;
 
-  // Giao diện nhập mã PIN trực tiếp tại trang (không mở modal mới)
+  // Giao diện nhập mã PIN trực tiếp ngay trong cùng khung panel (không nhảy kích thước)
   const renderInlinePinHtml = () => {
     const m = getMember(pm.selectedId) || { id: pm.selectedId, name: 'Nhân sự', bg: '#334155', text: '#ffffff' };
+    const memIdx = membersList.findIndex(item => item.id === pm.selectedId);
     const curPin = String(pm.pinInput || '');
     const len = curPin.length;
 
     return `
-      <div class="as-pin-fade w-full max-w-[300px] mx-auto flex flex-col items-center text-center py-4 space-y-4">
-        <div class="w-16 h-16 rounded-[6px] overflow-hidden border border-slate-900/15 shadow-sm shrink-0">
-          ${renderTileArt(m, true)}
+      <div class="as-pin-fade flex-1 flex flex-col justify-between min-h-[280px] md:min-h-0">
+        <!-- Thanh tiêu đề đồng bộ với bước chọn lưới -->
+        <div class="flex items-center justify-between gap-3 pb-3.5 mb-4 border-b border-slate-900/10">
+          <button
+            type="button"
+            onclick="appActions.backToSelectMemberPin()"
+            class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-slate-600 hover:text-[#0f766e] cursor-pointer transition bg-transparent border-0 p-0"
+          >
+            <span>←</span>
+            <span>Chọn nhân sự khác</span>
+          </button>
+          ${memIdx >= 0 ? `<span class="text-[10.5px] font-mono font-bold text-slate-500">#${String(memIdx + 1).padStart(2, '0')}</span>` : ''}
         </div>
 
-        <div class="space-y-1">
-          <div class="font-extrabold text-[15px] text-[#181a20] uppercase tracking-tight">${escapeHtml(m.name)}</div>
-          <div class="text-[11.5px] text-slate-600">Nhập mã PIN để đăng nhập</div>
+        <!-- Nội dung nhập PIN căn giữa cân đối -->
+        <div class="my-auto py-3 flex flex-col items-center text-center space-y-5">
+          <div class="flex flex-col items-center gap-2.5">
+            <div class="w-[76px] h-[76px] md:w-[88px] md:h-[88px] rounded-[8px] overflow-hidden shadow-[0_14px_28px_-12px_rgba(15,23,42,0.35)] shrink-0">
+              ${renderTileArt(m, true)}
+            </div>
+            <div class="space-y-0.5">
+              <div class="font-black text-[17px] md:text-[19px] text-[#181a20] uppercase tracking-tight leading-tight">${escapeHtml(m.name)}</div>
+              <div class="text-[11.5px] text-slate-500 font-medium">Nhập mã PIN 4 số để tiếp tục</div>
+            </div>
+          </div>
+
+          <!-- 4 ô mã PIN trực quan + input số phủ lên để gõ/chạm mượt trên cả Desktop & Mobile -->
+          <div class="relative inline-flex items-center gap-2.5 md:gap-3">
+            ${[0, 1, 2, 3].map(i => {
+              const filled = i < len;
+              const isCurrent = i === Math.min(len, 3);
+              return `
+                <div
+                  data-pin-slot="${i}"
+                  class="w-12 h-13 md:w-13 md:h-14 rounded-[8px] bg-white/95 border flex items-center justify-center shadow-[0_2px_8px_-3px_rgba(15,23,42,0.12)] transition-all ${
+                    pm.error
+                      ? 'border-rose-400 bg-rose-50/70'
+                      : filled
+                        ? 'border-[#0f766e] ring-2 ring-[#0f766e]/15'
+                        : isCurrent
+                          ? 'border-slate-400'
+                          : 'border-slate-200/90'
+                  }"
+                >
+                  <span data-pin-dot="1" class="w-2.5 h-2.5 rounded-full transition-all ${filled ? 'bg-[#0f766e] scale-100' : 'bg-slate-200 scale-75'}"></span>
+                </div>
+              `;
+            }).join('')}
+
+            <input
+              id="as-inline-pin-field"
+              type="password"
+              inputmode="numeric"
+              maxlength="4"
+              autocomplete="one-time-code"
+              aria-label="Nhập mã PIN 4 số"
+              value="${escapeHtml(curPin)}"
+              oninput="const c=this.value.replace(/[^0-9]/g,'').slice(0,4);this.value=c;document.querySelectorAll('[data-pin-slot]').forEach((slot,i)=>{const f=i<c.length;const cur=i===Math.min(c.length,3);slot.className='w-12 h-13 md:w-13 md:h-14 rounded-[8px] bg-white/95 border flex items-center justify-center shadow-[0_2px_8px_-3px_rgba(15,23,42,0.12)] transition-all '+(f?'border-[#0f766e] ring-2 ring-[#0f766e]/15':cur?'border-slate-400':'border-slate-200/90');const dot=slot.querySelector('[data-pin-dot]');if(dot)dot.className='w-2.5 h-2.5 rounded-full transition-all '+(f?'bg-[#0f766e] scale-100':'bg-slate-200 scale-75');});appActions.handleNativePinInput(c);"
+              autofocus
+              class="absolute inset-0 w-full h-full opacity-0 cursor-text"
+            />
+          </div>
+
+          <div class="min-h-[20px] flex items-center justify-center">
+            ${pm.error
+              ? `<span class="px-2.5 py-1 rounded-[5px] bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-600">${escapeHtml(pm.error)}</span>`
+              : pm.loading
+                ? `<span class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#0f766e]"><span class="w-2 h-2 rounded-full bg-[#0f766e] animate-pulse"></span>Đang xác thực mã PIN...</span>`
+                : `<span class="text-[11px] text-slate-400">Chạm vào các ô để nhập mật khẩu</span>`
+            }
+          </div>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          ${[0, 1, 2, 3].map(i => `
-            <span data-pin-dot="1" class="w-2.5 h-2.5 rounded-full transition-colors ${i < len ? 'bg-[#0f766e]' : 'bg-slate-300'}"></span>
-          `).join('')}
+        <div class="pt-3 border-t border-slate-900/10 flex items-center justify-center">
+          <span class="text-[10.5px] text-slate-400 font-medium">Tự động đăng nhập khi đủ 4 chữ số</span>
         </div>
-
-        <input
-          type="password"
-          inputmode="numeric"
-          maxlength="4"
-          autocomplete="one-time-code"
-          value="${escapeHtml(curPin)}"
-          oninput="const c=this.value.replace(/[^0-9]/g,'').slice(0,4);this.value=c;document.querySelectorAll('[data-pin-dot]').forEach((d,i)=>{d.className='w-2.5 h-2.5 rounded-full transition-colors '+(i<c.length?'bg-[#0f766e]':'bg-slate-300');});appActions.handleNativePinInput(c);"
-          placeholder="••••"
-          autofocus
-          class="w-40 h-11 text-center tracking-[0.45em] text-lg font-bold bg-white/95 border border-slate-300 rounded-[6px] text-[#181a20] shadow-xs focus:outline-none focus:border-[#0f766e]"
-        />
-
-        ${pm.error ? `<div class="text-[11.5px] font-semibold text-rose-600">${escapeHtml(pm.error)}</div>` : ''}
-        ${pm.loading ? `<div class="text-[11.5px] font-semibold text-[#0f766e]">Đang xác thực PIN...</div>` : ''}
-
-        <button
-          type="button"
-          onclick="appActions.backToSelectMemberPin()"
-          class="w-full h-9 rounded-[5px] bg-white/90 hover:bg-white border border-slate-300 text-[#181a20] font-semibold text-[11.5px] cursor-pointer transition"
-        >
-          ← Chọn nhân sự khác
-        </button>
       </div>
     `;
   };
 
-  // Chia hàng 5 người trên Desktop để tự động tạo bố cục 5-5-3 căn trái
+  // Mobile: chia hàng 4 - 3 - 3 - 3 căn lề phải
+  const mobileRows = [];
+  if (membersList.length > 0) {
+    mobileRows.push({ startIdx: 0, items: membersList.slice(0, 4) });
+    for (let i = 4; i < membersList.length; i += 3) {
+      mobileRows.push({ startIdx: i, items: membersList.slice(i, i + 3) });
+    }
+  }
+
+  // Desktop: chia hàng 5 - 5 - 3 căn trái
   const desktopRows = [];
   for (let i = 0; i < membersList.length; i += 5) {
     desktopRows.push({
@@ -397,15 +439,14 @@ export function renderPinModalHtml() {
         position: relative;
         border-radius: 6px;
         overflow: hidden;
-        border: 1px solid rgba(15, 23, 42, 0.18);
-        background-color: #0f172a;
-        box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.25);
-        transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+        border: 0;
+        background-color: transparent;
+        box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.28);
+        transition: transform 0.14s ease, box-shadow 0.14s ease;
       }
       .as-pin-crew-tile:hover {
         transform: translateY(-2px);
-        border-color: #0f766e;
-        box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.42);
+        box-shadow: 0 14px 26px -10px rgba(15, 23, 42, 0.42), 0 0 0 2px rgba(15, 118, 110, 0.35);
       }
       .as-pin-crew-tile:active {
         transform: scale(0.96);
@@ -423,18 +464,18 @@ export function renderPinModalHtml() {
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);"
       class="fixed inset-0 w-screen h-[100dvh] z-50 flex flex-col md:grid md:grid-cols-[360px_minmax(0,1fr)] lg:grid-cols-[440px_minmax(0,1fr)] xl:grid-cols-[480px_minmax(0,1fr)] bg-[#0b0f17] overflow-hidden tabular-nums"
     >
-      <!-- Sidebar trái (Desktop mở rộng) / Header trên (Mobile) -->
+      <!-- Sidebar trái (Desktop) / Header trên (Mobile) -->
       <aside class="as-pin-sidebar-dark relative z-10 text-white px-5 pt-5 pb-4 md:p-9 lg:p-12 flex flex-col justify-between gap-3.5 md:gap-6 border-b md:border-b-0 md:border-r border-slate-800 shrink-0">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 md:gap-3 min-w-0">
+          <div class="flex items-center gap-3 md:gap-3.5 min-w-0">
             <img
               data-brand-logo="true"
               src="${escapeHtml(logoSrc)}"
               onerror="this.onerror=null;this.src='${fallbackLogoSvg}';"
               alt="Action x Say"
-              class="w-8 h-8 md:w-10 md:h-10 rounded-[6px] border border-white/15 object-cover shrink-0 bg-slate-900"
+              class="w-10 h-10 md:w-12 md:h-12 lg:w-14 lg:h-14 rounded-[8px] border border-white/15 object-cover shrink-0 bg-slate-900 shadow-sm"
             />
-            <span class="text-[10.5px] md:text-[11.5px] font-extrabold uppercase tracking-[0.2em] text-[#38cab3] truncate">ACTION × SAY</span>
+            <span class="text-[11.5px] md:text-[13px] font-extrabold uppercase tracking-[0.2em] text-[#38cab3] truncate">ACTION × SAY</span>
           </div>
           <button
             type="button"
@@ -452,23 +493,6 @@ export function renderPinModalHtml() {
           <p class="text-[11.5px] md:text-[13.5px] text-slate-300/80 leading-relaxed md:max-w-[320px]">
             Chạm trực tiếp vào avatar và nhập mã PIN để đăng nhập.
           </p>
-
-          <!-- 2 thẻ thông tin tinh gọn trên Desktop giúp Sidebar rộng cân đối, không trống -->
-          <div class="hidden md:grid grid-cols-2 gap-2.5 pt-4 max-w-[340px]">
-            <div class="px-3 py-2.5 rounded-[6px] bg-white/[0.04] border border-white/10">
-              <div class="text-[9.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Hôm nay</div>
-              <div class="text-[12.5px] font-extrabold text-white mt-0.5">${escapeHtml(todayLabel)}</div>
-              <div class="text-[10px] text-slate-400">${escapeHtml(todayDow)}</div>
-            </div>
-            <div class="px-3 py-2.5 rounded-[6px] bg-white/[0.04] border border-white/10">
-              <div class="text-[9.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Hệ thống</div>
-              <div class="flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#5eead4] mt-0.5">
-                <span class="w-1.5 h-1.5 rounded-full ${state.cloudSynced ? 'bg-[#38cab3]' : 'bg-amber-400'}"></span>
-                <span>${state.cloudSynced ? 'Cloud Live' : 'Local Mode'}</span>
-              </div>
-              <div class="text-[10px] text-slate-400">${membersList.length} nhân sự sẵn sàng</div>
-            </div>
-          </div>
         </div>
 
         <div class="hidden md:flex items-center justify-between pt-4 border-t border-white/10 text-[11.5px] text-slate-400">
@@ -483,7 +507,7 @@ export function renderPinModalHtml() {
 
       <!-- Vùng phải (Desktop) / Dưới (Mobile): Nền ảnh Máy quay + Viewfinder Corners + Chữ CREW 2 lớp -->
       <section style="${photoStageStyle}" class="relative flex-1 min-h-0 flex flex-col justify-between overflow-y-auto custom-scroll text-[#181a20]">
-        <!-- 4 góc khung ngắm Viewfinder mảnh trên Desktop giúp màn hình rộng có điểm neo thị giác -->
+        <!-- 4 góc khung ngắm Viewfinder mảnh trên Desktop -->
         <span class="hidden md:block pointer-events-none absolute top-6 left-6 w-5 h-5 border-t-2 border-l-2 border-slate-900/20"></span>
         <span class="hidden md:block pointer-events-none absolute top-6 right-6 w-5 h-5 border-t-2 border-r-2 border-slate-900/20"></span>
         <span class="hidden md:block pointer-events-none absolute bottom-6 left-6 w-5 h-5 border-b-2 border-l-2 border-slate-900/20"></span>
@@ -495,7 +519,7 @@ export function renderPinModalHtml() {
           <span>CREW ROSTER // ${state.selectedYear || 2026}</span>
         </div>
 
-        <!-- Cụm chữ CREW nghệ thuật 2 lớp (chữ đặc chìm + nét viền mảnh chồng lệch) -->
+        <!-- Cụm chữ CREW nghệ thuật 2 lớp -->
         <div class="pointer-events-none select-none absolute -right-2 md:right-12 bottom-7 md:bottom-5 leading-none tracking-tighter">
           <div class="relative">
             <span class="block text-[74px] md:text-[156px] lg:text-[184px] font-black uppercase text-slate-900/[0.048]">CREW</span>
@@ -504,8 +528,8 @@ export function renderPinModalHtml() {
         </div>
 
         <div class="relative z-10 flex-1 flex flex-col justify-center md:items-center px-5 md:px-10 py-4 md:py-10">
-          <!-- Khung kính mờ nhẹ trên Desktop để gom trọng tâm thị giác, Mobile giữ thoáng tràn viền -->
-          <div class="w-full md:w-fit md:bg-white/55 md:backdrop-blur-md md:border md:border-white/75 md:rounded-[12px] md:px-7 md:py-6 lg:px-8 lg:py-7 md:shadow-[0_24px_60px_-24px_rgba(15,23,42,0.18)]">
+          <!-- Khung kính mờ cố định kích thước trên Desktop để không bị nhảy size khi chuyển sang bước nhập PIN -->
+          <div class="w-full md:w-[554px] lg:w-[630px] xl:w-[670px] md:min-h-[396px] lg:min-h-[446px] xl:min-h-[472px] flex flex-col md:bg-white/60 md:backdrop-blur-md md:border md:border-white/80 md:rounded-[12px] md:px-7 md:py-6 lg:px-8 lg:py-7 md:shadow-[0_24px_60px_-24px_rgba(15,23,42,0.18)]">
             ${isPinStep ? renderInlinePinHtml() : `
               <!-- Thanh tiêu đề nhỏ phía trên lưới (chỉ hiện trên Desktop) -->
               <div class="hidden md:flex items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-900/10">
@@ -516,13 +540,17 @@ export function renderPinModalHtml() {
                 <span class="text-[11px] font-semibold text-slate-500">${membersList.length} hồ sơ</span>
               </div>
 
-              <!-- Mobile: lưới 3 cột gọn 68px căn trái -->
-              <div class="grid md:hidden grid-cols-3 gap-2.5 w-fit">
-                ${membersList.map((m, i) => renderMemberTile(m, i, 'w-[68px] h-[68px]')).join('')}
+              <!-- Mobile: lưới 4-3-3-3 căn lề phải -->
+              <div class="flex md:hidden flex-col items-end gap-2.5 w-full">
+                ${mobileRows.map(row => `
+                  <div class="flex items-center justify-end gap-2.5">
+                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[72px] h-[72px]')).join('')}
+                  </div>
+                `).join('')}
               </div>
 
-              <!-- Desktop: lưới 5-5-3 căn trái, cỡ 88px -> 108px cân xứng với màn rộng -->
-              <div class="hidden md:flex flex-col gap-3.5 lg:gap-4 w-fit">
+              <!-- Desktop: lưới 5-5-3 căn trái -->
+              <div class="hidden md:flex flex-col gap-3.5 lg:gap-4 w-fit my-auto">
                 ${desktopRows.map(row => `
                   <div class="flex items-center gap-3.5 lg:gap-4">
                     ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[88px] h-[88px] lg:w-[100px] lg:h-[100px] xl:w-[108px] xl:h-[108px]')).join('')}
