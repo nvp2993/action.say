@@ -214,7 +214,7 @@ export function renderHeaderHtml(totalAlerts = 0) {
           <button
             type="button"
             id="as-theme-toggle-btn"
-            onclick="appActions.toggleThemeMode()"
+            onclick="window.asToggleThemeMode ? window.asToggleThemeMode() : (window.appActions && window.appActions.toggleThemeMode && window.appActions.toggleThemeMode())"
             title="${isDarkTheme ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Nowa Dark Mode'}"
             aria-label="${isDarkTheme ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Nowa Dark Mode'}"
             style="border-radius: 5px !important;"
