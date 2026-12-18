@@ -1331,6 +1331,11 @@ window.appActions = {
   },
   toggleVipCardFlip() {
     state.vipCardFlipped = !state.vipCardFlipped;
+    const inner = document.getElementById('as-vip-flip-inner');
+    if (inner) {
+      inner.classList.toggle('is-flipped', state.vipCardFlipped);
+      return;
+    }
     renderApp();
   },
   setVipLeaderboardPeriod(period) {
