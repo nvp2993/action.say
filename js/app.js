@@ -23,7 +23,7 @@ import { exportShowToAppleCalendar } from './utils/export.js';
 import { initPullToRefresh } from './utils/pullToRefresh.js';
 import { getMatrixData } from './ui/matrix.ui.js';
 
-import { renderHeaderHtml, renderBottomNavHtml } from './ui/header.ui.js';
+import { renderHeaderHtml, renderBottomNavHtml } from './ui/header.ui.js?v=2026m2';
 import { renderShowsTabHtml, renderDetailModalHtml } from './ui/shows.ui.js';
 import { renderMatrixTabHtml } from './ui/matrix.ui.js';
 import { renderCrewBoardTabHtml } from './ui/crewBoard.ui.js';
@@ -42,8 +42,8 @@ import {
   renderQuickExpenseModalHtml,
   renderDayShowsPickerModalHtml,
   renderMaintenanceScreenHtml
-} from './ui/modals.ui.js';
-import { renderAdminPortalHtml } from './ui/admin.ui.js';
+} from './ui/modals.ui.js?v=2026m2';
+import { renderAdminPortalHtml } from './ui/admin.ui.js?v=2026m2';
 
 const DEFAULT_STUDIO_LOGO = './assets/logo.png';
 const FALLBACK_LOGO_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
