@@ -1138,11 +1138,27 @@ function renderSystemTabHtml() {
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs space-y-2.5">
-          ${renderSectionHeadingHtml('Khóa bảo trì (Maintenance Mode)')}
-          <p class="text-[11.5px] text-slate-500">Bật khi cần khóa tạm quyền Nổ Show / sửa / xóa của thành viên để đối soát.</p>
-          <button type="button" onclick="adminProActions.toggleMaintenanceMode()" class="px-3.5 py-1.5 rounded-[5px] font-semibold text-xs text-white inline-flex items-center gap-1.5 transition ${state.readonlyMaintenanceMode ? 'bg-[#38cab3]' : 'bg-[#f34343]'}">
-            ${state.readonlyMaintenanceMode ? `${ICONS.unlock}<span>Tắt khóa bảo trì</span>` : `${ICONS.lock}<span>Bật khóa bảo trì</span>`}
-          </button>
+          ${renderSectionHeadingHtml('Khóa bảo trì (Maintenance Mode)', `
+            <span class="px-2 py-0.5 rounded-[4px] text-[10px] font-bold ${state.readonlyMaintenanceMode ? 'bg-[#f34343]/15 text-[#e11d48]' : 'bg-[#38cab3]/15 text-[#22a08c]'}">
+              ${state.readonlyMaintenanceMode ? 'ĐANG BẢO TRÌ' : 'HOẠT ĐỘNG'}
+            </span>
+          `)}
+          <p class="text-[11.5px] text-slate-500">Bật khi cần hiển thị màn hình bảo trì toàn trang cho thành viên trong lúc đối soát dữ liệu (Admin vẫn thao tác bình thường).</p>
+          <input
+            id="adm-maint-note-inp"
+            type="text"
+            value="${escapeHtml(state.studioBroadcast?.maintenanceNote || '')}"
+            placeholder="Ghi chú bảo trì (VD: Đối soát công nợ T12 • Mở lại lúc 14:00)..."
+            class="w-full px-3 py-1.5 rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] font-semibold text-xs focus:bg-white focus:border-[#38cab3] focus:outline-none"
+          />
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="adminProActions.toggleMaintenanceMode()" class="px-3.5 py-1.5 rounded-[5px] font-semibold text-xs text-white inline-flex items-center gap-1.5 transition cursor-pointer ${state.readonlyMaintenanceMode ? 'bg-[#38cab3] hover:bg-[#2eb8a2]' : 'bg-[#f34343] hover:bg-[#dc2626]'}">
+              ${state.readonlyMaintenanceMode ? `${ICONS.unlock}<span>Tắt khóa bảo trì</span>` : `${ICONS.lock}<span>Bật khóa bảo trì</span>`}
+            </button>
+            <button type="button" onclick="adminProActions.saveMaintenanceNote()" class="px-3 py-1.5 rounded-[5px] bg-[#eef0f7] hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer">
+              Lưu ghi chú
+            </button>
+          </div>
         </div>
 
         <div class="bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs space-y-2.5">
