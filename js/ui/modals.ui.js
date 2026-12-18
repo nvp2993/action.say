@@ -280,12 +280,18 @@ export function renderPinModalHtml() {
       ? customLogo
       : './assets/logo.png';
 
-  const fallbackLogoSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
-  const escapedFallbackLogoSvg = escapeHtml(fallbackLogoSvg);
+  // Mã hóa dấu nháy đơn thành %27 để không làm vỡ chuỗi JS trong thuộc tính onerror
+  const fallbackLogoSvg = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2710%27 fill=%27%230f172a%27/%3E%3Ctext x=%2732%27 y=%2740%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-weight=%27900%27 font-size=%2722%27 fill=%27%23fbbf24%27%3EA%C3%97S%3C/text%3E%3C/svg%3E";
 
   // Nền ảnh kiểu 2 (Máy quay) phủ sương sáng dịu để avatar luôn nổi bật và nhẹ máy
   const cameraBgUrl = 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=1600&q=75';
-  const photoStageStyle = `background-color: #eef2f6; background-image: linear-gradient(135deg, rgba(244, 246, 249, 0.86) 0%, rgba(238, 243, 248, 0.78) 55%, rgba(226, 242, 239, 0.82) 100%), url('${cameraBgUrl}'); background-size: cover; background-position: center; background-repeat: no-repeat;`;
+  const photoStageStyle = `background-color: #eef2f6; background-image: linear-gradient(135deg, rgba(244, 246, 249, 0.84) 0%, rgba(238, 243, 248, 0.74) 55%, rgba(226, 242, 239, 0.80) 100%), url('${cameraBgUrl}'); background-size: cover; background-position: center; background-repeat: no-repeat;`;
+
+  // Ngày hôm nay & thứ hiển thị gọn trên Sidebar Desktop
+  const nowDt = new Date();
+  const dowLabels = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  const todayLabel = `${String(nowDt.getDate()).padStart(2, '0')}/${String(nowDt.getMonth() + 1).padStart(2, '0')}/${nowDt.getFullYear()}`;
+  const todayDow = dowLabels[nowDt.getDay()] || '';
 
   const renderTileArt = (m, isPinCard = false) => {
     const prof = state.memberProfiles?.[m.id] || {};
@@ -296,7 +302,7 @@ export function renderPinModalHtml() {
     const bgTop = m.bg || '#334155';
     return `
       <div style="background: linear-gradient(155deg, ${bgTop} 0%, #0b0f17 145%); color: ${m.text || '#ffffff'};" class="w-full h-full flex items-center justify-center">
-        <span class="${isPinCard ? 'text-base' : 'text-[13px] -mt-1.5'} font-extrabold tracking-tight">${escapeHtml(getMemberInitials(m))}</span>
+        <span class="${isPinCard ? 'text-base' : 'text-[14px] md:text-[17px] -mt-2'} font-extrabold tracking-tight">${escapeHtml(getMemberInitials(m))}</span>
       </div>
     `;
   };
@@ -308,16 +314,16 @@ export function renderPinModalHtml() {
       class="as-pin-crew-tile ${sizeCls} shrink-0 cursor-pointer text-left group"
     >
       ${renderTileArt(m, false)}
-      <span class="pointer-events-none absolute top-1 left-1 px-1 py-[1px] rounded-[3px] bg-black/55 text-white/90 text-[7px] font-mono font-bold leading-none">#${String(idx + 1).padStart(2, '0')}</span>
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 pt-4 pb-1 px-1.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
-        <span class="block text-[9.5px] font-extrabold text-white tracking-tight truncate">${escapeHtml(m.name)}</span>
+      <span class="pointer-events-none absolute top-1.5 left-1.5 px-1 py-[1px] rounded-[3px] bg-black/55 text-white/90 text-[7px] md:text-[8px] font-mono font-bold leading-none">#${String(idx + 1).padStart(2, '0')}</span>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 pt-5 pb-1.5 px-1.5 md:px-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
+        <span class="block text-[9.5px] md:text-[11px] font-extrabold text-white tracking-tight truncate">${escapeHtml(m.name)}</span>
       </div>
     </button>
   `;
 
   // Giao diện nhập mã PIN trực tiếp tại trang (không mở modal mới)
   const renderInlinePinHtml = () => {
-    const m = getMember(pm.selectedId);
+    const m = getMember(pm.selectedId) || { id: pm.selectedId, name: 'Nhân sự', bg: '#334155', text: '#ffffff' };
     const curPin = String(pm.pinInput || '');
     const len = curPin.length;
 
@@ -379,7 +385,8 @@ export function renderPinModalHtml() {
     <style>
       .as-pin-sidebar-dark {
         background:
-          radial-gradient(circle at 12% 10%, rgba(56, 202, 179, 0.16), transparent 46%),
+          radial-gradient(circle at 12% 10%, rgba(56, 202, 179, 0.18), transparent 48%),
+          radial-gradient(circle at 88% 92%, rgba(251, 191, 36, 0.07), transparent 44%),
           linear-gradient(165deg, #0b0f17 0%, #111827 100%);
       }
       .as-pin-art-stroke {
@@ -398,7 +405,7 @@ export function renderPinModalHtml() {
       .as-pin-crew-tile:hover {
         transform: translateY(-2px);
         border-color: #0f766e;
-        box-shadow: 0 10px 20px -10px rgba(15, 23, 42, 0.38);
+        box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.42);
       }
       .as-pin-crew-tile:active {
         transform: scale(0.96);
@@ -414,20 +421,20 @@ export function renderPinModalHtml() {
 
     <div
       style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);"
-      class="fixed inset-0 w-screen h-[100dvh] z-50 flex flex-col md:grid md:grid-cols-[340px_minmax(0,1fr)] bg-[#0b0f17] overflow-hidden tabular-nums"
+      class="fixed inset-0 w-screen h-[100dvh] z-50 flex flex-col md:grid md:grid-cols-[360px_minmax(0,1fr)] lg:grid-cols-[440px_minmax(0,1fr)] xl:grid-cols-[480px_minmax(0,1fr)] bg-[#0b0f17] overflow-hidden tabular-nums"
     >
-      <!-- Sidebar trái (Desktop) / Header trên (Mobile) -->
-      <aside class="as-pin-sidebar-dark relative z-10 text-white px-5 pt-5 pb-4 md:p-8 lg:p-10 flex flex-col justify-between gap-3.5 md:gap-6 border-b md:border-b-0 md:border-r border-slate-800 shrink-0">
+      <!-- Sidebar trái (Desktop mở rộng) / Header trên (Mobile) -->
+      <aside class="as-pin-sidebar-dark relative z-10 text-white px-5 pt-5 pb-4 md:p-9 lg:p-12 flex flex-col justify-between gap-3.5 md:gap-6 border-b md:border-b-0 md:border-r border-slate-800 shrink-0">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 md:gap-3 min-w-0">
             <img
               data-brand-logo="true"
               src="${escapeHtml(logoSrc)}"
-              onerror="this.onerror=null;this.src='${escapedFallbackLogoSvg}';"
+              onerror="this.onerror=null;this.src='${fallbackLogoSvg}';"
               alt="Action x Say"
               class="w-8 h-8 md:w-10 md:h-10 rounded-[6px] border border-white/15 object-cover shrink-0 bg-slate-900"
             />
-            <span class="text-[10.5px] md:text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#38cab3] truncate">ACTION × SAY</span>
+            <span class="text-[10.5px] md:text-[11.5px] font-extrabold uppercase tracking-[0.2em] text-[#38cab3] truncate">ACTION × SAY</span>
           </div>
           <button
             type="button"
@@ -436,15 +443,32 @@ export function renderPinModalHtml() {
           >Admin →</button>
         </div>
 
-        <div class="space-y-1 md:space-y-3.5 md:my-auto">
-          <div class="w-7 md:w-8 h-[2.5px] md:h-[3px] bg-[#38cab3]"></div>
-          <h1 class="text-[20px] md:text-[32px] font-black tracking-tight leading-[1.12] text-white">
+        <div class="space-y-1.5 md:space-y-4 md:my-auto">
+          <div class="w-7 md:w-9 h-[2.5px] md:h-[3px] bg-[#38cab3]"></div>
+          <h1 class="text-[20px] md:text-[34px] lg:text-[38px] font-black tracking-tight leading-[1.1] text-white">
             <span class="md:hidden">Chọn hồ sơ của bạn.</span>
             <span class="hidden md:inline">Chọn hồ sơ<br/>của bạn.</span>
           </h1>
-          <p class="text-[11.5px] md:text-[13px] text-slate-300/80 leading-relaxed md:max-w-[260px]">
+          <p class="text-[11.5px] md:text-[13.5px] text-slate-300/80 leading-relaxed md:max-w-[320px]">
             Chạm trực tiếp vào avatar và nhập mã PIN để đăng nhập.
           </p>
+
+          <!-- 2 thẻ thông tin tinh gọn trên Desktop giúp Sidebar rộng cân đối, không trống -->
+          <div class="hidden md:grid grid-cols-2 gap-2.5 pt-4 max-w-[340px]">
+            <div class="px-3 py-2.5 rounded-[6px] bg-white/[0.04] border border-white/10">
+              <div class="text-[9.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Hôm nay</div>
+              <div class="text-[12.5px] font-extrabold text-white mt-0.5">${escapeHtml(todayLabel)}</div>
+              <div class="text-[10px] text-slate-400">${escapeHtml(todayDow)}</div>
+            </div>
+            <div class="px-3 py-2.5 rounded-[6px] bg-white/[0.04] border border-white/10">
+              <div class="text-[9.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Hệ thống</div>
+              <div class="flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#5eead4] mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full ${state.cloudSynced ? 'bg-[#38cab3]' : 'bg-amber-400'}"></span>
+                <span>${state.cloudSynced ? 'Cloud Live' : 'Local Mode'}</span>
+              </div>
+              <div class="text-[10px] text-slate-400">${membersList.length} nhân sự sẵn sàng</div>
+            </div>
+          </div>
         </div>
 
         <div class="hidden md:flex items-center justify-between pt-4 border-t border-white/10 text-[11.5px] text-slate-400">
@@ -457,35 +481,51 @@ export function renderPinModalHtml() {
         </div>
       </aside>
 
-      <!-- Vùng phải (Desktop) / Dưới (Mobile): Nền ảnh Máy quay + Chữ CREW 2 lớp -->
+      <!-- Vùng phải (Desktop) / Dưới (Mobile): Nền ảnh Máy quay + Viewfinder Corners + Chữ CREW 2 lớp -->
       <section style="${photoStageStyle}" class="relative flex-1 min-h-0 flex flex-col justify-between overflow-y-auto custom-scroll text-[#181a20]">
+        <!-- 4 góc khung ngắm Viewfinder mảnh trên Desktop giúp màn hình rộng có điểm neo thị giác -->
+        <span class="hidden md:block pointer-events-none absolute top-6 left-6 w-5 h-5 border-t-2 border-l-2 border-slate-900/20"></span>
+        <span class="hidden md:block pointer-events-none absolute top-6 right-6 w-5 h-5 border-t-2 border-r-2 border-slate-900/20"></span>
+        <span class="hidden md:block pointer-events-none absolute bottom-6 left-6 w-5 h-5 border-b-2 border-l-2 border-slate-900/20"></span>
+        <span class="hidden md:block pointer-events-none absolute bottom-6 right-6 w-5 h-5 border-b-2 border-r-2 border-slate-900/20"></span>
+
         <!-- Dấu hiệu góc trên trái (Desktop) -->
-        <div class="hidden md:flex pointer-events-none select-none absolute top-7 left-8 items-center gap-2 text-[10px] font-mono font-bold tracking-[0.22em] text-slate-900/25 uppercase">
-          <span class="w-4 h-[1.5px] bg-[#0f766e]/40"></span>
-          <span>CREW ROSTER // 2026</span>
+        <div class="hidden md:flex pointer-events-none select-none absolute top-7 left-10 items-center gap-2 text-[10px] font-mono font-bold tracking-[0.22em] text-slate-900/35 uppercase">
+          <span class="w-4 h-[1.5px] bg-[#0f766e]/50"></span>
+          <span>CREW ROSTER // ${state.selectedYear || 2026}</span>
         </div>
 
         <!-- Cụm chữ CREW nghệ thuật 2 lớp (chữ đặc chìm + nét viền mảnh chồng lệch) -->
-        <div class="pointer-events-none select-none absolute -right-2 md:right-10 bottom-7 md:bottom-3 leading-none tracking-tighter">
+        <div class="pointer-events-none select-none absolute -right-2 md:right-12 bottom-7 md:bottom-5 leading-none tracking-tighter">
           <div class="relative">
-            <span class="block text-[74px] md:text-[154px] font-black uppercase text-slate-900/[0.048]">CREW</span>
-            <span class="as-pin-art-stroke absolute -top-2 -left-1.5 md:-top-3.5 md:-left-2.5 text-[74px] md:text-[154px] font-black uppercase">CREW</span>
+            <span class="block text-[74px] md:text-[156px] lg:text-[184px] font-black uppercase text-slate-900/[0.048]">CREW</span>
+            <span class="as-pin-art-stroke absolute -top-2 -left-1.5 md:-top-3.5 md:-left-2.5 text-[74px] md:text-[156px] lg:text-[184px] font-black uppercase">CREW</span>
           </div>
         </div>
 
-        <div class="relative z-10 flex-1 flex flex-col justify-center md:items-center px-5 md:px-10 py-4 md:py-8">
-          <div class="w-full md:max-w-[440px]">
+        <div class="relative z-10 flex-1 flex flex-col justify-center md:items-center px-5 md:px-10 py-4 md:py-10">
+          <!-- Khung kính mờ nhẹ trên Desktop để gom trọng tâm thị giác, Mobile giữ thoáng tràn viền -->
+          <div class="w-full md:w-fit md:bg-white/55 md:backdrop-blur-md md:border md:border-white/75 md:rounded-[12px] md:px-7 md:py-6 lg:px-8 lg:py-7 md:shadow-[0_24px_60px_-24px_rgba(15,23,42,0.18)]">
             ${isPinStep ? renderInlinePinHtml() : `
+              <!-- Thanh tiêu đề nhỏ phía trên lưới (chỉ hiện trên Desktop) -->
+              <div class="hidden md:flex items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-900/10">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#0f766e]"></span>
+                  <span class="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#181a20]">Danh sách nhân sự</span>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-500">${membersList.length} hồ sơ</span>
+              </div>
+
               <!-- Mobile: lưới 3 cột gọn 68px căn trái -->
               <div class="grid md:hidden grid-cols-3 gap-2.5 w-fit">
                 ${membersList.map((m, i) => renderMemberTile(m, i, 'w-[68px] h-[68px]')).join('')}
               </div>
 
-              <!-- Desktop: lưới 5-5-3 gọn 76px căn trái -->
-              <div class="hidden md:flex flex-col gap-3 w-fit">
+              <!-- Desktop: lưới 5-5-3 căn trái, cỡ 88px -> 108px cân xứng với màn rộng -->
+              <div class="hidden md:flex flex-col gap-3.5 lg:gap-4 w-fit">
                 ${desktopRows.map(row => `
-                  <div class="flex items-center gap-3">
-                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[76px] h-[76px]')).join('')}
+                  <div class="flex items-center gap-3.5 lg:gap-4">
+                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[88px] h-[88px] lg:w-[100px] lg:h-[100px] xl:w-[108px] xl:h-[108px]')).join('')}
                   </div>
                 `).join('')}
               </div>
@@ -1713,7 +1753,8 @@ export function renderMaintenanceScreenHtml() {
       ? customLogo
       : './assets/logo.png';
 
-  const fallbackSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
+  // Mã hóa dấu nháy đơn thành %27 để tránh lỗi cú pháp JS khi onerror kích hoạt
+  const fallbackSvg = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230f172a%27/%3E%3Ctext x=%2732%27 y=%2740%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-weight=%27900%27 font-size=%2722%27 fill=%27%23fbbf24%27%3EA%C3%97S%3C/text%3E%3C/svg%3E";
   const customMaintNote = String(state.studioBroadcast?.maintenanceNote || '').trim();
   const broadcastNote = state.studioBroadcast?.enabled && state.studioBroadcast?.text
     ? String(state.studioBroadcast.text).trim()
@@ -1753,7 +1794,7 @@ export function renderMaintenanceScreenHtml() {
             <img
               data-brand-logo="true"
               src="${escapeHtml(logoSrc)}"
-              onerror="this.onerror=null;this.src='${escapeHtml(fallbackSvg)}'"
+              onerror="this.onerror=null;this.src='${fallbackSvg}';"
               alt="Action x Say"
               class="w-full h-full object-cover"
             />
