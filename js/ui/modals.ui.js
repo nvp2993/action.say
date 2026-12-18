@@ -415,18 +415,20 @@ export function renderPinModalHtml() {
     `;
   };
 
-  // Mobile: chia hàng so le 3 - 2 - 3 - 2 - 3 căn giữa (13 nhân sự khớp tròn 5 hàng)
-  const mobileRows = [];
-  let mCursor = 0;
-  let mRowIdx = 0;
-  while (mCursor < membersList.length) {
-    const rowSize = mRowIdx % 2 === 0 ? 3 : 2;
-    mobileRows.push({
-      startIdx: mCursor,
-      items: membersList.slice(mCursor, mCursor + rowSize)
+  // Mobile: chia hàng Sóng Ziczac #10: 3(trái) - 3(phải) - 3(trái) - 4(giữa)
+  const mobileZigzagRows = [
+    { startIdx: 0, items: membersList.slice(0, 3), alignCls: 'justify-start' },
+    { startIdx: 3, items: membersList.slice(3, 6), alignCls: 'justify-end' },
+    { startIdx: 6, items: membersList.slice(6, 9), alignCls: 'justify-start' },
+    { startIdx: 9, items: membersList.slice(9, 13), alignCls: 'justify-center' }
+  ].filter(row => row.items.length > 0);
+  // Hỗ trợ thêm nếu ekip phát sinh trên 13 người
+  for (let i = 13; i < membersList.length; i += 4) {
+    mobileZigzagRows.push({
+      startIdx: i,
+      items: membersList.slice(i, i + 4),
+      alignCls: 'justify-center'
     });
-    mCursor += rowSize;
-    mRowIdx++;
   }
 
   // Desktop: chia hàng 5 - 5 - 3 căn trái
@@ -552,11 +554,11 @@ export function renderPinModalHtml() {
                 <span class="text-[11px] font-semibold text-slate-500">${membersList.length} hồ sơ</span>
               </div>
 
-              <!-- Mobile: xếp so le 3 - 2 - 3 - 2 - 3 căn giữa, bỏ nút Admin -->
-              <div class="flex md:hidden flex-col items-center gap-2.5 w-full mx-auto">
-                ${mobileRows.map(row => `
-                  <div class="flex items-center justify-center gap-3">
-                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[80px] h-[80px]')).join('')}
+              <!-- Mobile: xếp Sóng Ziczac #10 (3 trái - 3 phải - 3 trái - 4 giữa), bỏ nút Admin -->
+              <div class="flex md:hidden flex-col gap-2.5 w-[312px] max-w-full mx-auto">
+                ${mobileZigzagRows.map(row => `
+                  <div class="flex items-center ${row.alignCls} gap-2 w-full">
+                    ${row.items.map((m, idx) => renderMemberTile(m, row.startIdx + idx, 'w-[72px] h-[72px]')).join('')}
                   </div>
                 `).join('')}
               </div>
