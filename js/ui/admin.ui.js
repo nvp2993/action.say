@@ -1072,6 +1072,20 @@ function renderPricingAndColorsTabHtml() {
                 <div style="background:${curColor}" class="px-2.5 py-1.5 rounded-lg border border-black/10 flex items-center gap-2">
                   <input type="color" value="${curColor}" onchange="adminProActions.updateDefaultColorGroup('${g.id}', 'color', this.value, '${escapeHtml(g.keyword)}', '${g.color}')" class="w-5 h-5 rounded-full border cursor-pointer shrink-0 bg-transparent" />
                   ${g.isOther
+                    ? `<span class="flex-1 px-2 py-0.5 rounded-[4px] bg-white/85 font-semibold text-slate-700 text-[11.5px] truncate">${escapeHtml(g.keyword)}</span>`
+                    : `<input type="text" value="${escapeHtml(curKw)}" oninput="adminProActions.updateDefaultColorGroup('${g.id}', 'keyword', this.value, '${escapeHtml(g.keyword)}', '${g.color}')" class="flex-1 min-w-0 px-2 py-0.5 rounded-[4px] bg-white/90 font-bold text-slate-900 text-[11.5px]" />`
+                  }
+                  ${edited ? `<button type="button" title="Khôi phục màu gốc" onclick="adminProActions.resetDefaultColorGroup('${g.id}')" class="w-5 h-5 rounded-[4px] bg-white/90 hover:bg-white text-slate-700 flex items-center justify-center shrink-0">${ICONS.reset}</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function isAdminMonthLockedDirect(year, month) {
   const lm = state.lockedMonths;
   const key = `${year}-${Number(month)}`;
