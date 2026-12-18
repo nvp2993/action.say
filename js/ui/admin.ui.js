@@ -688,39 +688,68 @@ function renderCrewLeaderboardHtml(membersSorted) {
     `}
   `;
 
+  const top3 = ranked.slice(0, 3);
+  const restList = ranked.slice(3);
+
   return `
-    <div class="bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs flex flex-col space-y-3">
+    <div class="bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs flex flex-col space-y-4">
       ${renderSectionHeadingHtml(`Thi đua ekip (${periodShows.length} show)`, filterControlsHtml)}
 
-      <div class="space-y-2.5 pr-1 tabular-nums">
-        ${ranked.map((m, idx) => {
+      <!-- Top 3 nổi bật gọn gàng -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 tabular-nums">
+        ${top3.map((m, idx) => {
           const rank = idx + 1;
           const pct = m.cnt > 0 ? Math.min(100, Math.max(8, Math.round((m.cnt / maxCnt) * 100))) : 0;
           const sharePct = periodShows.length > 0 ? Math.round((m.cnt / periodShows.length) * 100) : 0;
-          const barColor = CREW_DISTINCT_PALETTE[idx % CREW_DISTINCT_PALETTE.length];
-
+          const isFirst = rank === 1 && m.cnt > 0;
           return `
-            <div class="space-y-1">
+            <div class="p-3 rounded-lg border ${isFirst ? 'bg-[#f0fdfa]/65 border-[#38cab3]/50' : 'bg-[#f8f9fa] border-[#eaedf1]'} space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span style="color:${barColor}; border-color:${barColor}33; background-color:${barColor}12;" class="px-1.5 py-0.2 rounded-[4px] border text-[9.5px] font-bold shrink-0">#${String(rank).padStart(2, '0')}</span>
-                  <span class="text-xs font-bold text-[#22252f] truncate">${escapeHtml(m.shortLabel || m.name)}</span>
-                  ${rank === 1 && m.cnt > 0 ? `<span class="px-1.5 py-0.2 rounded-[3px] bg-amber-100 text-amber-800 text-[9px] font-bold uppercase shrink-0">MVP</span>` : ''}
+                  <span class="w-5 h-5 rounded-[4px] inline-flex items-center justify-center text-[10px] font-extrabold shrink-0 ${isFirst ? 'bg-[#0f766e] text-white' : 'bg-[#22252f] text-white'}">#${rank}</span>
+                  <span class="text-xs font-extrabold text-[#181a20] uppercase truncate">${escapeHtml(m.shortLabel || m.name)}</span>
+                  ${isFirst ? `<span class="px-1.5 py-[1px] rounded-[3px] bg-amber-100 text-amber-800 text-[9px] font-bold uppercase shrink-0">MVP</span>` : ''}
                 </div>
-                <div class="inline-flex items-center gap-1 text-[10.5px] shrink-0">
-                  <span class="font-bold text-slate-700">${m.cnt} show</span>
-                  <span class="text-[10px] text-slate-400">(${sharePct}%)</span>
+                <div class="text-right shrink-0">
+                  <span class="text-xs font-extrabold ${isFirst ? 'text-[#0f766e]' : 'text-[#22252f]'}">${m.cnt} show</span>
+                  <span class="text-[10px] text-slate-400 ml-0.5">(${sharePct}%)</span>
                 </div>
               </div>
-              <div class="relative w-full h-[4px] rounded-full bg-[#ecf0fa]">
-                <div style="width: ${pct}%; background-color: ${barColor};" class="h-full rounded-full transition-all duration-300 relative">
-                  <span style="border-color: ${barColor};" class="w-2.5 h-2.5 rounded-full bg-white border-[2px] absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2"></span>
-                </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                <div style="width: ${pct}%;" class="h-full rounded-full ${isFirst ? 'bg-[#0f766e]' : 'bg-[#38cab3]'} transition-all duration-300"></div>
               </div>
             </div>
           `;
         }).join('')}
       </div>
+
+      <!-- Các thành viên còn lại chia 2 cột cân đối, dịu mắt -->
+      ${restList.length > 0 ? `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5 pt-2 border-t border-[#eaedf1] tabular-nums">
+          ${restList.map((m, idx) => {
+            const rank = idx + 4;
+            const pct = m.cnt > 0 ? Math.min(100, Math.max(6, Math.round((m.cnt / maxCnt) * 100))) : 0;
+            const sharePct = periodShows.length > 0 ? Math.round((m.cnt / periodShows.length) * 100) : 0;
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[10px] font-bold text-slate-400 w-5 shrink-0">#${String(rank).padStart(2, '0')}</span>
+                    <span class="text-xs font-bold text-[#22252f] uppercase truncate">${escapeHtml(m.shortLabel || m.name)}</span>
+                  </div>
+                  <div class="inline-flex items-center gap-1 text-[10.5px] shrink-0">
+                    <span class="font-bold text-slate-700">${m.cnt} show</span>
+                    <span class="text-[10px] text-slate-400">(${sharePct}%)</span>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[#eef2f6] overflow-hidden">
+                  <div style="width: ${pct}%;" class="h-full rounded-full bg-[#64748b] transition-all duration-300"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -1043,22 +1072,22 @@ function renderPricingAndColorsTabHtml() {
                 <div style="background:${curColor}" class="px-2.5 py-1.5 rounded-lg border border-black/10 flex items-center gap-2">
                   <input type="color" value="${curColor}" onchange="adminProActions.updateDefaultColorGroup('${g.id}', 'color', this.value, '${escapeHtml(g.keyword)}', '${g.color}')" class="w-5 h-5 rounded-full border cursor-pointer shrink-0 bg-transparent" />
                   ${g.isOther
-                    ? `<span class="flex-1 px-2 py-0.5 rounded-[4px] bg-white/85 font-semibold text-slate-700 text-[11.5px] truncate">${escapeHtml(g.keyword)}</span>`
-                    : `<input type="text" value="${escapeHtml(curKw)}" oninput="adminProActions.updateDefaultColorGroup('${g.id}', 'keyword', this.value, '${escapeHtml(g.keyword)}', '${g.color}')" class="flex-1 min-w-0 px-2 py-0.5 rounded-[4px] bg-white/90 font-bold text-slate-900 text-[11.5px]" />`
-                  }
-                  ${edited ? `<button type="button" title="Khôi phục màu gốc" onclick="adminProActions.resetDefaultColorGroup('${g.id}')" class="w-5 h-5 rounded-[4px] bg-white/90 hover:bg-white text-slate-700 flex items-center justify-center shrink-0">${ICONS.reset}</button>` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
+function isAdminMonthLockedDirect(year, month) {
+  const lm = state.lockedMonths;
+  const key = `${year}-${Number(month)}`;
+  const paddedKey = `${year}-${String(Number(month)).padStart(2, '0')}`;
+  if (Array.isArray(lm)) {
+    return lm.includes(key) || lm.includes(paddedKey);
+  }
+  if (lm && typeof lm === 'object') {
+    return Boolean(lm[key] || lm[paddedKey]);
+  }
+  return Boolean(isYearMonthLocked(year, month));
 }
 
 function renderSystemTabHtml() {
   const lockYear = Number(state.adminLockViewYear) || 2026;
+  const lockedCountInYear = [1,2,3,4,5,6,7,8,9,10,11,12].filter(m => isAdminMonthLockedDirect(lockYear, m)).length;
   const trash = state.deletedShowsTrash || [];
   const bc = state.studioBroadcast || { enabled: false, text: '' };
   const curLogo = getAdminLogoSrc();
@@ -1114,14 +1143,17 @@ function renderSystemTabHtml() {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white rounded-xl p-4 sm:p-5 border border-[#eaedf1] shadow-2xs space-y-2.5">
           ${renderSectionHeadingHtml(`Khóa sổ tháng (${lockYear})`, `
-            <div class="flex gap-1 bg-[#f4f6fa] p-0.5 rounded-[5px]">
-              ${ALL_YEARS.map(yr => `<button type="button" onclick="adminProActions.setLockViewYear(${yr})" class="px-2 py-0.5 rounded-[4px] text-[10.5px] font-bold ${lockYear === yr ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}">${yr}</button>`).join('')}
+            <div class="flex items-center gap-1.5">
+              ${lockedCountInYear > 0 ? `<span class="px-2 py-0.5 rounded-[4px] bg-[#f34343]/15 text-[#e11d48] text-[10px] font-bold">Đã khóa ${lockedCountInYear}/12</span>` : ''}
+              <div class="flex gap-1 bg-[#f4f6fa] p-0.5 rounded-[5px]">
+                ${ALL_YEARS.map(yr => `<button type="button" onclick="adminProActions.setLockViewYear(${yr})" class="px-2 py-0.5 rounded-[4px] text-[10.5px] font-bold ${lockYear === yr ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}">${yr}</button>`).join('')}
+              </div>
             </div>
           `)}
           <div class="grid grid-cols-6 gap-1.5">
             ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
-              const locked = isYearMonthLocked(lockYear, m);
-              return `<button type="button" onclick="adminProActions.toggleLockMonthAdmin(${m})" class="py-1.5 rounded-[5px] font-bold text-[10.5px] border inline-flex items-center justify-center gap-1 ${locked ? 'bg-[#f34343]/12 text-[#e11d48] border-[#f34343]/30' : 'bg-[#f8f9fa] text-slate-700 border-[#eaedf1]'}">${locked ? ICONS.lock : ICONS.unlock}<span>T${m}</span></button>`;
+              const locked = isAdminMonthLockedDirect(lockYear, m);
+              return `<button type="button" onclick="adminProActions.toggleLockMonthAdmin(${m})" title="${locked ? `Tháng ${m}/${lockYear} đang khóa — bấm để mở` : `Bấm để khóa sổ Tháng ${m}/${lockYear}`}" class="py-1.5 rounded-[5px] font-bold text-[10.5px] border inline-flex items-center justify-center gap-1 cursor-pointer transition ${locked ? 'bg-[#f34343] text-white border-[#f34343] shadow-2xs' : 'bg-[#f8f9fa] hover:bg-slate-100 text-slate-700 border-[#eaedf1]'}">${locked ? ICONS.lock : ICONS.unlock}<span>T${m}</span></button>`;
             }).join('')}
           </div>
         </div>
