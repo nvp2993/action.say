@@ -9,9 +9,7 @@ const H_SVG = {
   shield: `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>`,
   note: `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
   bell: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
-  list: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="18" x="5" y="3" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>`,
-  moon: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
-  sun: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`
+  list: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="18" x="5" y="3" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>`
 };
 
 function getHeaderLogoSrc() {
@@ -172,7 +170,6 @@ export function renderHeaderHtml(totalAlerts = 0) {
     (s.ownerId === uid || (s.memberIds || []).includes(uid))
   );
   const alertCount = totalAlerts > 0 ? totalAlerts : activeHolds.length;
-  const isDarkTheme = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
 
   return `
     <header style="padding-top: max(12px, env(safe-area-inset-top)); font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="bg-slate-900 text-white px-2 sm:px-2.5 pb-1.5 shrink-0 border-b border-slate-800 z-30 space-y-1.5 tabular-nums">
@@ -209,18 +206,6 @@ export function renderHeaderHtml(totalAlerts = 0) {
           >
             ${H_SVG.note}
             <span>Note<span class="hidden sm:inline">&nbsp;phát sinh</span></span>
-          </button>
-
-          <button
-            type="button"
-            id="as-theme-toggle-btn"
-            onclick="window.asToggleThemeMode ? window.asToggleThemeMode() : (window.appActions && window.appActions.toggleThemeMode && window.appActions.toggleThemeMode())"
-            title="${isDarkTheme ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Nowa Dark Mode'}"
-            aria-label="${isDarkTheme ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Nowa Dark Mode'}"
-            style="border-radius: 5px !important;"
-            class="h-6 w-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer"
-          >
-            ${isDarkTheme ? H_SVG.sun : H_SVG.moon}
           </button>
 
           <button type="button" id="as-header-bell-btn" onclick="holdBellActions.openBellDrawer()" style="border-radius: 5px !important;" class="relative h-6 w-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 inline-flex items-center justify-center shrink-0 transition cursor-pointer ${alertCount > 0 ? 'has-alert' : ''}" title="Thông báo">
