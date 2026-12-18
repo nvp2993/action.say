@@ -1,1542 +1,777 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+import { state } from '../state/store.js';
+import { escapeHtml, getMember, getShowDays, buildVietQrUrl, getBankName, formatCompactMoneyPlain } from '../utils/helpers.js';
+import { getVisiblePartnerText } from '../services/show.service.js';
+import { getCombinedCtpShows, getDefaultRateForTask, getMemberExtrasForShow, ensureOwnerFinRecord } from '../services/finance.service.js';
+import { renderUnifiedDateBarHtml } from './header.ui.js';
 
-html, body {
-max-width: 100vw !important;
-width: 100% !important;
-overflow-x: hidden !important;
-background-color: #f4f5f7 !important;
-color: #111827 !important;
-overscroll-behavior-y: none !important;
-}
+const CTP_SVG = {
+  briefcase: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
+  bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
+  save: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`,
+  receipt: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>`,
+  empty: `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></svg>`,
+  qr: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>`,
+  camera: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
+  close: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
+};
 
-#app {
-max-width: 100vw !important;
-width: 100% !important;
-overflow-x: hidden !important;
-background-color: #f4f5f7 !important;
-color: #111827 !important;
-overscroll-behavior-y: none !important;
-}
-
-body {
-font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-user-select: none;
--webkit-tap-highlight-color: transparent;
+function shouldCountShowMoney(sh) {
+  return !sh?.isHold || Boolean(sh?.countHoldForBilling);
 }
 
-.custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
-.custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
-.custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-.sticky-col-shadow { box-shadow: 2px 0 5px -2px rgba(0, 0, 0, 0.1); }
-.ios-sheet { transform: none; }
-
-button i.fa-solid + span,
-button i.fa-regular + span,
-button svg + span {
-display: inline-flex;
-align-items: center;
+function getShowTaskSum(item) {
+  return Object.entries(item?.tasks || {}).reduce(
+    (s, [, v]) => (v !== null && v !== undefined) ? s + (Number(v) || 0) : s,
+    0
+  );
 }
 
-/* ================= 1. HEADER & BENTO SKIN ================= */
-header.bg-slate-900 {
-background-color: rgba(255, 255, 255, 0.95) !important;
-backdrop-filter: blur(12px) !important;
--webkit-backdrop-filter: blur(12px) !important;
-border-bottom: 1px solid #e5e7eb !important;
-box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.04) !important;
-}
-header.bg-slate-900 span.text-white { color: #111827 !important; }
-header .bg-slate-800/90, header .bg-slate-800 {
-background-color: #f1f5f9 !important;
-border-color: #e2e8f0 !important;
-border-radius: 5px !important;
-}
-header button.text-slate-300 { color: #64748b !important; border-radius: 5px !important; }
-header .bg-emerald-500/20 {
-background-color: #ecfdf5 !important;
-color: #047857 !important;
-border: 1px solid #a7f3d0 !important;
+function getShowRawTotal(sh, item, myExtras) {
+  const activeTaskSum = getShowTaskSum(item);
+  const extraSum = (myExtras || []).reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+  return activeTaskSum + extraSum;
 }
 
-#as-two-line-brand-title {
-display: flex;
-flex-direction: column;
-justify-content: center;
-line-height: 1.05;
-min-width: 0;
-flex-shrink: 0;
-}
-#as-two-line-brand-title .as-title-top {
-font-size: 11px; font-weight: 800; letter-spacing: 0.2px; color: #64748b; white-space: nowrap;
-}
-#as-two-line-brand-title .as-title-bottom-row {
-display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; white-space: nowrap;
-}
-#as-two-line-brand-title .as-title-year {
-font-size: 13.5px; font-weight: 900; color: #0f172a; letter-spacing: -0.3px;
-}
-#as-compact-sync-pill {
-display: inline-flex; align-items: center; gap: 3px;
-padding: 1px 5px; border-radius: 999px; font-size: 7.5px; font-weight: 800; line-height: 1;
-border: 1px solid transparent; white-space: nowrap;
-}
-#as-compact-sync-pill.is-cloud { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
-#as-compact-sync-pill.is-local { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
-#as-compact-sync-pill .as-sync-dot {
-width: 3.5px; height: 3.5px; border-radius: 999px; background: currentColor; display: inline-block;
+function cleanHoldTitle(loc) {
+  return String(loc || '').replace(/^⏳\s*GIỮ LỊCH:\s*/i, '').trim();
 }
 
-/* ================= 2. BẢNG LỊCH SHOW & NÚT CHÍNH ================= */
-button.bg-indigo-600 {
-background-color: #111827 !important; border-color: #111827 !important; color: #ffffff !important; border-radius: 5px !important;
-}
-button.bg-emerald-600, button.from-emerald-600 {
-background: #10b981 !important; color: #ffffff !important; border-radius: 5px !important;
-box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25) !important;
-}
-.text-indigo-600, .text-indigo-700 { color: #111827 !important; }
-
-#search-input-box {
-border-radius: 5px !important; background-color: #ffffff !important; border-color: #e2e8f0 !important;
-padding-top: 6px !important; padding-bottom: 6px !important;
-}
-.rounded-3xl, .rounded-2xl {
-box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04) !important; border-color: #e5e7eb !important;
-}
-
-nav button[data-action="open-add-show"] {
-background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
-border: none !important; outline: none !important; color: #ffffff !important;
-box-shadow: 0 4px 14px rgba(225, 29, 72, 0.4) !important;
-}
-
-/* ================= 3. THANH CHỌN NĂM / THÁNG ================= */
-.as-date-bar-wrap {
-display: flex !important; align-items: center !important; gap: 6px !important;
-width: 100% !important; padding: 4px 6px !important;
-background: #ffffff !important; border: 1px solid #e2e8f0 !important;
-border-radius: 6px !important; box-sizing: border-box !important;
-}
-.as-year-pinned {
-display: inline-flex !important; align-items: center !important; gap: 2px !important;
-background: #e2e8f0 !important; padding: 2px !important; border-radius: 5px !important; flex-shrink: 0 !important;
-}
-.as-year-btn {
-padding: 4px 9px !important; border-radius: 4px !important;
-font-size: 11px !important; font-weight: 900 !important; line-height: 1.1 !important; flex-shrink: 0 !important;
-}
-.as-year-btn.active { background: #22252f !important; color: #ffffff !important; border: 1px solid #22252f !important; }
-.as-year-btn.inactive { background: #ffffff !important; color: #22252f !important; border: 1px solid #d5dbe3 !important; }
-.as-divider-v { width: 1px !important; height: 16px !important; background: #cbd5e1 !important; flex-shrink: 0 !important; }
-.as-month-scroller {
-display: flex !important; align-items: center !important; gap: 4px !important;
-flex: 1 1 0% !important; min-width: 0 !important; overflow-x: auto !important; overflow-y: hidden !important;
--webkit-overflow-scrolling: touch !important; scrollbar-width: none !important;
-}
-.as-month-scroller::-webkit-scrollbar { display: none !important; }
-.as-month-btn {
-padding: 4px 10px !important; border-radius: 5px !important;
-font-size: 11px !important; font-weight: 800 !important; line-height: 1.1 !important;
-flex-shrink: 0 !important; white-space: nowrap !important;
-}
-.as-month-btn.active { background: #10b981 !important; color: #ffffff !important; box-shadow: 0 2px 6px rgba(16,185,129,0.3) !important; }
-.as-month-btn.inactive { color: #475569 !important; background: transparent !important; }
-
-/* ================= 4. LIVE BANNER MARQUEE ================= */
-@keyframes asRedDotBlink {
-0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
-50% { opacity: 0.35; transform: scale(0.82); box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); }
-}
-@keyframes asGreenDotPulse {
-0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-50% { opacity: 0.45; transform: scale(0.86); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
-}
-@keyframes asTickerMarquee {
-0% { transform: translate3d(0, 0, 0); }
-100% { transform: translate3d(-50%, 0, 0); }
-}
-.as-live-banner-upgraded {
-background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.09); border-radius: 6px;
-padding: 2px 10px 2px 3px; height: 26px; display: flex; align-items: center; overflow: hidden;
-box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-}
-.as-ticker-wrap { display: flex; align-items: center; width: 100%; height: 100%; overflow: hidden; gap: 7px; }
-.as-fixed-badge {
-display: inline-flex; align-items: center; gap: 4.5px;
-background: #0f172a; color: #ffffff; font-size: 9px; font-weight: 800; letter-spacing: 0.04em;
-padding: 3px 8px; border-radius: 4px; text-transform: uppercase; flex-shrink: 0; line-height: 1;
-}
-.as-fixed-badge.free-mode { background: #065f46; color: #ecfdf5; }
-.as-red-pulse-dot { width: 5.5px; height: 5.5px; border-radius: 999px; background: #ef4444; animation: asRedDotBlink 1.25s ease-in-out infinite; }
-.as-green-pulse-dot { width: 5.5px; height: 5.5px; border-radius: 999px; background: #10b981; animation: asGreenDotPulse 1.8s ease-in-out infinite; }
-.as-marquee-viewport {
-flex: 1; min-width: 0; overflow: hidden; position: relative; height: 100%; display: flex; align-items: center;
-mask-image: linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%);
--webkit-mask-image: linear-gradient(to right, transparent 0%, black 1.5%, black 98.5%, transparent 100%);
-}
-.as-marquee-track { display: inline-flex; align-items: center; white-space: nowrap; animation: asTickerMarquee 22s linear infinite; }
-.as-live-banner-upgraded:hover .as-marquee-track { animation-play-state: paused; }
-.as-marquee-item { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: #1e293b; padding-right: 42px; }
-.as-marquee-item b.hl-loc { color: #e11d48; font-weight: 800; }
-.as-marquee-item b.hl-crew { color: #059669; font-weight: 800; }
-.as-marquee-item span.hl-reminder { color: #64748b; font-weight: 500; font-size: 10.5px; margin-left: 5px; }
-
-/* ================= 5. BẢNG NGƯỜI RẢNH / BẬN (CREW BOARD) ================= */
-.as-ag-shell { width: 100%; box-sizing: border-box; background: #f4f5f7; border: 1px solid rgba(15, 23, 42, 0.07); border-radius: 12px; padding: 16px; color: #111827; }
-@media (min-width: 768px) { .as-ag-shell { padding: 24px; border-radius: 14px; } }
-.as-ag-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.as-ag-brand { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; color: #8c6d3f; text-transform: uppercase; margin-bottom: 3px; }
-.as-ag-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.as-ag-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; text-transform: uppercase; }
-.as-ag-summary-pill { display: inline-flex; align-items: center; gap: 8px; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.07); border-radius: 6px; padding: 4px 11px; font-size: 11.5px; font-weight: 600; color: #334155; }
-.as-ag-summary-pill b.ok { color: #059669; font-weight: 700; }
-.as-ag-summary-pill b.busy { color: #b45309; font-weight: 700; }
-.as-ag-date-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 6px; padding: 6px 12px; width: 100%; }
-@media (min-width: 768px) { .as-ag-date-bar { width: auto; min-width: 310px; } }
-.as-ag-date-field { display: flex; flex-direction: column; }
-.as-ag-date-field span { font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase; }
-.as-ag-board { display: grid; grid-template-columns: 1fr; gap: 14px; }
-@media (min-width: 920px) { .as-ag-board { grid-template-columns: 1.15fr 1fr; gap: 18px; } }
-.as-ag-col { background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(255, 255, 255, 0.95); border-radius: 8px; padding: 14px; }
-.as-ag-col-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 10px 2px; }
-.as-ag-col-title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: #0f172a; }
-.as-ag-col-sub { font-size: 11px; font-weight: 500; color: #94a3b8; }
-.as-ag-dot-ok { width: 7px; height: 7px; border-radius: 999px; background: #10b981; }
-.as-ag-dot-busy { width: 7px; height: 7px; border-radius: 999px; background: #d97706; }
-.as-ag-avail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.as-ag-card-ok { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.07); border-radius: 6px; padding: 8px 9px; cursor: pointer; text-align: left; }
-.as-ag-card-ok:hover { border-color: rgba(16, 185, 129, 0.45); transform: translateY(-1px); }
-.as-ag-user { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.as-ag-ava { width: 36px; height: 36px; border-radius: 6px; background: linear-gradient(145deg, #f8fafc, #eef2f6); border: 1px solid rgba(15, 23, 42, 0.08); color: #1e293b; font-size: 11.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
-.as-ag-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.as-ag-name { font-size: 13px; font-weight: 900; line-height: 1.2; color: #0f172a; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.as-ag-role-hint { font-size: 10.5px; font-weight: 600; color: #059669; margin-top: 1px; }
-.as-ag-chev { font-size: 14px; color: #cbd5e1; font-weight: 700; flex-shrink: 0; }
-.as-ag-busy-stack { display: flex; flex-direction: column; gap: 8px; }
-.as-ag-card-busy { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #faf8f5; border: 1px solid rgba(180, 138, 78, 0.22); border-radius: 6px; padding: 9px 11px; }
-.as-ag-busy-loc { font-size: 11.5px; font-weight: 500; color: #78716c; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.as-ag-status-chip { font-size: 10px; font-weight: 700; color: #92400e; background: rgba(217, 119, 6, 0.1); border: 1px solid rgba(217, 119, 6, 0.18); border-radius: 5px; padding: 3px 8px; flex-shrink: 0; }
-.as-ag-empty { padding: 18px 12px; text-align: center; font-size: 12px; color: #94a3b8; background: #ffffff; border: 1px dashed #e2e8f0; border-radius: 6px; }
-
-/* ================= 6. SHOW HỦY, GIỮ LỊCH & CHUÔNG ================= */
-tr.as-row-cancelled { background-color: #fff1f2 !important; opacity: 0.72 !important; }
-tr.as-row-cancelled td { color: #94a3b8 !important; }
-tr.as-row-cancelled .as-loc-text { text-decoration: line-through !important; color: #e11d48 !important; }
-.as-badge-cancelled {
-display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 999px;
-background-color: #e11d48; color: #ffffff; font-size: 8.5px; font-weight: 900; margin-left: 4px; flex-shrink: 0;
-}
-.as-is-hold-card {
-border: 1.5px dashed #d97706 !important;
-background: repeating-linear-gradient(-45deg, #fffbeb, #fffbeb 8px, #fef3c7 8px, #fef3c7 16px) !important;
-}
-.as-is-hold-cell {
-border: 1.5px dashed #f59e0b !important;
-background: repeating-linear-gradient(-45deg, #fffbeb, #fffbeb 6px, #fef3c7 6px, #fef3c7 12px) !important;
-color: #b45309 !important;
-}
-#as-header-bell-btn {
-position: relative; display: inline-flex; align-items: center; justify-content: center;
-width: 28px; height: 24px; border-radius: 5px; border: 1px solid #e2e8f0; background: #ffffff; color: #0f172a; cursor: pointer;
-}
-#as-header-bell-btn.has-alert { border-color: #fda4af; background: #fff1f2; color: #e11d48; }
-#as-header-bell-badge {
-position: absolute; top: -5px; right: -5px; min-width: 15px; height: 15px; padding: 0 4px;
-border-radius: 999px; background: #e11d48; color: #ffffff; font-size: 9px; font-weight: 900;
-display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #ffffff;
+function parseDateParts(rawDate) {
+  if (!rawDate) return null;
+  if (rawDate instanceof Date && !Number.isNaN(rawDate.getTime())) {
+    return {
+      day: rawDate.getDate(),
+      month: rawDate.getMonth() + 1,
+      year: rawDate.getFullYear()
+    };
+  }
+  const str = String(rawDate).trim();
+  const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoMatch) {
+    return {
+      year: Number(isoMatch[1]),
+      month: Number(isoMatch[2]),
+      day: Number(isoMatch[3])
+    };
+  }
+  const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})(?:[-/](\d{2,4}))?/);
+  if (dmyMatch) {
+    return {
+      day: Number(dmyMatch[1]),
+      month: Number(dmyMatch[2]),
+      year: dmyMatch[3] ? Number(dmyMatch[3]) : Number(state.selectedYear || new Date().getFullYear())
+    };
+  }
+  const dt = new Date(str);
+  if (!Number.isNaN(dt.getTime())) {
+    return {
+      day: dt.getDate(),
+      month: dt.getMonth() + 1,
+      year: dt.getFullYear()
+    };
+  }
+  return null;
 }
 
-/* ================= 7. THANH PHÂN ĐOẠN iOS (TAB CÔNG NỢ) ================= */
-.as-ios-seg-bar {
-display: flex; align-items: stretch; width: 100%; padding: 2px; margin: 2px 0;
-border-radius: 6px; background: #e2e8f0; gap: 2px;
-}
-.as-ios-seg-item {
-flex: 1 1 0; min-width: 0; padding: 5px 4px; border: none; border-radius: 4px;
-background: transparent; color: #475569; font-size: 10.5px; font-weight: 700;
-white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
-}
-.as-ios-seg-item.active { background: #ffffff; color: #0f172a; font-weight: 800; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+function formatShowDateRange(sh, days) {
+  const start = parseDateParts(sh?.startDate);
+  if (!start) return '';
 
-/* ================= 8. Ô CHỌN NGÀY DD/MM/YYYY & PULL-TO-REFRESH ================= */
-.as-date-ddmmyyyy-wrap { position: relative; display: flex; align-items: center; width: 100%; }
-.as-date-ddmmyyyy-wrap > input[type="date"] {
-position: relative; z-index: 2; color: transparent !important; -webkit-text-fill-color: transparent !important;
-background: transparent !important; cursor: pointer; width: 100%;
-}
-.as-date-ddmmyyyy-wrap > input[type="date"]::-webkit-calendar-picker-indicator {
-position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
-}
-.as-date-ddmmyyyy-display {
-position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
-padding: 0 11px; pointer-events: none; background-color: #f8fafc; border-radius: inherit;
-}
-.as-date-ddmmyyyy-display span.as-date-text { font-size: 13px; font-weight: 800; color: #0f172a; }
+  const totalDays = Math.max(1, Number(days || getShowDays(sh) || 1));
+  let end = parseDateParts(sh?.endDate);
 
-#as-fb-ptr-indicator {
-position: fixed; top: calc(env(safe-area-inset-top, 44px) + 28px); left: 50%;
-transform: translate(-50%, -120px) scale(0.85); z-index: 99995;
-background: #0f172a; color: #ffffff; border: 1.5px solid rgba(255,255,255,0.22);
-border-radius: 999px; padding: 11px 22px; font-size: 13px; font-weight: 800;
-display: flex; align-items: center; gap: 10px; pointer-events: none; opacity: 0;
-transition: transform 0.18s ease, opacity 0.15s ease, background-color 0.2s ease;
-}
-#as-fb-ptr-indicator.ready { background: #059669; }
+  if (!end) {
+    const startObj = new Date(start.year, start.month - 1, start.day);
+    startObj.setDate(startObj.getDate() + totalDays - 1);
+    end = {
+      day: startObj.getDate(),
+      month: startObj.getMonth() + 1,
+      year: startObj.getFullYear()
+    };
+  }
 
-.as-hold-striped-card {
-background: repeating-linear-gradient(
--45deg,
-#fffbeb,
-#fffbeb 10px,
-#fef3c7 10px,
-#fef3c7 20px
-);
-border: 1.5px dashed #f59e0b;
+  const sameDay =
+    totalDays <= 1 ||
+    (start.day === end.day && start.month === end.month && start.year === end.year);
+
+  if (sameDay) {
+    return `${start.day}/${start.month}`;
+  }
+
+  if (start.month === end.month && start.year === end.year) {
+    return `${start.day}-${end.day}/${start.month}`;
+  }
+
+  return `${start.day}/${start.month}-${end.day}/${end.month}`;
 }
 
-/* ================= 9. MÀN HÌNH NGANG ĐIỆN THOẠI (ĐỒNG BỘ GÓC 5px–6px + FIX 2 POPUP BILL) ================= */
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 960px) {
-html, body {
-height: 100% !important;
-min-height: 100% !important;
-margin: 0 !important;
-padding: 0 !important;
-overflow: hidden !important;
-background-color: #f4f5f7 !important;
-}
-#app {
-position: fixed !important;
-inset: 0 !important;
-width: 100% !important;
-height: 100% !important;
-min-height: 100% !important;
-overflow: hidden !important;
-padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
-padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
-box-sizing: border-box !important;
+function getEyeIconSvg(isHidden) {
+  if (isHidden) {
+    return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="m1 1 22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>`;
+  }
+  return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 }
 
-/* ---- A. HEADER NỀN TRẮNG PHỦ FULL NGANG ---- */
-header.bg-slate-900 {
-background-color: transparent !important;
-backdrop-filter: none !important;
--webkit-backdrop-filter: none !important;
-border-bottom: none !important;
-box-shadow: none !important;
-padding: 0 !important;
-min-height: 0 !important;
-height: auto !important;
-}
-header.bg-slate-900 .as-header-top-row,
-header.bg-slate-900 > div:first-child {
-background-color: #ffffff !important;
-border-bottom: 1px solid #e2e8f0 !important;
-box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06) !important;
-margin-left: calc(-1 * max(8px, env(safe-area-inset-left, 0px))) !important;
-margin-right: calc(-1 * max(8px, env(safe-area-inset-right, 0px))) !important;
-width: calc(100% + max(8px, env(safe-area-inset-left, 0px)) + max(8px, env(safe-area-inset-right, 0px))) !important;
-padding: 4px max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
-min-height: 30px !important;
-border-radius: 0 !important;
-}
-header.bg-slate-900 #as-two-line-brand-title {
-flex-direction: row !important;
-align-items: center !important;
-gap: 5px !important;
-}
-header.bg-slate-900 #as-two-line-brand-title .as-title-top { display: none !important; }
-header.bg-slate-900 #as-two-line-brand-title .as-title-bottom-row { margin-top: 0 !important; }
-header.bg-slate-900 #as-two-line-brand-title .as-title-year { font-size: 11.5px !important; }
-header.bg-slate-900 > div:first-child > div:first-child > div:first-child {
-width: 24px !important;
-height: 24px !important;
-border-radius: 5px !important;
-}
-header.bg-slate-900 #as-header-bell-btn {
-width: 24px !important;
-height: 24px !important;
-border-radius: 5px !important;
-padding: 0 !important;
-}
-header.bg-slate-900 #as-header-bell-badge {
-top: -4px !important;
-right: -4px !important;
-min-width: 14px !important;
-height: 14px !important;
-font-size: 8px !important;
-}
-header.bg-slate-900 > div:first-child img:not([data-brand-logo]) {
-width: 20px !important;
-height: 20px !important;
+export function renderCtpTabHtml() {
+  const uid = state.currentUserId;
+  const curMem = getMember(uid);
+  const filteredShows = getCombinedCtpShows();
+  const hasDirty = Boolean(state.hasDirtyFinanceChanges);
+
+  let grandTotal = 0;
+  let totalExtraCost = 0;
+  let unpaidCtpSum = 0;
+  let settledCtpSum = 0;
+  let missingTaskShows = [];
+  let holdShowsCount = 0;
+  const ownerSummaryMap = new Map();
+
+  filteredShows.forEach(sh => {
+    if (sh.isHold) holdShowsCount++;
+    const it = state.ctpItems[sh.id] || { tasks: {}, extras: [] };
+    const myExtras = sh.ownerId === uid ? [] : getMemberExtrasForShow(sh.id, uid);
+    const activeTasksCount = Object.values(it.tasks || {}).filter(v => v !== null && v !== undefined).length;
+    if (shouldCountShowMoney(sh) && activeTasksCount === 0 && myExtras.length === 0) {
+      missingTaskShows.push(sh);
+    }
+
+    if (!shouldCountShowMoney(sh)) return;
+    const extraSum = myExtras.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+    const rawTotal = getShowTaskSum(it) + extraSum;
+    grandTotal += rawTotal;
+    totalExtraCost += extraSum;
+
+    const ownerKey = sh.ownerId || 'unknown';
+    const ownerObj = getMember(ownerKey);
+    if (!ownerSummaryMap.has(ownerKey)) {
+      ownerSummaryMap.set(ownerKey, {
+        id: ownerKey,
+        name: ownerObj?.name || 'Khác',
+        bg: ownerObj?.bg || '#334155',
+        text: ownerObj?.text || '#ffffff',
+        count: 0,
+        total: 0
+      });
+    }
+    const ownerEntry = ownerSummaryMap.get(ownerKey);
+    ownerEntry.count += 1;
+    ownerEntry.total += rawTotal;
+
+    const rec = ensureOwnerFinRecord(sh);
+    const isSettled = rec?.crewMemberMeta?.[uid]?.ctpStatus === 'settled';
+    if (isSettled) settledCtpSum += rawTotal;
+    else unpaidCtpSum += rawTotal;
+  });
+
+  const ownerBreakdownList = Array.from(ownerSummaryMap.values()).sort(
+    (a, b) => b.total - a.total || b.count - a.count
+  );
+
+  const hide = Boolean(state.hideMoneyMode);
+  const fmtMoney = (n) => (hide ? '••••••đ' : `${Number(n || 0).toLocaleString('vi-VN')}đ`);
+
+  const ctpStatCards = [
+    {
+      id: 'ctp-grand-total-display',
+      label: 'Tổng bill CTP',
+      val: fmtMoney(grandTotal),
+      dotCls: '',
+      wrapCls: 'bg-[#181a20] border-[#181a20] text-white',
+      labelCls: 'text-slate-400',
+      valCls: 'text-[#fbbf24]'
+    },
+    {
+      id: 'ctp-extra-total-display',
+      label: 'Chi phí phát sinh',
+      val: fmtMoney(totalExtraCost),
+      dotCls: 'bg-slate-400',
+      wrapCls: 'bg-white border-[#dce2ea] text-[#181a20]',
+      labelCls: 'text-slate-500',
+      valCls: 'text-[#181a20]'
+    },
+    {
+      id: 'ctp-unpaid-total-display',
+      label: 'CTP chưa nhận',
+      val: fmtMoney(unpaidCtpSum),
+      dotCls: 'bg-[#f59e0b]',
+      wrapCls: 'bg-white border-[#dce2ea] text-[#181a20]',
+      labelCls: 'text-slate-500',
+      valCls: 'text-[#d97706]'
+    },
+    {
+      id: 'ctp-settled-total-display',
+      label: 'CTP đã nhận',
+      val: fmtMoney(settledCtpSum),
+      dotCls: 'bg-[#10b981]',
+      wrapCls: 'bg-white border-[#dce2ea] text-[#181a20]',
+      labelCls: 'text-slate-500',
+      valCls: 'text-[#0f766e]'
+    }
+  ];
+
+  const firstMissingId = missingTaskShows[0]?.id || '';
+  const jumpToFirstMissingJs = firstMissingId
+    ? `const c=document.getElementById('ctp-shows-scroll-list');const t=document.getElementById('ctp-show-card-${escapeHtml(firstMissingId)}');if(c&&t){c.scrollTo({top:Math.max(0,t.offsetTop-c.offsetTop-84),behavior:'smooth'});}`
+    : '';
+
+  return `
+    <div style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="flex-1 flex flex-col min-h-0 min-w-0 bg-[#f4f6f9] text-xs tabular-nums">
+      <style>
+        .as-ctp-header-shell .as-stat-card span,
+        .as-ctp-content-inner .as-stat-card span {
+          font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
+          letter-spacing: 0 !important;
+        }
+        .as-ctp-content-inner .as-stat-card {
+          border-radius: 6px !important;
+        }
+        .as-ctp-lum-btn,
+        .as-ctp-lum-save-btn {
+          border-radius: 5px !important;
+        }
+      </style>
+
+      <div class="as-ctp-header-shell bg-white px-2.5 sm:px-3 py-1.5 sm:py-2 border-b border-[#dce2ea] shrink-0 space-y-1.5">
+        <div class="as-ctp-top-bar flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0 shrink-0 text-[#181a20]">
+            <span class="w-[3px] h-3.5 rounded-full bg-[#38cab3] shrink-0"></span>
+            ${CTP_SVG.briefcase}
+            <span class="as-ctp-title font-bold text-xs uppercase tracking-tight truncate">CTP (${escapeHtml(curMem.name)})</span>
+          </div>
+
+          <div class="as-ctp-inline-controls flex items-center gap-1.5 flex-1 min-w-0 justify-end">
+            <div class="as-ctp-inline-datebar hidden min-w-0 flex-1">
+              ${renderUnifiedDateBarHtml('ctp')}
+            </div>
+
+            <div class="as-ctp-inline-boss flex lg:hidden items-center shrink-0">
+              <select onchange="ctpActions.setOwner(this.value)" class="h-6 px-2 bg-white hover:bg-[#f8f9fa] text-[#181a20] border border-[#dce2ea] rounded-[5px] text-[10.5px] font-semibold focus:outline-none focus:border-[#38cab3] transition">
+                <option value="all">Tất cả Chủ show</option>
+                ${state.members.filter(m => m.id !== uid).map(m => `<option value="${m.id}" ${state.ctpOwnerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+              </select>
+            </div>
+
+            <button type="button" onclick="appActions.toggleHideMoneyMode()" title="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" aria-label="${hide ? 'Hiện tiền' : 'Ẩn tiền'}" style="border-radius: 5px !important;" class="as-hide-money-btn h-6 px-2 bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] text-[10.5px] font-semibold text-[#181a20] transition inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer">
+              ${getEyeIconSvg(hide)}
+              <span class="as-hide-money-label hidden sm:inline">${hide ? 'Hiện tiền' : 'Ẩn tiền'}</span>
+            </button>
+            <span class="as-ctp-year-label hidden sm:inline text-[10.5px] font-semibold text-slate-400 shrink-0">Năm ${state.selectedYear}</span>
+          </div>
+        </div>
+
+        <div class="as-ctp-portrait-subbar">
+          ${renderUnifiedDateBarHtml('ctp')}
+        </div>
+      </div>
+
+      <div class="as-ctp-body-grid flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <aside class="hidden lg:flex flex-col gap-3 p-3.5 bg-[#f6f7f9] border-r border-[#dce2ea] overflow-y-auto custom-scroll">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label class="text-[10.5px] font-bold text-[#181a20]">Chủ show</label>
+              <span class="text-[10px] font-semibold text-slate-500">${filteredShows.length} show</span>
+            </div>
+            <select onchange="ctpActions.setOwner(this.value)" class="w-full h-8 px-2.5 bg-white border border-[#dce2ea] rounded-[5px] text-[11px] font-semibold text-[#181a20] focus:outline-none focus:border-[#181a20]">
+              <option value="all">Tất cả Chủ show</option>
+              ${state.members.filter(m => m.id !== uid).map(m => `<option value="${m.id}" ${state.ctpOwnerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="pt-2.5 border-t border-[#e5e7eb] space-y-1.5">
+            <div class="text-[10.5px] font-bold text-[#181a20]">Thao tác nhanh</div>
+            <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="w-full h-8 px-2.5 rounded-[5px] border border-dashed border-[#94a3b8] hover:border-[#181a20] bg-white text-[#181a20] font-semibold text-[11px] text-left transition cursor-pointer">
+              + Tự note thêm show ngoài lịch
+            </button>
+            ${filteredShows.length > 0 ? `
+              <button type="button" onclick="ctpActions.autoFillFromRoles()" class="w-full h-8 px-2.5 rounded-[5px] bg-[#fffbeb] hover:bg-[#fef3c7] text-[#b46905] border border-[#fde68a] font-semibold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer">
+                ${CTP_SVG.bolt}<span>Tự điền theo vai trò đã gắn</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="mt-auto p-3 rounded-[6px] bg-white border border-[#dce2ea] space-y-2 text-[10.5px]">
+            <div class="flex items-center justify-between pb-1.5 border-b border-[#eaedf1]">
+              <span class="font-bold text-[#181a20]">Bill theo Chủ show</span>
+              ${state.ctpOwnerId !== 'all' ? `
+                <button type="button" onclick="ctpActions.setOwner('all')" class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f5f9] hover:bg-slate-200 text-[#181a20] font-bold text-[9.5px] cursor-pointer transition">Xem tất cả</button>
+              ` : `
+                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] font-bold text-[9.5px]">${ownerBreakdownList.length} sếp</span>
+              `}
+            </div>
+
+            ${ownerBreakdownList.length === 0 ? `
+              <div class="py-2 text-center text-[10.5px] text-slate-400">Chưa có bill trong tháng</div>
+            ` : `
+              <div class="space-y-1 max-h-44 overflow-y-auto custom-scroll pr-0.5">
+                ${ownerBreakdownList.map(ow => {
+                  const isPickedOwner = state.ctpOwnerId === ow.id;
+                  return `
+                    <button
+                      type="button"
+                      onclick="ctpActions.setOwner('${isPickedOwner ? 'all' : escapeHtml(ow.id)}')"
+                      class="w-full px-2 py-1.5 rounded-[5px] border flex items-center justify-between gap-2 text-left cursor-pointer transition ${
+                        isPickedOwner
+                          ? 'bg-[#f0fdfa] border-[#38cab3]'
+                          : 'bg-[#f8f9fa] hover:bg-slate-100 border-[#eaedf1]'
+                      }"
+                    >
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span style="background:${ow.bg}" class="w-2 h-2 rounded-full shrink-0"></span>
+                        <span class="font-bold text-[#181a20] truncate">${escapeHtml(ow.name)}</span>
+                        <span class="text-[9.5px] text-slate-400 shrink-0">(${ow.count})</span>
+                      </div>
+                      <span class="font-extrabold text-[#0f766e] shrink-0">${fmtMoney(ow.total)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
+
+            <div class="pt-1.5 border-t border-[#eaedf1] space-y-1">
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Chưa nhập nhiệm vụ</span>
+                ${missingTaskShows.length > 0 ? `
+                  <button type="button" onclick="${jumpToFirstMissingJs}" class="px-1.5 py-0.5 rounded-[4px] bg-[#fff1f2] border border-[#fda4af] text-[#be123c] font-bold text-[9.5px] cursor-pointer">
+                    ${missingTaskShows.length} show →
+                  </button>
+                ` : `<span class="font-bold text-[#0f766e]">Đủ 100%</span>`}
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Lịch giữ chỗ</span>
+                <span class="font-semibold text-[#b46905]">${holdShowsCount} show</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="w-full h-9 px-3 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[11.5px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
+              <span class="text-[#ccfbf1]">${CTP_SVG.receipt}</span><span>LỤM CTP</span>
+            </button>
+          </div>
+        </aside>
+
+        <div id="ctp-shows-scroll-list" onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)" style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto custom-scroll px-2.5 sm:px-3.5 pb-4 bg-[#f4f6f9]">
+          <div class="as-ctp-content-inner max-w-[1420px] mx-auto space-y-2">
+            <div class="as-landscape-sidebar-col">
+              <div onclick="appActions.toggleHideMoneyMode()" class="as-landscape-strip sm:sticky sm:top-0 z-20 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 bg-[#f4f6f9] sm:-mx-3.5 sm:px-3.5 pt-2 pb-1.5 border-b border-[#e5e9f0] cursor-pointer">
+                ${ctpStatCards.map(c => `
+                  <div style="border-radius: 6px !important;" class="as-stat-card px-2.5 sm:px-3 py-1.5 sm:py-2 border flex flex-col justify-between gap-0.5 transition ${c.wrapCls}">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-[9.5px] font-semibold uppercase tracking-wide block truncate ${c.labelCls}">${c.label}</span>
+                      ${c.dotCls ? `<span class="w-1.5 h-1.5 rounded-full shrink-0 ${c.dotCls}"></span>` : ''}
+                    </div>
+                    <span id="${c.id}" class="font-extrabold text-[13.5px] sm:text-[15px] leading-tight block ${c.valCls}">${c.val}</span>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="as-landscape-side-actions hidden">
+                <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="w-full h-8 px-2 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[10.5px] uppercase inline-flex items-center justify-center gap-1"><span class="text-[#ccfbf1]">${CTP_SVG.receipt}</span><span>LỤM CTP</span></button>
+              </div>
+            </div>
+
+            <div class="as-ctp-main-col min-w-0 space-y-2">
+              ${filteredShows.length === 0 ? `
+                <div class="text-center py-10 bg-white rounded-[6px] border border-[#dce2ea] mx-auto max-w-sm space-y-2.5 p-4">
+                  <div class="w-10 h-10 mx-auto rounded-[5px] bg-[#f8f9fa] border border-[#eaedf1] text-slate-400 flex items-center justify-center">${CTP_SVG.empty}</div>
+                  <div class="text-[#181a20] font-bold text-xs">Chưa có show nào trong tháng T${state.ctpMonth}</div>
+                  <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="px-3.5 py-1.5 bg-[#38cab3] hover:bg-[#2eb8a2] text-white rounded-[5px] text-xs font-semibold transition cursor-pointer">Tự note thêm show ngoài</button>
+                </div>
+              ` : `
+                <div class="as-ctp-cards-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-2 items-stretch">
+                  ${filteredShows.map((sh) => {
+                    const item = state.ctpItems[sh.id] || { tasks: {}, extras: [] };
+                    const myExtras = sh.ownerId === uid ? [] : getMemberExtrasForShow(sh.id, uid);
+                    const days = Math.max(1, Number(getShowDays(sh) || 1));
+                    const dateLabel = formatShowDateRange(sh, days);
+                    const owner = getMember(sh.ownerId);
+                    const rawTotal = getShowRawTotal(sh, item, myExtras);
+                    const isCounted = shouldCountShowMoney(sh);
+                    const subTotal = isCounted ? rawTotal : 0;
+                    const partnerText = getVisiblePartnerText(sh);
+                    const displayLocation = sh.isHold ? cleanHoldTitle(sh.location) : sh.location;
+                    const isCustomShow = Boolean(sh.isCustomCtp) || (state.ctpCustomShows || []).some(cs => cs && cs.id === sh.id);
+                    const myExtrasSum = myExtras.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+                    const isShowDirty = Boolean(state.ctpDirtyShows?.[sh.id]);
+
+                    const taskList = ['quay', 'dung', 'chup', 'lamhinh', 'flycam', 'gimbal'].map(k => ({
+                      key: k,
+                      label: { quay: 'Quay', dung: 'Dựng', chup: 'Chụp', lamhinh: 'Hình', flycam: 'Flycam', gimbal: 'Gimbal' }[k],
+                      def: getDefaultRateForTask(k, sh)
+                    }));
+                    const hasEditingRow = myExtras.some((ex, exIdx) => state.ctpEditingExtraKey === `${sh.id}_${ex.id || exIdx}`);
+
+                    const cardWrapCls = sh.isHold
+                      ? 'bg-[#fffbeb] border border-[#f7b731] shadow-[0_1px_3px_rgba(245,158,11,0.12)]'
+                      : isShowDirty
+                      ? 'bg-white border border-[#38cab3] shadow-[0_2px_10px_-2px_rgba(56,202,179,0.28)]'
+                      : 'bg-white border border-[#cbd5e1] hover:border-[#94a3b8] shadow-[0_1px_3px_rgba(15,23,42,0.06)]';
+
+                    const headWrapCls = sh.isHold
+                      ? 'bg-[#fef3c7] border-b border-[#f7b731]/50'
+                      : 'bg-[#eef2f7] border-b border-[#d5dde7]';
+
+                    return `
+                      <article id="ctp-show-card-${escapeHtml(sh.id)}" class="${cardWrapCls} rounded-[6px] overflow-hidden flex flex-col justify-between min-w-0 transition-colors">
+                        <div class="px-2.5 py-2 ${headWrapCls} space-y-1">
+                          <div class="flex items-center justify-between gap-1.5 min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                              <span class="text-[10.5px] font-bold text-[#0f766e] whitespace-nowrap shrink-0">${dateLabel} <span class="font-semibold text-slate-500">(${days}n)</span></span>
+                              <span class="text-slate-300 shrink-0">-</span>
+                              <h4 class="font-extrabold text-[#181a20] text-[11.5px] leading-snug truncate" title="${escapeHtml(displayLocation)}">
+                                ${escapeHtml(displayLocation)}
+                              </h4>
+                              ${isCustomShow ? `<span class="px-1 py-[1px] rounded-[4px] bg-[#f7b731]/25 text-[#b46905] border border-[#f7b731]/50 text-[8.5px] font-bold uppercase shrink-0">Ngoài</span><button type="button" onclick="ctpActions.removeCustomShow('${escapeHtml(sh.id)}')" title="Xóa show ngoài lịch" class="w-4 h-4 rounded-[4px] bg-[#fff5f5] hover:bg-rose-100 text-[#dc2626] font-bold text-[9.5px] flex items-center justify-center shrink-0 transition cursor-pointer">✕</button>` : ''}
+                            </div>
+                            <span id="ctp-show-total-${sh.id}" class="text-[12px] font-extrabold tracking-tight shrink-0 ${isCounted ? 'text-[#181a20]' : 'text-slate-400'}">${subTotal.toLocaleString('vi-VN')}đ</span>
+                          </div>
+
+                          <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500 min-w-0">
+                            <div class="flex items-center gap-1.5 min-w-0 truncate">
+                              <span class="shrink-0">Sếp: <b class="text-[#181a20] font-semibold">${escapeHtml(owner.name)}</b></span>
+                              ${partnerText ? `<span class="text-slate-300 shrink-0">•</span><span class="truncate">Đối tác: <b class="text-slate-700 font-semibold">${escapeHtml(partnerText)}</b></span>` : ''}
+                            </div>
+                            ${sh.isHold && !sh.countHoldForBilling ? `<span class="text-[9px] font-bold text-[#b46905] shrink-0">Tạm giữ</span>` : ''}
+                          </div>
+                        </div>
+
+                        <div class="p-2 flex-1 flex flex-col justify-between gap-2">
+                          <div class="space-y-1.5">
+                            ${sh.isHold ? `
+                              <div onclick="ctpActions.toggleHoldBilling('${sh.id}')" class="flex items-center justify-between gap-2 px-2 py-1 rounded-[5px] border cursor-pointer transition select-none ${
+                                sh.countHoldForBilling
+                                  ? 'bg-[#38cab3]/12 border-[#38cab3]/40 text-[#1d8f7d]'
+                                  : 'bg-white border-[#f7b731]/50 text-[#b46905] hover:bg-[#fef3c7]/50'
+                              }">
+                                <span class="text-[10px] font-bold truncate">
+                                  ${sh.countHoldForBilling ? 'Đang tính tiền lịch giữ' : 'Tính tiền lịch giữ (0đ)'}
+                                </span>
+                                <div class="w-7 h-3.5 rounded-full p-0.5 transition-colors shrink-0 ${sh.countHoldForBilling ? 'bg-[#38cab3]' : 'bg-slate-300'}">
+                                  <div class="w-2.5 h-2.5 rounded-full bg-white transition-transform ${sh.countHoldForBilling ? 'translate-x-3.5' : 'translate-x-0'}"></div>
+                                </div>
+                              </div>
+                            ` : ''}
+
+                            ${isCounted ? `
+                              <div class="space-y-1">
+                                <div class="flex items-center justify-between">
+                                  <span class="text-[9.5px] font-semibold text-slate-400 uppercase tracking-wide">Nhiệm vụ</span>
+                                  <span class="font-bold text-[10px] text-slate-600">${getShowTaskSum(item).toLocaleString('vi-VN')}đ</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1">
+                                  ${taskList.map(t => {
+                                    const checked = item.tasks?.[t.key] !== undefined && item.tasks?.[t.key] !== null;
+                                    const val = checked ? item.tasks[t.key] : t.def;
+                                    return `
+                                      <div class="h-6 rounded-[4px] border px-1.5 flex items-center justify-between gap-1 transition min-w-0 ${
+                                        checked
+                                          ? 'bg-[#f0fdfa] border-[#38cab3] text-[#181a20]'
+                                          : 'bg-[#f8f9fa] hover:bg-slate-100 border-[#e2e8f0] text-slate-600'
+                                      }">
+                                        <button
+                                          type="button"
+                                          onclick="ctpActions.toggleTask('${sh.id}', '${t.key}')"
+                                          class="text-left text-[10px] truncate cursor-pointer ${checked ? 'text-[#0f766e] font-bold shrink-0' : 'text-slate-600 font-medium w-full'}"
+                                        >${t.label}</button>
+                                        ${checked ? `
+                                          <input
+                                            type="text"
+                                            inputmode="decimal"
+                                            value="${formatCompactMoneyPlain(val)}"
+                                            onfocus="state.isTypingFinanceInput=true;this.value='${Number(val || 0) || ''}';this.select();"
+                                            oninput="ctpActions.handleTaskPriceInput('${sh.id}', '${t.key}', this)"
+                                            onblur="ctpActions.finishTaskPriceInput('${sh.id}', '${t.key}', this)"
+                                            class="flex-1 min-w-0 bg-transparent text-right font-bold text-[10px] text-[#181a20] focus:outline-none"
+                                          />
+                                        ` : ''}
+                                      </div>
+                                    `;
+                                  }).join('')}
+                                </div>
+                              </div>
+                            ` : ''}
+                          </div>
+
+                          ${isCounted ? `
+                            <div class="pt-1.5 border-t ${sh.isHold ? 'border-[#f7b731]/40' : 'border-[#eaedf1]'} space-y-1">
+                              <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                  <span class="text-[9.5px] font-semibold text-slate-400 uppercase tracking-wide shrink-0">Phát sinh</span>
+                                  ${myExtras.length > 0 ? `
+                                    <span id="ctp-show-extra-sum-${sh.id}" class="font-bold text-[10px] text-[#0f766e] shrink-0">
+                                      ${myExtrasSum.toLocaleString('vi-VN')}đ
+                                    </span>
+                                  ` : ''}
+                                </div>
+                                <button type="button" onclick="ctpActions.addExtraItem('${sh.id}')" class="px-1.5 py-0.5 rounded-[4px] bg-[#f1f4f9] hover:bg-slate-200 border border-[#dce2ea] text-[#181a20] text-[9.5px] font-semibold transition shrink-0 cursor-pointer">+ Thêm</button>
+                              </div>
+
+                              <div class="${hasEditingRow ? 'max-h-44' : myExtras.length === 0 ? 'h-4' : 'max-h-[78px]'} overflow-y-auto custom-scroll pr-0.5">
+                                ${myExtras.length === 0 ? `
+                                  <div class="h-full flex items-center text-[10px] text-slate-400">Không có phát sinh</div>
+                                ` : `
+                                  <ul class="divide-y divide-[#eaedf1]">
+                                    ${myExtras.map((ex, exIdx) => {
+                                      const rowKey = `${sh.id}_${ex.id || exIdx}`;
+                                      const isEditingRow = state.ctpEditingExtraKey === rowKey;
+                                      if (isEditingRow) {
+                                        return `
+                                          <li class="py-1 flex items-center gap-1.5">
+                                            <div class="flex-1 min-w-0 flex items-center gap-1 p-1 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea]">
+                                              <input
+                                                id="ctp-extra-name-${escapeHtml(rowKey)}"
+                                                type="text"
+                                                value="${escapeHtml(ex.name || '')}"
+                                                oninput="ctpActions.saveExtraField('${sh.id}', ${exIdx}, 'name', this, '${escapeHtml(ex.id || '')}')"
+                                                onkeydown="if(event.key==='Enter'){event.preventDefault();ctpActions.finishEditExtra();}"
+                                                placeholder="Khoản chi..."
+                                                class="flex-1 min-w-0 h-6 px-2 bg-white border border-[#dce2ea] rounded-[4px] text-[10.5px] font-semibold text-[#181a20] focus:outline-none focus:border-[#38cab3]"
+                                              />
+                                              <input
+                                                type="text"
+                                                inputmode="decimal"
+                                                value="${ex.amount ? Number(ex.amount) : ''}"
+                                                oninput="ctpActions.saveExtraField('${sh.id}', ${exIdx}, 'amount', this, '${escapeHtml(ex.id || '')}')"
+                                                onkeydown="if(event.key==='Enter'){event.preventDefault();ctpActions.finishEditExtra();}"
+                                                placeholder="Số tiền"
+                                                class="w-16 shrink-0 h-6 px-1.5 bg-white border border-[#dce2ea] rounded-[4px] text-[10.5px] font-bold text-[#0f766e] text-right focus:outline-none focus:border-[#38cab3]"
+                                              />
+                                            </div>
+                                            <button
+                                              type="button"
+                                              onclick="ctpActions.finishEditExtra()"
+                                              title="Xong"
+                                              class="px-1 text-[#0f766e] hover:text-emerald-800 font-bold text-[11px] shrink-0 transition cursor-pointer"
+                                            >Lưu</button>
+                                            <button
+                                              type="button"
+                                              onclick="ctpActions.removeExtraItem('${sh.id}', ${exIdx}, '${escapeHtml(ex.id || '')}')"
+                                              title="Xóa khoản chi"
+                                              class="px-1 text-slate-400 hover:text-[#dc2626] font-bold text-[11px] shrink-0 transition cursor-pointer"
+                                            >✕</button>
+                                          </li>
+                                        `;
+                                      }
+
+                                      return `
+                                        <li class="flex items-center justify-between gap-1.5 py-0.5">
+                                          <div class="flex items-center gap-1.5 min-w-0 flex-1 text-[10.5px]">
+                                            <span class="font-semibold text-[#181a20] truncate">${escapeHtml(ex.name || 'Khoản phát sinh')}</span>
+                                            <span class="text-slate-300 shrink-0">—</span>
+                                            <span class="font-bold text-[#0f766e] shrink-0">${Number(ex.amount || 0).toLocaleString('vi-VN')}đ</span>
+                                          </div>
+                                          <div class="flex items-center gap-0.5 shrink-0">
+                                            <button
+                                              type="button"
+                                              onclick="ctpActions.startEditExtra('${escapeHtml(rowKey)}')"
+                                              class="px-1.5 py-0.5 rounded-[4px] text-[9.5px] font-semibold text-slate-500 hover:text-[#181a20] hover:bg-slate-100 transition cursor-pointer"
+                                            >Sửa</button>
+                                            <button
+                                              type="button"
+                                              onclick="ctpActions.removeExtraItem('${sh.id}', ${exIdx}, '${escapeHtml(ex.id || '')}')"
+                                              title="Xóa khoản chi"
+                                              class="w-4 h-4 rounded-[4px] text-slate-400 hover:text-[#dc2626] hover:bg-rose-50 font-bold text-[9.5px] flex items-center justify-center transition cursor-pointer"
+                                            >✕</button>
+                                          </div>
+                                        </li>
+                                      `;
+                                    }).join('')}
+                                  </ul>
+                                `}
+                              </div>
+                            </div>
+                          ` : ''}
+                        </div>
+
+                        <div id="ctp-save-show-bar-${escapeHtml(sh.id)}" class="${isShowDirty ? 'flex' : 'hidden'} items-center justify-between gap-2 px-2.5 py-1.5 bg-[#f0fdfa] border-t border-[#99f6e4]">
+                          <span class="text-[9.5px] font-semibold text-[#0f766e] truncate">Có thay đổi chưa lưu</span>
+                          <button
+                            type="button"
+                            onclick="ctpActions.saveShowCtp('${escapeHtml(sh.id)}')"
+                            class="h-6 px-2.5 rounded-[4px] bg-[#181a20] hover:bg-[#272b36] text-white font-bold text-[10px] inline-flex items-center gap-1 shrink-0 cursor-pointer transition"
+                          ><span class="text-[#38cab3]">${CTP_SVG.save}</span><span>Lưu</span></button>
+                        </div>
+                      </article>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+
+              ${filteredShows.length > 0 ? `
+                <div class="lg:hidden space-y-1.5 pb-2">
+                  <button type="button" onclick="ctpActions.autoFillFromRoles()" class="as-ctp-autofill-btn w-full py-2 px-3 rounded-[5px] bg-[#181a20] hover:bg-slate-800 text-[#fbbf24] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    ${CTP_SVG.bolt}
+                    <span>Tự điền nhanh CTP theo vai trò đã gắn</span>
+                  </button>
+                  <button type="button" onclick="ctpActions.openAddCustomShowModal()" class="as-ctp-custom-note-btn w-full py-2 px-3 rounded-[5px] bg-white hover:bg-[#f8f9fa] text-[#181a20] border border-dashed border-[#cbd5e1] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <span>+ Tự note thêm Show ngoài lịch</span>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="as-ctp-bottom-bar lg:hidden px-3 py-1.5 bg-white border-t border-[#dce2ea] shrink-0 flex items-center gap-2">
+        <button type="button" onclick="ctpActions.generateBill()" style="border-radius: 5px !important;" class="as-ctp-lum-btn flex-1 h-8 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold px-3 text-[11px] uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition cursor-pointer"><span class="text-[#ccfbf1]">${CTP_SVG.receipt}</span><span>LỤM CTP</span></button>
+      </div>
+    </div>
+  `;
 }
 
-/* ---- B. SLOT GIỮA HEADER ---- /
-.as-header-center-search { display: flex !important; }
-.as-header-search-input,
-header .as-header-center-search #search-input-box {
-height: 26px !important;
-padding-top: 0 !important;
-padding-bottom: 0 !important;
-font-size: 10.5px !important;
-border-radius: 5px !important;
-background-color: #f1f5f9 !important;
-border-color: #cbd5e1 !important;
-}
-.as-header-center-switcher { display: flex !important; }
-.as-header-center-switcher > div {
-height: 26px !important;
-padding: 2px !important;
-background: #f1f5f9 !important;
-border-color: #cbd5e1 !important;
-}
-.as-header-center-switcher button {
-height: 20px !important;
-padding: 0 10px !important;
-font-size: 9.5px !important;
-line-height: 1 !important;
-}
-main :is(div, section):has(> button[onclick="setTab('free_finder')"]):not(nav *):not(header ),
-#app > div:not(header):not(nav) :is(div):has(> div > button[onclick="setTab('free_finder')"]) {
-display: none !important;
+export function renderCtpBillModalHtml() {
+  const bm = state.ctpBillModal;
+  if (!bm) return '';
+  const prof = state.memberProfiles?.[state.currentUserId] || {};
+  const memberNickname = (bm.memberName || prof.fullName || '').trim();
+  const bankHolderName = (prof.fullName || bm.memberName || '').trim().toUpperCase();
+  const qrUrl = prof.bankAcc ? buildVietQrUrl(prof.bankBin, prof.bankAcc) : '';
+
+  const renderFullLines = (fullArr, compactArr) => {
+    const rawList = Array.isArray(fullArr) && fullArr.length > 0
+      ? fullArr
+      : (Array.isArray(compactArr) ? compactArr : []);
+    const items = rawList
+      .flatMap(x => String(x || '').split(/\n+|,\s*(?=-\s*)/))
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (!items.length) return '<span class="text-slate-400">-</span>';
+    return `<div class="space-y-0.5 leading-snug whitespace-nowrap">${items.map(line => `<div>${escapeHtml(line)}</div>`).join('')}</div>`;
+  };
+
+  return `
+    <div onclick="ctpActions.closeBillModal()" style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;" class="as-backdrop-anim fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" id="ctp-bill-capture-area" class="as-sheet-slide-up bg-white w-full max-w-2xl rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] text-[11.5px] text-[#22252f] shadow-2xl flex flex-col max-h-[88dvh] overflow-hidden">
+        <div class="as-bill-modal-head flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <div class="min-w-0">
+              <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Bảng CTP Tháng ${bm.month}/${state.selectedYear}</h3>
+              <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">Nhân sự: <b class="text-[#181a20]">${escapeHtml(memberNickname)}</b> • Sếp: <b class="text-[#0f766e]">${escapeHtml(bm.ownerTitle)}</b></p>
+            </div>
+          </div>
+          <button type="button" data-html2canvas-ignore="true" onclick="ctpActions.closeBillModal()" aria-label="Đóng" style="border-radius: 5px !important;" class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] inline-flex items-center justify-center shrink-0 cursor-pointer transition">${CTP_SVG.close}</button>
+        </div>
+
+        <div class="as-bill-modal-body flex-1 min-h-0 flex flex-col p-3.5 sm:p-4 gap-3 overflow-hidden bg-white">
+          <div class="as-bill-left-col flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+            <div style="-webkit-overflow-scrolling: touch;" class="as-bill-table-wrap flex-1 min-h-0 overflow-auto custom-scroll border border-[#dce2ea] rounded-[5px]">
+              <table class="ctp-bill-capture-table w-full min-w-[540px] border-collapse text-[10.5px]">
+                <thead class="sticky top-0 bg-[#f1f4f9] text-[#22252f] font-bold border-b border-[#dce2ea]">
+                  <tr>
+                    <th class="py-1.5 px-2 text-center whitespace-nowrap">STT</th>
+                    <th class="py-1.5 px-2 text-center whitespace-nowrap">Ngày</th>
+                    <th class="py-1.5 px-2 text-left whitespace-nowrap">Show</th>
+                    <th class="py-1.5 px-2 text-left whitespace-nowrap">Nhiệm vụ</th>
+                    <th class="py-1.5 px-2 text-left whitespace-nowrap">Phát sinh</th>
+                    <th class="py-1.5 px-2 text-right whitespace-nowrap">Tổng</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#eaedf1] bg-white">
+                  ${bm.rows.map(r => `
+                    <tr>
+                      <td class="py-1.5 px-2 text-center align-top whitespace-nowrap text-slate-400 font-semibold">${r.stt}</td>
+                      <td class="py-1.5 px-2 text-center font-semibold text-[#181a20] align-top whitespace-nowrap">${escapeHtml(r.dateLabel)}</td>
+                      <td class="py-1.5 px-2 font-bold text-[#181a20] align-top">${escapeHtml(r.location)}</td>
+                      <td class="py-1.5 px-2 text-slate-700 align-top">${renderFullLines(r.taskBullets, r.taskBulletsCompact)}</td>
+                      <td class="py-1.5 px-2 text-slate-600 align-top">${renderFullLines(r.extraBullets, r.extraBulletsCompact)}</td>
+                      <td class="py-1.5 px-2 text-right font-bold text-[#0f766e] align-top whitespace-nowrap">${Number(r.showSum || 0).toLocaleString('vi-VN')}đ</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="px-3 py-2 rounded-[5px] bg-[#f8f9fa] border border-[#dce2ea] flex items-center justify-between gap-2 text-[11.5px] font-bold shrink-0">
+              <span class="text-slate-500">Tổng cộng (${bm.rows.length} show)</span>
+              <span class="text-[#0f766e] text-[13px] font-extrabold">${Number(bm.total || 0).toLocaleString('vi-VN')}đ</span>
+            </div>
+          </div>
+
+          <div class="as-bill-right-col flex flex-col gap-2.5 shrink-0">
+            ${qrUrl ? `
+              <div class="as-bill-qr-box flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-[6px] bg-[#f8f9fa] border border-[#dce2ea] shrink-0">
+                <div class="text-[10.5px] sm:text-[11px] space-y-0.5 min-w-0">
+                  <div class="font-bold text-[#181a20] uppercase whitespace-nowrap inline-flex items-center gap-1.5">${CTP_SVG.qr}<span>Quét mã VietQR</span></div>
+                  <div class="truncate text-slate-600">Ngân hàng: <b class="text-[#181a20]">${escapeHtml(getBankName(prof.bankBin))}</b></div>
+                  <div class="truncate text-slate-600">Chủ TK: <b class="uppercase text-[#181a20]">${escapeHtml(bankHolderName)}</b></div>
+                  <div class="truncate text-slate-600">Số TK: <b class="text-[#0f766e]">${escapeHtml(prof.bankAcc)}</b></div>
+                </div>
+                <img src="${qrUrl}" alt="VietQR" class="vietqr-img-el w-20 h-20 sm:w-24 sm:h-24 object-contain bg-white p-1 rounded-[5px] border border-[#dce2ea] shrink-0" />
+              </div>
+            ` : ''}
+
+            <div data-html2canvas-ignore="true" style="padding-bottom: max(4px, env(safe-area-inset-bottom));" class="as-bill-actions-grid pt-2 border-t border-[#eaedf1] grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
+              <button type="button" onclick="ctpActions.captureBillImage()" class="h-8 bg-[#f7b731] hover:bg-[#e5a620] text-[#181a20] font-bold rounded-[5px] text-[11px] inline-flex items-center justify-center gap-1 transition cursor-pointer">${CTP_SVG.camera}<span>Chụp Ảnh</span></button>
+              <button type="button" onclick="ctpActions.copyBillText()" class="h-8 bg-[#38cab3] hover:bg-[#2eb8a2] text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Zalo</button>
+              <button type="button" onclick="ctpActions.copyExcelTable()" class="h-8 bg-[#181a20] hover:bg-slate-800 text-white font-bold rounded-[5px] text-[11px] transition cursor-pointer">Copy Bảng</button>
+              <button type="button" onclick="ctpActions.exportBillExcelFile()" class="h-8 bg-white hover:bg-slate-100 text-[#181a20] border border-[#dce2ea] font-bold rounded-[5px] text-[11px] transition cursor-pointer">Tải .XLSX</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
-/* ---- C. DÒNG CHỌN THÁNG NĂM ---- */
-header.bg-slate-900 .as-header-datebar-tray {
-display: flex !important;
-align-items: center !important;
-gap: 6px !important;
-padding: 4px 0 3px 0 !important;
-background-color: #f4f5f7 !important;
-}
-header.bg-slate-900 .as-header-datebar-tray .as-date-bar-wrap {
-flex: 1 1 auto !important;
-min-width: 0 !important;
-background-color: #ffffff !important;
-}
-.as-date-bar-wrap {
-padding: 2px 5px !important;
-gap: 4px !important;
-border-radius: 5px !important;
-}
-.as-year-btn,
-.as-month-btn {
-padding: 2px 6px !important;
-font-size: 9.5px !important;
-}
-.as-datebar-show-actions {
-display: inline-flex !important;
-gap: 4px !important;
-}
-.as-datebar-show-actions button {
-height: 24px !important;
-padding: 0 8px !important;
-font-size: 9.5px !important;
-line-height: 1 !important;
-display: inline-flex !important;
-align-items: center !important;
-justify-content: center !important;
-background-color: #e2e8f0 !important;
-color: #0f172a !important;
-border: 1px solid #cbd5e1 !important;
-border-radius: 5px !important;
-box-shadow: none !important;
-}
-.as-shows-search-row { display: none !important; }
-.as-shows-filter-bar { padding: 2px 6px !important; }
-.as-shows-filter-bar > * + * { margin-top: 0 !important; }
+if (typeof window !== 'undefined' && !window.__asLandscapeScrollBound) {
+  window.__asLandscapeScrollBound = true;
+  const lastScrollTopMap = new WeakMap();
 
-/* ---- D. BẢNG CÔNG TÁC (13 CỘT FULL MÀN HÌNH) ---- */
-.as-matrix-subbar { padding-top: 2px !important; padding-bottom: 2px !important; }
-.as-matrix-table { table-layout: fixed !important; width: 100% !important; }
-.as-matrix-table th:first-child,
-.as-matrix-table td:first-child {
-width: 28px !important;
-min-width: 28px !important;
-max-width: 28px !important;
-padding-left: 1px !important;
-padding-right: 1px !important;
-font-size: 8.5px !important;
-}
-.as-matrix-th-member {
-width: auto !important;
-min-width: 0 !important;
-padding: 3px 1px !important;
-font-size: 7.5px !important;
-letter-spacing: -0.03em !important;
-white-space: nowrap !important;
-overflow: hidden !important;
-text-overflow: clip !important;
-}
-.as-matrix-table tbody td:not(:first-child) {
-padding: 2px 2px !important;
-font-size: 8.5px !important;
-line-height: 1.15 !important;
-}
+  function isPhoneViewport() {
+    return window.innerWidth <= 1024 && Math.min(window.innerWidth, window.innerHeight) <= 600;
+  }
 
-/* ---- E. CREW BOARD ---- */
-.as-cb-topbar {
-flex-direction: row !important;
-align-items: center !important;
-justify-content: space-between !important;
-padding: 3px 8px !important;
-gap: 8px !important;
-}
-.as-cb-brand { display: none !important; }
-.as-cb-heading { margin-top: 0 !important; font-size: 11px !important; }
-.as-cb-datebox { width: auto !important; padding: 2px 8px !important; border-radius: 5px !important; }
-#crew-board-scroll-list { padding: 6px 4px 24px 4px !important; }
-.as-cb-content-inner {
-display: grid !important;
-grid-template-columns: 122px minmax(0, 1fr) !important;
-gap: 8px !important;
-align-items: start !important;
-}
-.as-cb-content-inner > * { margin-top: 0 !important; }
-.as-cb-stats-col {
-position: sticky !important;
-top: 2px !important;
-display: flex !important;
-flex-direction: column !important;
-gap: 0 !important;
-padding: 0 !important;
-margin: 0 !important;
-border-radius: 6px !important;
-overflow: hidden !important;
-border: 1px solid #e2e8f0 !important;
-background: #ffffff !important;
-box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
-}
-.as-cb-stat-card {
-width: 100% !important;
-min-width: 0 !important;
-padding: 5px 8px !important;
-border-radius: 0 !important;
-border: none !important;
-border-bottom: 1px solid #f1f5f9 !important;
-box-shadow: none !important;
-}
-.as-cb-stat-card:first-child { border-bottom-color: #1e293b !important; }
-.as-cb-stat-card:last-child { border-bottom: none !important; }
-.as-cb-stat-card > span:first-child { font-size: 7.5px !important; letter-spacing: 0.03em !important; }
-.as-cb-stat-val { font-size: 11px !important; line-height: 1.15 !important; margin-top: 1px !important; }
-.as-cb-split-board {
-display: grid !important;
-grid-template-columns: 1fr 1fr !important;
-gap: 8px !important;
-align-items: start !important;
-}
-.as-cb-split-board > * { margin-top: 0 !important; }
-.as-cb-sec-free,
-.as-cb-sec-busy {
-padding: 0 !important;
-border-radius: 6px !important;
-background: #ffffff !important;
-border: 1px solid #e2e8f0 !important;
-box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
-overflow: hidden !important;
-}
-.as-cb-sec-free { border-top: 2.5px solid #10b981 !important; }
-.as-cb-sec-busy { border-top: 2.5px solid #f59e0b !important; }
-.as-cb-sec-head {
-padding: 5px 8px !important;
-margin: 0 !important;
-background: #f8fafc !important;
-border-bottom: 1px solid #e2e8f0 !important;
-}
-.as-cb-sec-head h3 { font-size: 10px !important; color: #0f172a !important; }
-.as-cb-sec-hint { display: none !important; }
-.as-cb-member-grid { grid-template-columns: 1fr !important; gap: 0 !important; padding: 0 !important; }
-.as-cb-member-card {
-padding: 4px 8px !important;
-border-radius: 0 !important;
-border: none !important;
-border-bottom: 1px solid #f1f5f9 !important;
-gap: 6px !important;
-background: #ffffff !important;
-box-shadow: none !important;
-}
-.as-cb-member-card:last-child { border-bottom: none !important; }
-.as-cb-member-card:hover { background: #f8fafc !important; }
-.as-cb-ava { width: 22px !important; height: 22px !important; border-radius: 5px !important; font-size: 8.5px !important; }
-.as-cb-mem-name { font-size: 10.5px !important; font-weight: 800 !important; line-height: 1.15 !important; color: #0f172a !important; }
-.as-cb-free-sub { display: none !important; }
-.as-cb-busy-loc { font-size: 9.5px !important; color: #64748b !important; line-height: 1.1 !important; margin-top: 1px !important; }
-.as-cb-badge {
-padding: 2px 7px !important;
-font-size: 8.5px !important;
-font-weight: 700 !important;
-border-radius: 4px !important;
-background: #f8fafc !important;
-border: 1px solid #e2e8f0 !important;
-color: #334155 !important;
-}
-.as-cb-card-busy .as-cb-badge {
-background: #fffbeb !important;
-border-color: #fde68a !important;
-color: #b45309 !important;
-}
+  function setNavHidden(hide) {
+    const nextState = isPhoneViewport() && Boolean(hide);
+    document.querySelectorAll('nav').forEach(nav => {
+      nav.classList.toggle('as-nav-hidden', nextState);
+      nav.classList.toggle('as-nav-hidden-landscape', nextState);
+    });
+  }
 
-/* ---- F. TAB CTP (GÓC BO 5px–6px ĐỒNG BỘ) ---- */
-#app .as-ctp-header-shell { padding-top: 3px !important; padding-bottom: 3px !important; }
-#app .as-ctp-portrait-subbar,
-#app .as-ctp-year-label,
-#app .as-hide-money-label,
-#app .as-ctp-bottom-bar { display: none !important; }
-#app .as-ctp-top-bar { gap: 6px !important; flex-wrap: nowrap !important; }
-#app .as-ctp-title { font-size: 11px !important; }
-#app .as-ctp-inline-datebar { display: flex !important; flex: 1 1 auto !important; min-width: 0 !important; }
-#app .as-ctp-inline-datebar > div { width: 100% !important; padding: 2px 5px !important; }
-#app .as-ctp-inline-boss { display: inline-flex !important; }
-#app .as-ctp-inline-boss select {
-height: 24px !important;
-padding: 0 8px !important;
-font-size: 9.5px !important;
-font-weight: 700 !important;
-border-radius: 5px !important;
-background-color: #ffffff !important;
-color: #1e293b !important;
-border: 1px solid #cbd5e1 !important;
-}
-#app .as-hide-money-btn {
-padding: 0 !important;
-width: 24px !important;
-height: 24px !important;
-justify-content: center !important;
-border-radius: 5px !important;
-}
-#ctp-shows-scroll-list .as-landscape-strip {
-position: static !important;
-display: flex !important;
-flex-direction: column !important;
-flex-wrap: nowrap !important;
-gap: 0 !important;
-padding: 0 !important;
-margin: 0 !important;
-border-radius: 6px !important;
-overflow: hidden !important;
-border: 1px solid #cbd5e1 !important;
-background: #ffffff !important;
-box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
-}
-#ctp-shows-scroll-list .as-landscape-strip .as-stat-card {
-width: 100% !important;
-min-width: 0 !important;
-padding: 5px 8px !important;
-border-radius: 0 !important;
-border: none !important;
-border-bottom: 1px solid #e2e8f0 !important;
-box-shadow: none !important;
-}
-#ctp-shows-scroll-list .as-landscape-strip .as-stat-card:first-child { border-bottom-color: #1e293b !important; }
-#ctp-shows-scroll-list .as-landscape-strip .as-stat-card:last-child { border-bottom: none !important; }
-#ctp-shows-scroll-list .as-landscape-strip .as-stat-card span[id$="-display"] { font-size: 11px !important; line-height: 1.15 !important; margin-top: 1px !important; }
-#ctp-shows-scroll-list .as-landscape-side-actions { display: flex !important; flex-direction: column !important; gap: 4px !important; }
-.as-ctp-autofill-btn {
-background: #181a20 !important;
-color: #fbbf24 !important;
-border: 1px solid #334155 !important;
-border-radius: 5px !important;
-padding: 7px 10px !important;
-font-size: 10.5px !important;
-font-weight: 700 !important;
-}
-.as-ctp-custom-note-btn {
-border-radius: 5px !important;
-padding: 7px 10px !important;
-font-size: 10.5px !important;
-}
+  window.asHandleLandscapeScroll = function (el) {
+    if (!isPhoneViewport()) {
+      setNavHidden(false);
+      return;
+    }
+    if (!el || typeof el.scrollTop !== 'number') return;
 
-/* ---- G. TAB CÔNG NỢ (KHÓA CHẮC 4 Ô KPI XẾP DỌC + HEADER TRÀN MÉP NHƯ CTP) ---- */
-#app .as-debt-header-shell { padding: 3px 8px !important; }
-#app .as-debt-header-shell > * + * { margin-top: 3px !important; }
-#app .as-debt-top-row { flex-wrap: nowrap !important; gap: 6px !important; }
-#app .as-debt-title { font-size: 10px !important; flex-shrink: 0 !important; white-space: nowrap !important; }
-#app .as-debt-portrait-seg,
-#app .as-debt-top-send-btn { display: none !important; }
-#app .as-debt-inline-seg {
-display: flex !important;
-flex: 1 1 auto !important;
-min-width: 0 !important;
-width: auto !important;
-margin: 0 !important;
-padding: 2px !important;
-border-radius: 5px !important;
-gap: 2px !important;
-overflow-x: auto !important;
-}
-#app .as-debt-inline-seg .as-ios-seg-item {
-padding: 2.5px 5px !important;
-font-size: 8.5px !important;
-border-radius: 4px !important;
-flex: 1 1 0 !important;
-}
-#app .as-debt-hide-btn { width: 24px !important; height: 24px !important; padding: 0 !important; font-size: 9.5px !important; border-radius: 5px !important; }
-#app .as-debt-subbar { display: block !important; }
-#app .as-debt-datebar-wrap { width: 100% !important; }
-#app .as-debt-datebar-wrap > div { padding: 2px 5px !important; }
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (maxScroll <= 12) {
+      setNavHidden(false);
+      return;
+    }
 
-#owner-debt-scroll-list .as-debt-stats-strip {
-position: static !important;
-display: flex !important;
-flex-direction: column !important;
-flex-wrap: nowrap !important;
-gap: 0 !important;
-padding: 0 !important;
-margin: 0 !important;
-width: 100% !important;
-overflow: hidden !important;
-border-radius: 6px !important;
-border: 1px solid #cbd5e1 !important;
-background: #ffffff !important;
-box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
-}
-#owner-debt-scroll-list .as-debt-stats-strip > .as-debt-stat-card {
-display: flex !important;
-flex-direction: column !important;
-width: 100% !important;
-min-width: 0 !important;
-flex: 0 0 auto !important;
-padding: 5px 8px !important;
-margin: 0 !important;
-border-radius: 0 !important;
-border: none !important;
-border-bottom: 1px solid #e2e8f0 !important;
-box-shadow: none !important;
-box-sizing: border-box !important;
-}
-#owner-debt-scroll-list .as-debt-stats-strip > .as-debt-stat-card:first-child { border-bottom-color: #1e293b !important; }
-#owner-debt-scroll-list .as-debt-stats-strip > .as-debt-stat-card:last-child { border-bottom: none !important; }
-#owner-debt-scroll-list .as-debt-stats-strip > .as-debt-stat-card .as-debt-stat-val {
-font-size: 11px !important;
-line-height: 1.15 !important;
-margin-top: 1px !important;
-white-space: nowrap !important;
-overflow: hidden !important;
-text-overflow: ellipsis !important;
-}
-#owner-debt-scroll-list .as-debt-side-actions { display: flex !important; flex-direction: column !important; gap: 4px !important; width: 100% !important; }
-#owner-debt-scroll-list .as-debt-side-actions button { width: 100% !important; white-space: nowrap !important; justify-content: center !important; border-radius: 5px !important; }
-#owner-debt-scroll-list .as-debt-cards-grid > article { padding: 0 !important; border-radius: 6px !important; }
-#owner-debt-scroll-list .as-debt-cards-grid > article h4 { font-size: 11px !important; }
-#owner-debt-scroll-list .as-debt-status-btns button { padding: 3px 6px !important; font-size: 9.5px !important; }
-#owner-debt-scroll-list .as-debt-main-col .max-w-sm { max-width: 460px !important; padding: 12px 16px !important; }
-#owner-debt-scroll-list .as-debt-empty-msg { font-size: 10.5px !important; white-space: nowrap !important; }
+    const st = Math.max(0, Math.min(el.scrollTop, maxScroll));
+    const prev = lastScrollTopMap.get(el) ?? st;
+    const delta = st - prev;
+    lastScrollTopMap.set(el, st);
 
-/* ---- H. ĐỒNG BỘ ĐỘ RỘNG CHUNG GIỮA CTP & CÔNG NỢ ---- */
-#ctp-shows-scroll-list .as-ctp-content-inner,
-#owner-debt-scroll-list .as-debt-content-inner {
-display: grid !important;
-grid-template-columns: 136px minmax(0, 1fr) !important;
-gap: 8px !important;
-align-items: start !important;
-max-width: 100% !important;
-margin: 0 !important;
-}
-#ctp-shows-scroll-list .as-ctp-content-inner > *,
-#owner-debt-scroll-list .as-debt-content-inner > * { margin-top: 0 !important; }
-#ctp-shows-scroll-list .as-landscape-sidebar-col,
-#owner-debt-scroll-list .as-debt-sidebar-col {
-position: sticky !important;
-top: 2px !important;
-display: flex !important;
-flex-direction: column !important;
-gap: 6px !important;
-width: 100% !important;
-min-width: 0 !important;
-}
-#ctp-shows-scroll-list,
-#owner-debt-scroll-list {
-padding: 6px 6px 28px 6px !important;
-}
-#ctp-shows-scroll-list .as-ctp-cards-grid,
-#owner-debt-scroll-list .as-debt-cards-grid {
-display: grid !important;
-grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-gap: 8px !important;
-}
-#ctp-shows-scroll-list .as-ctp-cards-grid article h4 { font-size: 11px !important; }
+    if (st <= 10) {
+      setNavHidden(false);
+    } else if (delta > 6) {
+      setNavHidden(true);
+    } else if (delta < -6) {
+      setNavHidden(false);
+    }
+  };
 
-/* ---- I. POPUP BILL CTP (2 CỘT CHUẨN: TRÁI BẢNG+TỔNG | PHẢI QR+4 NÚT) ---- */
-#ctp-bill-capture-area {
-max-width: 96vw !important;
-width: 96vw !important;
-height: 92dvh !important;
-max-height: 92dvh !important;
-padding: 0 !important;
-overflow: hidden !important;
-border-radius: 8px !important;
-display: flex !important;
-flex-direction: column !important;
-}
-.as-bill-modal-head { padding: 6px 12px !important; }
-.as-bill-modal-head h3 { font-size: 12px !important; }
-.as-bill-modal-head p { font-size: 10px !important; margin-top: 0 !important; }
-.as-bill-modal-head button { width: 24px !important; height: 24px !important; }
-.as-bill-modal-body {
-display: grid !important;
-grid-template-columns: minmax(0, 1fr) 224px !important;
-gap: 10px !important;
-padding: 8px 12px !important;
-flex: 1 1 0% !important;
-min-height: 0 !important;
-overflow: hidden !important;
-}
-.as-bill-left-col {
-display: flex !important;
-flex-direction: column !important;
-gap: 6px !important;
-min-width: 0 !important;
-min-height: 0 !important;
-height: 100% !important;
-}
-.as-bill-table-wrap {
-flex: 1 1 0% !important;
-min-height: 0 !important;
-overflow: auto !important;
--webkit-overflow-scrolling: touch !important;
-touch-action: pan-x pan-y !important;
-border-radius: 5px !important;
-}
-.ctp-bill-capture-table { min-width: 420px !important; font-size: 10px !important; }
-.ctp-bill-capture-table th,
-.ctp-bill-capture-table td { padding: 4px 6px !important; font-size: 10px !important; }
-.as-bill-right-col {
-display: flex !important;
-flex-direction: column !important;
-justify-content: space-between !important;
-gap: 6px !important;
-min-height: 0 !important;
-height: 100% !important;
-}
-.as-bill-qr-box {
-flex: 1 1 auto !important;
-display: flex !important;
-flex-direction: column-reverse !important;
-align-items: center !important;
-justify-content: center !important;
-text-align: center !important;
-padding: 6px !important;
-gap: 4px !important;
-border-radius: 5px !important;
-min-height: 0 !important;
-overflow: hidden !important;
-}
-.as-bill-qr-box > div { width: 100% !important; font-size: 9px !important; line-height: 1.25 !important; }
-.as-bill-qr-box .vietqr-img-el { width: 96px !important; height: 96px !important; padding: 2px !important; }
-.as-bill-actions-grid {
-display: grid !important;
-grid-template-columns: 1fr 1fr !important;
-gap: 5px !important;
-padding: 0 !important;
-border: none !important;
-background: transparent !important;
-}
-.as-bill-actions-grid button {
-height: 28px !important;
-padding: 0 6px !important;
-font-size: 9.5px !important;
-border-radius: 5px !important;
-width: 100% !important;
-white-space: nowrap !important;
-}
+  document.addEventListener('scroll', (e) => {
+    const target = e.target;
+    if (
+      target &&
+      target !== document &&
+      typeof target.scrollTop === 'number' &&
+      target.scrollHeight > target.clientHeight + 20 &&
+      !target.closest?.('.fixed.inset-0')
+    ) {
+      window.asHandleLandscapeScroll(target);
+    }
+  }, { capture: true, passive: true });
 
-/* ---- J. POPUP CÔNG NỢ KHÁCH HÀNG (2 CỘT CHUẨN: TRÁI BẢNG+TỔNG | PHẢI QR+2 NÚT) ---- */
-#client-debt-bill-capture-area {
-max-width: 96vw !important;
-width: 96vw !important;
-height: 92dvh !important;
-max-height: 92dvh !important;
-padding: 0 !important;
-overflow: hidden !important;
-border-radius: 8px !important;
-display: flex !important;
-flex-direction: column !important;
-}
-.as-debt-bill-head { padding: 6px 12px !important; }
-.as-debt-bill-head h3 { font-size: 12px !important; }
-.as-debt-bill-head p { font-size: 10px !important; margin-top: 0 !important; }
-.as-debt-bill-body {
-display: grid !important;
-grid-template-columns: minmax(0, 1fr) 220px !important;
-gap: 10px !important;
-padding: 8px 12px !important;
-flex: 1 1 0% !important;
-min-height: 0 !important;
-overflow: hidden !important;
-}
-.as-debt-bill-left {
-display: flex !important;
-flex-direction: column !important;
-gap: 6px !important;
-min-width: 0 !important;
-min-height: 0 !important;
-height: 100% !important;
-}
-.as-debt-bill-table-wrap {
-flex: 1 1 0% !important;
-min-height: 0 !important;
-overflow: auto !important;
--webkit-overflow-scrolling: touch !important;
-touch-action: pan-x pan-y !important;
-border-radius: 5px !important;
-}
-.as-debt-bill-table-wrap table { min-width: 440px !important; font-size: 10px !important; }
-.as-debt-bill-table-wrap th,
-.as-debt-bill-table-wrap td { padding: 4px 6px !important; font-size: 10px !important; }
-.as-debt-bill-right {
-display: flex !important;
-flex-direction: column !important;
-justify-content: space-between !important;
-gap: 6px !important;
-min-height: 0 !important;
-height: 100% !important;
-}
-.as-debt-bill-qr {
-flex: 1 1 auto !important;
-display: flex !important;
-flex-direction: column-reverse !important;
-align-items: center !important;
-justify-content: center !important;
-text-align: center !important;
-padding: 6px !important;
-gap: 4px !important;
-border-radius: 5px !important;
-min-height: 0 !important;
-overflow: hidden !important;
-}
-.as-debt-bill-qr > div { width: 100% !important; font-size: 9px !important; line-height: 1.25 !important; }
-.as-debt-bill-qr .vietqr-img-el { width: 92px !important; height: 92px !important; padding: 2px !important; }
-.as-debt-bill-actions {
-display: grid !important;
-grid-template-columns: 1fr !important;
-gap: 5px !important;
-flex-shrink: 0 !important;
-}
-.as-debt-bill-actions button {
-height: 28px !important;
-padding: 0 8px !important;
-font-size: 10px !important;
-border-radius: 5px !important;
-width: 100% !important;
-}
-
-/* ---- K. BOTTOM NAV & MODAL CHUNG ---- /
-nav.fixed.bottom-0,
-nav {
-position: fixed !important;
-left: 0 !important;
-right: 0 !important;
-bottom: 0 !important;
-z-index: 40 !important;
-padding-top: 3px !important;
-padding-bottom: max(5px, env(safe-area-inset-bottom, 0px)) !important;
-min-height: 36px !important;
-max-height: 44px !important;
-transition: transform 0.22s ease, opacity 0.18s ease !important;
-will-change: transform !important;
-}
-nav.as-nav-hidden-landscape {
-transform: translateY(110%) !important;
-opacity: 0 !important;
-pointer-events: none !important;
-}
-nav button {
-padding-top: 1px !important;
-padding-bottom: 1px !important;
-gap: 2px !important;
-min-height: 0 !important;
-}
-nav button i,
-nav button svg {
-font-size: 11px !important;
-width: 12px !important;
-height: 12px !important;
-}
-nav button span {
-font-size: 8px !important;
-line-height: 1.05 !important;
-}
-nav button[data-action="open-add-show"] {
-padding: 4px 12px !important;
-font-size: 9.5px !important;
-border-radius: 5px !important;
-}
-table:not(.as-matrix-table):not(.ctp-bill-capture-table) th,
-table:not(.as-matrix-table):not(.ctp-bill-capture-table) td {
-padding-top: 2.5px !important;
-padding-bottom: 2.5px !important;
-font-size: 10.5px !important;
-}
-.fixed.inset-0 > div[class="max-w-"]:not(#ctp-bill-capture-area):not(#client-debt-bill-capture-area),
-.fixed.inset-0 > div.bg-white:not(#ctp-bill-capture-area):not(#client-debt-bill-capture-area) {
-max-height: 86dvh !important;
-overflow-y: auto !important;
-padding: 10px 12px !important;
-}
-}
-
-/* ================= 11. TỐI ƯU MÀN DỌC ĐIỆN THOẠI ================= */
-@media (orientation: portrait) and (max-width: 767px) {
-html, body {
-height: 100vh !important;
-min-height: 100vh !important;
-margin: 0 !important;
-padding: 0 !important;
-overflow: hidden !important;
-background-color: #f4f5f7 !important;
-}
-#app {
-position: fixed !important;
-top: 0 !important;
-left: 0 !important;
-right: 0 !important;
-bottom: auto !important;
-width: 100% !important;
-height: 100vh !important;
-min-height: 100vh !important;
-margin: 0 !important;
-padding: 0 !important;
-overflow: hidden !important;
-}
-
-.as-ctp-header-shell {
-padding-top: 6px !important;
-padding-bottom: 6px !important;
-}
-.as-ctp-header-shell > * + * {
-margin-top: 5px !important;
-}
-.as-ctp-portrait-subbar > div.lg:hidden {
-display: none !important;
-}
-
-.as-ctp-inline-boss select {
-height: 24px !important;
-padding: 0 8px !important;
-font-size: 9.5px !important;
-font-weight: 700 !important;
-border-radius: 5px !important;
-background-color: #ffffff !important;
-color: #1e293b !important;
-border: 1px solid #cbd5e1 !important;
-}
-
-.as-ctp-header-shell .as-hide-money-label,
-.as-hide-money-btn .as-hide-money-label,
-.as-hide-money-btn > span:not(:has(svg)) {
-display: none !important;
-width: 0 !important;
-overflow: hidden !important;
-}
-.as-ctp-header-shell .as-hide-money-btn,
-.as-hide-money-btn {
-width: 26px !important;
-min-width: 26px !important;
-height: 26px !important;
-padding: 0 !important;
-gap: 0 !important;
-border-radius: 5px !important;
-display: inline-flex !important;
-align-items: center !important;
-justify-content: center !important;
-}
-
-.as-debt-top-send-btn {
-padding: 4px 10px !important;
-font-size: 9.5px !important;
-font-weight: 800 !important;
-line-height: 1.1 !important;
-border-radius: 5px !important;
-}
-
-#ctp-shows-scroll-list .as-stat-card,
-.as-debt-stat-card {
-border-left-width: 1px !important;
-padding-top: 5px !important;
-padding-bottom: 5px !important;
-padding-left: 10px !important;
-padding-right: 10px !important;
-border-radius: 6px !important;
-}
-#ctp-shows-scroll-list .as-stat-card span[id$="-display"],
-.as-debt-stat-val {
-font-size: 12px !important;
-line-height: 1.2 !important;
-margin-top: 2px !important;
-}
-
-.as-debt-header-shell {
-padding-top: 5px !important;
-padding-bottom: 5px !important;
-}
-.as-debt-header-shell > * + *,
-.as-debt-subbar {
-margin-top: 4px !important;
-}
-.as-debt-top-row {
-gap: 6px !important;
-min-height: 26px !important;
-}
-.as-debt-title {
-font-size: 11px !important;
-line-height: 1.2 !important;
-}
-.as-debt-portrait-seg .as-ios-seg-bar {
-margin: 0 !important;
-padding: 2px !important;
-border-radius: 6px !important;
-gap: 2px !important;
-}
-.as-debt-portrait-seg .as-ios-seg-item {
-padding: 4px 3px !important;
-font-size: 10px !important;
-line-height: 1.15 !important;
-border-radius: 4px !important;
-}
-
-#owner-debt-scroll-list {
-padding-top: 5px !important;
-padding-bottom: 84px !important;
-}
-#owner-debt-scroll-list .as-debt-content-inner {
-gap: 6px !important;
-}
-.as-debt-stats-strip {
-padding-top: 2px !important;
-padding-bottom: 2px !important;
-gap: 5px !important;
-}
-#ctp-shows-scroll-list {
-padding-bottom: 124px !important;
-}
-
-.as-ctp-bottom-bar {
-position: fixed !important;
-left: 0 !important;
-right: 0 !important;
-bottom: 60px !important;
-z-index: 35 !important;
-padding: 7px 10px !important;
-gap: 6px !important;
-background-color: #f8fafc !important;
-border-top: 1px solid #e2e8f0 !important;
-box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06) !important;
-transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding-bottom 0.22s ease !important;
-}
-body:has(nav.as-nav-hidden) .as-ctp-bottom-bar {
-bottom: 0 !important;
-padding-bottom: 16px !important;
-}
-.as-ctp-bottom-bar button {
-padding: 9px 14px !important;
-min-height: 36px !important;
-border-radius: 5px !important;
-font-size: 11.5px !important;
-line-height: 1.2 !important;
-}
-
-nav.fixed.bottom-0,
-nav {
-position: fixed !important;
-left: 0 !important;
-right: 0 !important;
-bottom: 0 !important;
-z-index: 40 !important;
-margin: 0 !important;
-padding-top: 6px !important;
-padding-bottom: 18px !important;
-height: auto !important;
-min-height: 0 !important;
-max-height: none !important;
-background-color: #ffffff !important;
-border-top: 1px solid #e2e8f0 !important;
-box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.04) !important;
-transform: translate3d(0, 0, 0);
-transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease !important;
-will-change: transform !important;
-}
-nav > div {
-padding-top: 0 !important;
-padding-bottom: 0 !important;
-margin-bottom: 0 !important;
-min-height: 0 !important;
-height: auto !important;
-align-items: center !important;
-}
-nav button:not([data-action="open-add-show"]) {
-padding-top: 2px !important;
-padding-bottom: 2px !important;
-margin-bottom: 0 !important;
-}
-nav button[data-action="open-add-show"] {
-padding: 8px 16px !important;
-min-height: 34px !important;
-border-radius: 5px !important;
-margin-bottom: 0 !important;
-}
-}
-
-@media (max-width: 960px) {
-nav.as-nav-hidden,
-nav.as-nav-hidden-landscape {
-transform: translate3d(0, 110%, 0) !important;
-opacity: 0 !important;
-visibility: hidden !important;
-pointer-events: none !important;
-}
-}
-
-/* ================= FONT BE VIETNAM PRO CHO TRANG ADMIN ================= */
-.as-admin-portal,
-.as-admin-portal * {
-font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif !important;
-}
-.as-admin-portal { letter-spacing: -0.01em; }
-
-/* Fix vuốt ngang & hiển thị rõ trên iPhone */
-#as-shows-table-region,
-.as-matrix-scroll-wrap {
-overflow-x: auto !important;
-overflow-y: auto !important;
--webkit-overflow-scrolling: touch !important;
-touch-action: pan-x pan-y !important;
-}
-.as-shows-filter-bar .as-member-filter-strip {
-display: flex !important;
-overflow-x: auto !important;
--webkit-overflow-scrolling: touch !important;
-}
-.as-ledger-table thead th,
-.as-matrix-table thead th {
-background-color: #f1f4f9 !important;
-color: #22252f !important;
-border-color: #dce2ea !important;
-}
-.as-ledger-table td,
-.as-matrix-table td {
-border-color: #eaedf1 !important;
-}
-button[data-action="open-add-show"] {
-border-radius: 5px !important;
-}
-
-/* =================================================================================
-12. NOWA DARK MODE (data-theme="dark")
-Dùng attribute selector [class*="..."] để không bao giờ bị lỗi escape CSS
-Bảng màu: Nền #1f222d | Card #272b38 | Elevated #2e3342 | Tab #343948
-Primary #eb4542 | Success #15b7a6 | Warning #f5b849 | Info #3eb7f0
-================================================================================= */
-html[data-theme="dark"],
-html[data-theme="dark"] body,
-html[data-theme="dark"] #app {
-background-color: #1f222d !important;
-color: #e6eaf2 !important;
-color-scheme: dark;
-}
-
-html[data-theme="dark"] .custom-scroll::-webkit-scrollbar-track { background: #1f222d; }
-html[data-theme="dark"] .custom-scroll::-webkit-scrollbar-thumb { background: #3f4659; }
-
-/* Header & Bottom Nav /
-html[data-theme="dark"] header.bg-slate-900 {
-background-color: #272b38 !important;
-border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
-}
-html[data-theme="dark"] header.bg-slate-900 .as-header-top-row,
-html[data-theme="dark"] header.bg-slate-900 > div:first-child {
-background-color: #272b38 !important;
-border-bottom-color: rgba(255, 255, 255, 0.08) !important;
-}
-html[data-theme="dark"] header.bg-slate-900 .as-header-datebar-tray {
-background-color: #1f222d !important;
-}
-html[data-theme="dark"] header.bg-slate-900 span.text-white,
-html[data-theme="dark"] #as-two-line-brand-title .as-title-year {
-color: #e6eaf2 !important;
-}
-html[data-theme="dark"] #as-two-line-brand-title .as-title-top {
-color: #8a93a8 !important;
-}
-html[data-theme="dark"] header [class="bg-slate-800"],
-html[data-theme="dark"] #as-header-bell-btn,
-html[data-theme="dark"] #as-theme-toggle-btn {
-background-color: #323746 !important;
-border-color: rgba(255, 255, 255, 0.12) !important;
-color: #e6eaf2 !important;
-}
-html[data-theme="dark"] #as-header-bell-btn.has-alert {
-background-color: rgba(235, 69, 66, 0.18) !important;
-border-color: rgba(235, 69, 66, 0.45) !important;
-color: #f26c69 !important;
-}
-html[data-theme="dark"] #as-header-bell-badge {
-border-color: #272b38 !important;
-}
-html[data-theme="dark"] #as-compact-sync-pill.is-cloud {
-background: rgba(21, 183, 166, 0.16) !important;
-color: #15b7a6 !important;
-border-color: rgba(21, 183, 166, 0.38) !important;
-}
-html[data-theme="dark"] #as-compact-sync-pill.is-local {
-background: #323746 !important;
-color: #8a93a8 !important;
-border-color: rgba(255, 255, 255, 0.10) !important;
-}
-
-html[data-theme="dark"] nav,
-html[data-theme="dark"] nav.fixed.bottom-0 {
-background-color: #272b38 !important;
-border-top-color: rgba(255, 255, 255, 0.08) !important;
-box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.28) !important;
-}
-html[data-theme="dark"] nav button.text-slate-900 { color: #ffffff !important; }
-html[data-theme="dark"] nav button.text-slate-500 { color: #8a93a8 !important; }
-html[data-theme="dark"] nav button[data-action="open-add-show"] {
-background: #eb4542 !important;
-box-shadow: 0 4px 14px rgba(235, 69, 66, 0.35) !important;
-}
-
-/* Surfaces & Backgrounds (dùng attribute selector để không bao giờ lỗi escape) /
-html[data-theme="dark"] [class="bg-[#f4f6f9]"],
-html[data-theme="dark"] [class*="bg-[#f4f5f7]"],
-html[data-theme="dark"] [class*="bg-[#f6f7f9]"] {
-background-color: #1f222d !important;
-}
-html[data-theme="dark"] .bg-white {
-background-color: #272b38 !important;
-}
-html[data-theme="dark"] [class*="bg-[#f8f9fa]"],
-html[data-theme="dark"] [class*="bg-[#f8fafc]"],
-html[data-theme="dark"] [class*="bg-[#fafbfc]"] {
-background-color: #222633 !important;
-}
-html[data-theme="dark"] [class*="bg-[#eef2f7]"],
-html[data-theme="dark"] [class*="bg-[#f1f4f9]"],
-html[data-theme="dark"] [class*="bg-[#f1f5f9]"],
-html[data-theme="dark"] [class*="bg-[#eef0f7]"] {
-background-color: #2e3342 !important;
-}
-html[data-theme="dark"] [class*="bg-[#181a20]"],
-html[data-theme="dark"] [class*="bg-[#22252f]"] {
-background-color: #1b1e28 !important;
-}
-html[data-theme="dark"] [class*="bg-[#f0fdfa]"] {
-background-color: rgba(21, 183, 166, 0.16) !important;
-}
-html[data-theme="dark"] [class*="bg-[#fffbeb]"],
-html[data-theme="dark"] [class*="bg-[#fef3c7]"] {
-background-color: rgba(245, 184, 73, 0.16) !important;
-}
-html[data-theme="dark"] [class*="bg-[#fff1f2]"],
-html[data-theme="dark"] [class*="bg-[#fff5f5]"] {
-background-color: rgba(235, 69, 66, 0.16) !important;
-}
-
-/* Borders /
-html[data-theme="dark"] [class="border-[#dce2ea]"],
-html[data-theme="dark"] [class*="border-[#eaedf1]"],
-html[data-theme="dark"] [class*="border-[#cbd5e1]"],
-html[data-theme="dark"] [class*="border-[#d5dde7]"],
-html[data-theme="dark"] [class*="border-[#e2e8f0]"],
-html[data-theme="dark"] [class*="border-[#e5e9f0]"],
-html[data-theme="dark"] [class*="border-[#e5e7eb]"],
-html[data-theme="dark"] [class*="border-[#f1f5f9]"] {
-border-color: rgba(255, 255, 255, 0.09) !important;
-}
-html[data-theme="dark"] [class*="divide-[#eaedf1]"] > :not([hidden]) ~ :not([hidden]),
-html[data-theme="dark"] [class*="divide-[#f1f5f9]"] > :not([hidden]) ~ :not([hidden]) {
-border-color: rgba(255, 255, 255, 0.08) !important;
-}
-html[data-theme="dark"] [class*="border-[#99f6e4]"],
-html[data-theme="dark"] [class*="border-[#ccfbf1]"],
-html[data-theme="dark"] [class*="border-[#38cab3]"] {
-border-color: rgba(21, 183, 166, 0.48) !important;
-}
-html[data-theme="dark"] [class*="border-[#fde68a]"],
-html[data-theme="dark"] [class*="border-[#f7b731]"],
-html[data-theme="dark"] [class*="border-[#f59e0b]"] {
-border-color: rgba(245, 184, 73, 0.48) !important;
-}
-html[data-theme="dark"] [class*="border-[#fda4af]"] {
-border-color: rgba(235, 69, 66, 0.48) !important;
-}
-
-/* Typography /
-html[data-theme="dark"] [class="text-[#181a20]"],
-html[data-theme="dark"] [class*="text-[#22252f]"],
-html[data-theme="dark"] .text-slate-900,
-html[data-theme="dark"] .text-slate-800 {
-color: #e6eaf2 !important;
-}
-/* Giữ chữ đậm trên nút nền vàng #f7b731 (Note phát sinh, Lưu, Xuất Ảnh Bill) /
-html[data-theme="dark"] [class="bg-[#f7b731]"],
-html[data-theme="dark"] [class*="bg-[#f7b731]"] span {
-color: #181a20 !important;
-}
-html[data-theme="dark"] .text-slate-700,
-html[data-theme="dark"] .text-slate-600 {
-color: #c0c7d6 !important;
-}
-html[data-theme="dark"] .text-slate-500,
-html[data-theme="dark"] .text-slate-400 {
-color: #8a93a8 !important;
-}
-html[data-theme="dark"] [class*="text-[#0f766e]"],
-html[data-theme="dark"] [class*="text-[#1d8f7d]"],
-html[data-theme="dark"] [class*="text-[#22a08c]"] {
-color: #15b7a6 !important;
-}
-html[data-theme="dark"] [class*="text-[#dc2626]"],
-html[data-theme="dark"] [class*="text-[#be123c]"],
-html[data-theme="dark"] [class*="text-[#e11d48]"] {
-color: #f26c69 !important;
-}
-html[data-theme="dark"] [class*="text-[#b46905]"],
-html[data-theme="dark"] [class*="text-[#d97706]"],
-html[data-theme="dark"] [class*="text-[#b45309]"] {
-color: #f5b849 !important;
-}
-
-/* Inputs, Selects, Segmented Bars (giữ trong suốt cho input tiền bên trong pill nhiệm vụ & báo giá) /
-html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.bg-transparent),
-html[data-theme="dark"] select,
-html[data-theme="dark"] textarea {
-background-color: #222633 !important;
-border-color: rgba(255, 255, 255, 0.12) !important;
-color: #e6eaf2 !important;
-}
-html[data-theme="dark"] input.bg-transparent {
-background-color: transparent !important;
-border-color: transparent !important;
-color: #e6eaf2 !important;
-}
-html[data-theme="dark"] input::placeholder,
-html[data-theme="dark"] textarea::placeholder {
-color: #6e778c !important;
-}
-html[data-theme="dark"] .as-ios-seg-bar {
-background: #1c1f29 !important;
-border: 1px solid rgba(255, 255, 255, 0.08);
-}
-html[data-theme="dark"] .as-ios-seg-item { color: #8a93a8 !important; }
-html[data-theme="dark"] .as-ios-seg-item.active {
-background: #343948 !important;
-color: #ffffff !important;
-}
-html[data-theme="dark"] .as-date-bar-wrap {
-background: #272b38 !important;
-border-color: rgba(255, 255, 255, 0.08) !important;
-}
-html[data-theme="dark"] .as-year-pinned { background: #1c1f29 !important; }
-html[data-theme="dark"] .as-year-btn.active {
-background: #343948 !important;
-color: #ffffff !important;
-border-color: rgba(255, 255, 255, 0.14) !important;
-}
-html[data-theme="dark"] .as-year-btn.inactive {
-background: transparent !important;
-color: #8a93a8 !important;
-border-color: transparent !important;
-}
-html[data-theme="dark"] .as-month-btn.inactive { color: #8a93a8 !important; }
-html[data-theme="dark"] .as-month-btn.active { background: #15b7a6 !important; color: #ffffff !important; }
-/ Nút chọn tháng trong renderUnifiedDateBarHtml */
-html[data-theme="dark"] .as-month-scroller-sync button:not([data-month-active="1"]) {
-color: #9aa3b8 !important;
-}
-html[data-theme="dark"] .as-month-scroller-sync button:not([data-month-active="1"]):hover {
-background-color: #323746 !important;
-color: #ffffff !important;
-}
-
-/* Tables: DS Show & Công Tác (ghi đè cả inline style background của thead & sticky cols) /
-html[data-theme="dark"] .as-ledger-table thead th,
-html[data-theme="dark"] .as-matrix-table thead th {
-background: #2e3342 !important;
-background-color: #2e3342 !important;
-color: #e6eaf2 !important;
-border-color: rgba(255, 255, 255, 0.09) !important;
-}
-html[data-theme="dark"] .as-ledger-table td,
-html[data-theme="dark"] .as-matrix-table td {
-border-color: rgba(255, 255, 255, 0.07) !important;
-}
-html[data-theme="dark"] .as-ledger-table tbody tr {
-background-color: #272b38 !important;
-}
-html[data-theme="dark"] .as-ledger-table tbody tr:hover {
-background-color: #2f3444 !important;
-}
-html[data-theme="dark"] .as-ledger-table tbody td.as-shows-sticky-stt,
-html[data-theme="dark"] .as-ledger-table tbody td.as-shows-sticky-loc {
-background-color: #272b38 !important;
-}
-html[data-theme="dark"] .as-ledger-table tbody tr[class="bg-[#fffbeb]"] td.as-shows-sticky-stt,
-html[data-theme="dark"] .as-ledger-table tbody tr[class*="bg-[#fffbeb]"] td.as-shows-sticky-loc {
-background-color: #332e23 !important;
-}
-html[data-theme="dark"] .as-ledger-table tbody tr[class*="bg-[#fff5f5]"] td.as-shows-sticky-stt,
-html[data-theme="dark"] .as-ledger-table tbody tr[class*="bg-[#fff5f5]"] td.as-shows-sticky-loc {
-background-color: #36252c !important;
-}
-
-/* Bảng Công tác: ô trống tối dịu #222633, ô có show giảm chói nhẹ & giữ chữ đậm dễ đọc /
-html[data-theme="dark"] .as-matrix-table tbody td:not(:first-child):empty,
-html[data-theme="dark"] .as-matrix-table tbody td[style="#ffffff"],
-html[data-theme="dark"] .as-matrix-table tbody td[style*="255, 255, 255"] {
-background-color: #222633 !important;
-}
-html[data-theme="dark"] .as-matrix-table tbody td:not(:first-child):not(:empty):not([style*="#ffffff"]):not([style*="255, 255, 255"]) {
-filter: brightness(0.84) saturate(0.92);
-}
-html[data-theme="dark"] .as-matrix-table tbody td:not(:first-child):not(:empty) div {
-color: #141720 !important;
-}
-html[data-theme="dark"] .as-matrix-table tbody td:first-child {
-background-color: #272b38 !important;
-color: #e6eaf2 !important;
-}
-html[data-theme="dark"] .as-matrix-table tbody td:first-child[class*="bg-[#fffbeb]"] {
-background-color: rgba(235, 69, 66, 0.16) !important;
-color: #f26c69 !important;
-}
-
-/* Giữ nền trắng tuyệt đối cho mã VietQR để camera quét chính xác */
-html[data-theme="dark"] .vietqr-img-el,
-html[data-theme="dark"] img[alt="VietQR"] {
-background-color: #ffffff !important;
-border-color: #ffffff !important;
-}
-
-/* Landscape & Portrait Overrides cho Dark Mode */
-html[data-theme="dark"] #ctp-shows-scroll-list .as-landscape-strip,
-html[data-theme="dark"] #owner-debt-scroll-list .as-debt-stats-strip,
-html[data-theme="dark"] .as-cb-stats-col,
-html[data-theme="dark"] .as-cb-sec-free,
-html[data-theme="dark"] .as-cb-sec-busy,
-html[data-theme="dark"] .as-ctp-bottom-bar {
-background-color: #272b38 !important;
-border-color: rgba(255, 255, 255, 0.08) !important;
-}
-html[data-theme="dark"] #ctp-shows-scroll-list .as-landscape-strip .as-stat-card,
-html[data-theme="dark"] #owner-debt-scroll-list .as-debt-stats-strip > .as-debt-stat-card,
-html[data-theme="dark"] .as-cb-stat-card {
-border-bottom-color: rgba(255, 255, 255, 0.07) !important;
-}
-html[data-theme="dark"] #app .as-ctp-inline-boss select {
-background-color: #2e3342 !important;
-color: #e6eaf2 !important;
-border-color: rgba(255, 255, 255, 0.12) !important;
-}
-
-/* Hover States dịu cho Dark Mode /
-html[data-theme="dark"] .hover:bg-slate-100:hover,
-html[data-theme="dark"] .hover:bg-slate-200:hover,
-html[data-theme="dark"] [class="hover:bg-[#f8f9fa]"]:hover,
-html[data-theme="dark"] [class*="hover:bg-[#f8fafc]"]:hover {
-background-color: #323746 !important;
+  window.addEventListener('resize', () => {
+    if (!isPhoneViewport()) setNavHidden(false);
+  }, { passive: true });
 }
