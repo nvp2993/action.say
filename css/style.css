@@ -40,7 +40,7 @@ display: inline-flex;
 align-items: center;
 }
 
-/* ================= 1. HEADER & BENTO SKIN ================= /
+/* ================= 1. HEADER & BENTO SKIN ================= */
 header.bg-slate-900 {
 background-color: rgba(255, 255, 255, 0.95) !important;
 backdrop-filter: blur(12px) !important;
@@ -49,13 +49,13 @@ border-bottom: 1px solid #e5e7eb !important;
 box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.04) !important;
 }
 header.bg-slate-900 span.text-white { color: #111827 !important; }
-header [class="bg-slate-800"] {
+header .bg-slate-800/90, header .bg-slate-800 {
 background-color: #f1f5f9 !important;
 border-color: #e2e8f0 !important;
 border-radius: 6px !important;
 }
 header button.text-slate-300 { color: #64748b !important; border-radius: 6px !important; }
-header [class*="bg-emerald-500/20"] {
+header .bg-emerald-500/20 {
 background-color: #ecfdf5 !important;
 color: #047857 !important;
 border: 1px solid #a7f3d0 !important;
@@ -89,14 +89,14 @@ border: 1px solid transparent; white-space: nowrap;
 width: 3.5px; height: 3.5px; border-radius: 999px; background: currentColor; display: inline-block;
 }
 
-/* ================= 2. BẢNG LỊCH SHOW & NÚT CHÍNH ================= /
-tr[class="bg-[#d9ead3]"], th[class*="bg-[#d9ead3]"], tr[class*="bg-[#f3f3f3]"], th[class*="bg-[#f3f3f3]"] {
+/* ================= 2. BẢNG LỊCH SHOW & NÚT CHÍNH ================= */
+tr.bg-[#d9ead3], th.bg-[#d9ead3], tr.bg-[#f3f3f3], th.bg-[#f3f3f3] {
 background-color: #f8fafc !important; color: #475569 !important; border-color: #e2e8f0 !important;
 }
-div[class*="bg-[#76a593]"] {
+div.bg-[#76a593] {
 background-color: #ffffff !important; color: #111827 !important; border-bottom: 1px solid #e2e8f0 !important;
 }
-th[class*="bg-[#ffd966]"] { background-color: #111827 !important; color: #ffffff !important; }
+th.bg-[#ffd966] { background-color: #111827 !important; color: #ffffff !important; }
 
 button.bg-indigo-600 {
 background-color: #111827 !important; border-color: #111827 !important; color: #ffffff !important; border-radius: 5px !important;
@@ -885,7 +885,7 @@ padding-bottom: 6px !important;
 .as-ctp-header-shell > * + * {
 margin-top: 5px !important;
 }
-.as-ctp-portrait-subbar > div[class*="lg:hidden"] {
+.as-ctp-portrait-subbar > div.lg:hidden {
 display: none !important;
 }
 .as-ctp-inline-boss select {
