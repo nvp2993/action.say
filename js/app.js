@@ -817,7 +817,12 @@ function dismissLiveMarqueeNow() {
     } catch {}
   }
   document.querySelectorAll('[data-live-marquee="true"]').forEach(node => {
-    node.style.display = 'none';
+    if (node.dataset.marqueeLeaving === '1') return;
+    node.dataset.marqueeLeaving = '1';
+    node.classList.add('as-live-marquee-leaving');
+    setTimeout(() => {
+      node.style.display = 'none';
+    }, 380);
   });
 }
 
