@@ -97,7 +97,7 @@ export function renderCrewBoardTabHtml() {
       style="font-family: var(--app-font); background-color: var(--bg-canvas); color: var(--text-primary); -webkit-font-smoothing: antialiased;"
       class="flex-1 flex flex-col min-h-0 min-w-0 text-xs tabular-nums"
     >
-      <!-- Thanh công cụ ngữ cảnh (Bo mềm đồng bộ giao diện mới) -->
+      <!-- Thanh công cụ ngữ cảnh -->
       <div style="background-color: var(--bg-surface); border-color: var(--border-subtle);" class="as-work-subbar border-b px-2.5 sm:px-3.5 py-2 shrink-0 flex items-center justify-between gap-2 min-h-[46px]">
         <button
           type="button"
@@ -113,6 +113,7 @@ export function renderCrewBoardTabHtml() {
         <div class="flex items-center justify-end min-w-0 flex-1">
           <div style="background-color: var(--bg-subtle);" class="inline-flex items-center h-8 rounded-[10px] overflow-hidden max-w-full px-1">
             <label
+              onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}"
               title="Chọn ngày bắt đầu"
               class="relative h-full px-2 sm:px-2.5 inline-flex items-center gap-1.5 cursor-pointer transition select-none"
             >
@@ -123,6 +124,7 @@ export function renderCrewBoardTabHtml() {
                 type="date"
                 aria-label="Từ ngày"
                 value="${escapeHtml(state.checkStart)}"
+                onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
                 onchange="appActions.setCheckDate('checkStart', this.value)"
                 class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
               />
@@ -131,6 +133,7 @@ export function renderCrewBoardTabHtml() {
             <span class="px-0.5 font-bold text-[11px] select-none shrink-0" style="color: var(--text-muted);">→</span>
 
             <label
+              onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}"
               title="Chọn ngày kết thúc"
               class="relative h-full px-2 sm:px-2.5 inline-flex items-center gap-1.5 cursor-pointer transition select-none"
             >
@@ -142,6 +145,7 @@ export function renderCrewBoardTabHtml() {
                 aria-label="Đến ngày"
                 min="${escapeHtml(state.checkStart)}"
                 value="${escapeHtml(state.checkEnd)}"
+                onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
                 onchange="appActions.setCheckDate('checkEnd', this.value)"
                 class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
               />
@@ -153,7 +157,7 @@ export function renderCrewBoardTabHtml() {
       <!-- Layout 2 cột đồng bộ trên Desktop / 1 cột Mobile -->
       <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)]">
         <!-- Sidebar Desktop -->
-        <aside style="background-color: var(--bg-subtle);" class="hidden lg:flex flex-col gap-3 p-3.5 overflow-y-auto custom-scroll">
+        <aside style="background-color: var(--bg-subtle);" class="hidden lg:flex flex-col gap-3 p-3.5 pb-[84px] overflow-y-auto custom-scroll">
           <div class="as-humind-card p-3.5 rounded-[16px] space-y-2.5 text-[11px]">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Tổng quan quân số</span>
