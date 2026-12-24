@@ -1,4 +1,4 @@
-import { doc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import { db, APP_ID } from '../config/firebase.js';
 import { state, triggerRender } from '../state/store.js';
 import { getMember, resolveDynamicLocationColor, showToast } from '../utils/helpers.js';
@@ -8,15 +8,37 @@ import { syncShowsToCloud } from './show.service.js';
 const MAX_ACTIVITY_LOGS = 500;
 const MAX_TRASH_SHOWS = 50;
 
+/**
+ * Chuẩn hóa map lockedMonths trước khi ghi lên Cloud:
+ * chỉ giữ lại các key đang thực sự khóa (true/1/'true'/'1'), loại bỏ hoàn toàn key đã mở khóa.
+ */
+function sanitizeLockedMonthsForCloud(raw) {
+  if (Array.isArray(raw)) {
+    return Array.from(new Set(raw.filter(Boolean).map(String)));
+  }
+  const clean = {};
+  if (raw && typeof raw === 'object') {
+    Object.entries(raw).forEach(([k, v]) => {
+      if (v === true || v === 1 || v === '1' || v === 'true') {
+        clean[k] = true;
+      }
+    });
+  }
+  return clean;
+}
+
 export async function pushAdminConfigToCloud() {
   if (!state.isAdminMode) return;
   const masterRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'app_single_doc', 'shows_master');
   const memberStylesMap = Object.fromEntries(
     (state.members || []).map(m => [m.id, { bg: m.bg, text: m.text, order: m.order }])
   );
-  await setDoc(masterRef, {
+  const cleanLockedMonths = sanitizeLockedMonthsForCloud(state.lockedMonths);
+  state.lockedMonths = cleanLockedMonths;
+
+  const payload = {
     visibleYears: state.visibleYears,
-    lockedMonths: state.lockedMonths,
+    lockedMonths: cleanLockedMonths,
     ctpRatesConfig: state.ctpRatesConfig,
     customColorRules: state.customColorRules,
     themeConfig: state.themeConfig,
@@ -26,7 +48,15 @@ export async function pushAdminConfigToCloud() {
     readonlyMaintenanceMode: Boolean(state.readonlyMaintenanceMode),
     memberStylesMap,
     updatedAt: Date.now()
-  }, { merge: true });
+  };
+
+  // Dùng updateDoc để thay thế nguyên field lockedMonths (tránh Firestore deep-merge giữ lại tháng đã mở khóa)
+  try {
+    await updateDoc(masterRef, payload);
+  } catch (err) {
+    // Fallback tạo mới document nếu chưa tồn tại trên Firestore
+    await setDoc(masterRef, payload, { merge: true });
+  }
 }
 
 export async function logStudioActivity(actionText) {
