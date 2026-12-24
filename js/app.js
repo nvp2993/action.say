@@ -287,9 +287,6 @@ function buildZaloTomorrowText() {
   return lines.join('\n');
 }
 
-/**
- * Modal Điểm danh ngày mai — phiên bản thanh thoát (Studio Pass nhẹ, không khối đen nặng)
- */
 function renderZaloTomorrowModalHtml() {
   if (!state.zaloTomorrowModal) return '';
   const tomorrowIso = getTomorrowISO();
@@ -406,9 +403,6 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/**
- * Nạp trước font Be Vietnam Pro các độ đậm để ảnh Canvas xuất ra sắc nét trên mọi trình duyệt
- */
 async function getPreviewFonts() {
   try {
     if (document.fonts?.load) {
@@ -486,10 +480,6 @@ function applyCustomLogoToDom() {
   if (appleIcon && appleIcon.getAttribute('href') !== logoSrc) appleIcon.href = logoSrc;
 }
 
-/**
- * Khóa màu chuẩn Safari (Light: #ea580c / Dark: #fb923c trong css/style.css)
- * Không cho themeConfig.primaryColor cũ (#0f766e) trên Cloud ghi đè inline lên --accent
- */
 function applyThemeConfigToDom() {
   const tc = state.themeConfig || {};
   const root = document.documentElement;
@@ -509,16 +499,6 @@ function applyThemeConfigToDom() {
   }
 }
 
-function scrollActiveMonthIntoView() {
-  const activeBtn = document.querySelector('.as-month-scroller .as-month-btn.active');
-  if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-    activeBtn.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
-  }
-}
-
-/**
- * Fix QA: Loại bỏ lịch bận cá nhân (!s.isPersonalBusy) để số trên quả chuông khớp 100% với Home và Modal Lịch giữ chỗ
- */
 function getBellAlertsCount() {
   const uid = state.currentUserId;
   if (!uid) return 0;
@@ -583,18 +563,12 @@ function downloadCanvasWithVietQrFallback(canvas, filename) {
   }
 }
 
-/**
- * Đo chiều rộng chuỗi có giãn khoảng cách chữ (tương thích mọi trình duyệt/iOS Safari)
- */
 function measureTrackedText(ctx, text, tracking = 0) {
   const chars = Array.from(String(text || ''));
   if (!chars.length) return 0;
   return chars.reduce((sum, ch, idx) => sum + ctx.measureText(ch).width + (idx < chars.length - 1 ? tracking : 0), 0);
 }
 
-/**
- * Vẽ chuỗi có giãn khoảng cách chữ theo căn lề left / center / right
- */
 function drawTrackedText(ctx, text, x, y, tracking = 0, align = 'left') {
   const chars = Array.from(String(text || ''));
   if (!chars.length) return;
@@ -609,9 +583,6 @@ function drawTrackedText(ctx, text, x, y, tracking = 0, align = 'left') {
   ctx.textAlign = prevAlign;
 }
 
-/**
- * Vẽ chữ chạy theo cung tròn (hỗ trợ con dấu tròn khi cần đổi kiểu)
- */
 function drawArcText(ctx, text, radius, centerAngle, tracking = 0.08, isBottom = false) {
   const chars = Array.from(String(text || ''));
   if (!chars.length) return;
@@ -633,9 +604,6 @@ function drawArcText(ctx, text, radius, centerAngle, tracking = 0.08, isBottom =
   ctx.restore();
 }
 
-/**
- * Ngắt dòng tự động theo pixel tối đa, hỗ trợ cả xuống dòng và chuỗi liền không dấu cách
- */
 function wrapCanvasTextLines(ctx, text, maxWidth) {
   const paragraphs = String(text ?? '').split(/\n+/);
   const lines = [];
@@ -671,17 +639,11 @@ function wrapCanvasTextLines(ctx, text, maxWidth) {
   return lines.length ? lines : ['-'];
 }
 
-/**
- * Lấy ngày hôm nay theo định dạng DD/MM/YYYY cho con dấu xác nhận
- */
 function getTodayDmyLabel() {
   const dt = new Date();
   return `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
 }
 
-/**
- * Vẽ badge trạng thái nhỏ dưới "Kỳ đối chiếu" ở góc phải Header
- */
 function drawExportStatusPill(ctx, rightX, topY, uiFont, statusObj) {
   const h = 22;
   const padX = 9;
@@ -712,9 +674,6 @@ function drawExportStatusPill(ctx, rightX, topY, uiFont, statusObj) {
   ctx.restore();
 }
 
-/**
- * Vẽ con dấu xác nhận "ĐÃ THANH TOÁN" màu xanh (mặc định kiểu chữ nhật 'rect', hỗ trợ thêm 'circle')
- */
 function drawPaidStampOnCanvas(ctx, cx, cy, uiFont, dateLabel, style = 'rect') {
   ctx.save();
   ctx.translate(cx, cy);
@@ -822,9 +781,6 @@ function drawPaidStampOnCanvas(ctx, cx, cy, uiFont, dateLabel, style = 'rect') {
   ctx.restore();
 }
 
-/**
- * Chia sẻ trực tiếp vào menu Lưu Ảnh trên iPhone/Android hoặc tải file PNG trên Desktop
- */
 async function shareOrDownloadExportCanvas(canvas, fileName, successMsg, failMsg) {
   try {
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -984,7 +940,6 @@ function renderApp() {
   state.welcomeSplashVisible = false;
 
   if (!state.authReady) {
-    // Giữ nguyên màn hình chờ Logo mượt mà từ index.html, tránh bị chớp màn hình
     if (document.getElementById('as-boot-splash')) {
       scheduleBroadcastAutoHide();
       return;
@@ -2429,7 +2384,6 @@ window.ctpActions = {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
 
-      // HEADER: Editorial Minimal
       ctx.fillStyle = '#0f766e';
       ctx.font = `700 10px ${ui}`;
       drawTrackedText(ctx, 'ACTION MEDIA × SAY STUDIOS', padX, 46, 1.8, 'left');
@@ -2493,7 +2447,6 @@ window.ctpActions = {
       ctx.lineTo(W - padX, headerBottomY);
       ctx.stroke();
 
-      // BẢNG
       ctx.fillStyle = '#64748b';
       ctx.font = `600 10.5px ${ui}`;
       let cx = padX;
@@ -2571,7 +2524,6 @@ window.ctpActions = {
         });
       }
 
-      // GHI CHÚ TRÁI + CON DẤU GIỮA + TỔNG PHẢI
       const baselineBottomY = summaryTopY + summaryH - 12;
       const noticeStartY = baselineBottomY - (noticeLines.length - 1) * 17;
       ctx.fillStyle = '#94a3b8';
@@ -2611,7 +2563,6 @@ window.ctpActions = {
         drawPaidStampOnCanvas(ctx, stampCx, stampCy, ui, getTodayDmyLabel(), 'rect');
       }
 
-      // VIETQR
       if (qrData) {
         ctx.save();
         ctx.strokeStyle = '#cbd5e1';
@@ -2661,7 +2612,6 @@ window.ctpActions = {
         ctx.restore();
       }
 
-      // FOOTER
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, contentBottomY, W, footerH);
       ctx.strokeStyle = '#eaedf1';
@@ -3283,7 +3233,6 @@ window.ownerActions = {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
 
-      // HEADER: Editorial Minimal
       ctx.fillStyle = '#0f766e';
       ctx.font = `700 10px ${ui}`;
       drawTrackedText(ctx, 'ACTION MEDIA × SAY STUDIOS', padX, 46, 1.8, 'left');
@@ -3341,7 +3290,6 @@ window.ownerActions = {
       ctx.lineTo(W - padX, headerBottomY);
       ctx.stroke();
 
-      // BẢNG (Cột cuối: CÒN LẠI)
       ctx.fillStyle = '#64748b';
       ctx.font = `600 10.5px ${ui}`;
       let cx = padX;
@@ -3427,7 +3375,6 @@ window.ownerActions = {
         });
       }
 
-      // GHI CHÚ TRÁI + CON DẤU GIỮA + TỔNG PHẢI
       const baselineBottomY = summaryTopY + summaryH - 12;
       const noticeStartY = baselineBottomY - (noticeLines.length - 1) * 17;
       ctx.fillStyle = '#94a3b8';
@@ -3477,7 +3424,6 @@ window.ownerActions = {
         drawPaidStampOnCanvas(ctx, stampCx, stampCy, ui, getTodayDmyLabel(), 'rect');
       }
 
-      // VIETQR
       if (qrData) {
         ctx.save();
         ctx.strokeStyle = '#cbd5e1';
@@ -3527,7 +3473,6 @@ window.ownerActions = {
         ctx.restore();
       }
 
-      // FOOTER
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, contentBottomY, W, footerH);
       ctx.strokeStyle = '#eaedf1';
@@ -3878,7 +3823,8 @@ window.adminProActions = {
       if (!state.lockedMonths || typeof state.lockedMonths !== 'object') {
         state.lockedMonths = {};
       }
-      const isCurLocked = Boolean(state.lockedMonths[key] || state.lockedMonths[paddedKey]);
+      const isTruthyLock = (v) => v === true || v === 1 || v === '1' || v === 'true';
+      const isCurLocked = isTruthyLock(state.lockedMonths[key]) || isTruthyLock(state.lockedMonths[paddedKey]);
       nextLocked = !isCurLocked;
       if (nextLocked) {
         state.lockedMonths[key] = true;
@@ -4141,13 +4087,6 @@ window.holdBellActions = {
   }
 };
 
-/**
- * =========================================================================
- * TÍNH NĂNG 1: BÁO LỊCH BẬN CÁ NHÂN (isPersonalBusy: true)
- * Không hiện trong DS Show, CTP, Công nợ hay BXH — chỉ cảnh báo lịch cho team
- * (Đã nâng cấp ô chọn ngày 1 dòng DD/MM/YYYY + icon lịch chuẩn iOS)
- * =========================================================================
- */
 function renderBusyModalHtml() {
   const bm = state.busyModal;
   if (!bm) return '';
@@ -4295,12 +4234,6 @@ window.busyActions = {
   }
 };
 
-/**
- * =========================================================================
- * TÍNH NĂNG 2: BÀN GIAO THÔNG TIN SHOW (COPY & SHARE ZALO 1 CHẠM)
- * Fix QA: Ưu tiên show chính thức gần nhất từ hôm nay trở đi, đẩy lịch giữ chỗ xuống cuối
- * =========================================================================
- */
 function getSortedHandoverShows() {
   const todayIso = getTodayISO();
   const list = (state.shows || []).filter(s => s && !s.isCancelled && !s.isPersonalBusy && s.startDate);
@@ -4586,74 +4519,6 @@ if (window.appActions && typeof dismissLiveMarqueeNow === 'function') {
   window.appActions.dismissLiveMarquee = dismissLiveMarqueeNow;
 }
 
-(() => {
-  let lastY = window.scrollY || 0;
-  let ticking = false;
-
-  function setNavHidden(hidden) {
-    const nav = document.querySelector('nav.fixed.bottom-0');
-    if (!nav) return;
-    nav.classList.toggle('as-nav-hidden-landscape', Boolean(hidden));
-  }
-
-  function onScrollOrTouch() {
-    const isLandscapeLow = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
-    if (!isLandscapeLow) {
-      setNavHidden(false);
-      lastY = window.scrollY || 0;
-      return;
-    }
-
-    const currentY = window.scrollY || document.documentElement.scrollTop || 0;
-    const delta = currentY - lastY;
-
-    if (currentY <= 8) {
-      setNavHidden(false);
-    } else if (delta > 6) {
-      setNavHidden(true);
-    } else if (delta < -6) {
-      setNavHidden(false);
-    }
-    lastY = currentY;
-  }
-
-  window.addEventListener('scroll', () => {
-    if (!ticking) {
-      window.requestAnimationFrame(() => {
-        onScrollOrTouch();
-        ticking = false;
-      });
-      ticking = true;
-    }
-  }, { passive: true });
-
-  window.addEventListener('resize', () => setNavHidden(false), { passive: true });
-})();
-
-(() => {
-  let lastCtpY = 0;
-  let ctpTicking = false;
-
-  document.addEventListener('scroll', (e) => {
-    const el = e.target;
-    if (!el || el.id !== 'ctp-shows-scroll-list' || state.activeTab !== 'ctp') return;
-    if (ctpTicking) return;
-    ctpTicking = true;
-
-    window.requestAnimationFrame(() => {
-      const curY = el.scrollTop || 0;
-      const delta = curY - lastCtpY;
-
-      if (curY <= 16) {
-        document.body.classList.remove('as-ctp-nav-hidden');
-      } else if (delta > 6) {
-        document.body.classList.add('as-ctp-nav-hidden');
-      } else if (delta < -6) {
-        document.body.classList.remove('as-ctp-nav-hidden');
-      }
-
-      lastCtpY = curY;
-      ctpTicking = false;
-    });
-  }, { capture: true, passive: true });
-})();
+/* Đã gỡ 2 IIFE listener scroll cũ (as-nav-hidden-landscape & as-ctp-nav-hidden)
+ * để nhường quyền hoàn toàn cho window.__asLandscapeAutoHideV4 trong js/ui/header.ui.js
+ */
