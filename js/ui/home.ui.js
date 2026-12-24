@@ -590,11 +590,48 @@ if (typeof window !== 'undefined' && !window.__asHomeHeroActionsBound) {
     },
     openVinylModal() {
       state.homeVinylModalOpen = true;
+      state.homeVinylListModalOpen = false;
       triggerHomeRerender();
       requestAnimationFrame(() => document.getElementById('as-vinyl-title-inp')?.focus());
     },
     closeVinylModal() {
       state.homeVinylModalOpen = false;
+      triggerHomeRerender();
+    },
+    openVinylListModal() {
+      state.homeVinylListModalOpen = true;
+      triggerHomeRerender();
+    },
+    closeVinylListModal() {
+      state.homeVinylListModalOpen = false;
+      triggerHomeRerender();
+    },
+    playVinylAt(idx) {
+      const tracks = getAllVinylTracks();
+      const safeIdx = Math.min(Math.max(0, Number(idx) || 0), Math.max(0, tracks.length - 1));
+      const tr = tracks[safeIdx];
+      state.homeVinylIdx = safeIdx;
+      const canEmbed = Boolean(parseMediaEmbed(tr?.url));
+      if (canEmbed) {
+        state.homeVinylActive = true;
+        state.homeVinylPlayerMin = false;
+        syncGlobalVinylPlayerDom();
+      } else if (tr?.url) {
+        state.homeVinylActive = false;
+        syncGlobalVinylPlayerDom();
+        window.open(tr.url, '_blank', 'noopener');
+      }
+      triggerHomeRerender();
+    },
+    async removeVinylTrack(trackId) {
+      if (!trackId) return;
+      const hs = getHeroSocialState();
+      const curList = Array.isArray(hs.vinylTracks) ? hs.vinylTracks : [];
+      const nextList = curList.filter(t => t && t.id !== trackId);
+      state.homeVinylIdx = 0;
+      await saveHeroSocialToCloud({ vinylTracks: nextList });
+      syncGlobalVinylPlayerDom();
+      showToast('Đã xóa bài khỏi danh sách');
       triggerHomeRerender();
     },
     async saveVinylTrack() {
@@ -1345,12 +1382,23 @@ function renderHero7ModesHtml({
     `;
   }
 
-  // ==================== 5. STUDIO VINYL (NGHE TRỰC TIẾP YOUTUBE / SPOTIFY TRÊN APP) ====================
+  // ==================== 5. STUDIO VINYL (NGHE TRỰC TIẾP YOUTUBE / SPOTIFY + PLAYLIST ĐÓNG GÓP) ====================
   if (mode === 'vinyl') {
     const tracks = getAllVinylTracks();
-    const tr = tracks[(Number(state.homeVinylIdx) || 0) % tracks.length] || DEFAULT_VINYL_TRACKS[0];
-    const embed = parseMediaEmbed(tr?.url);
-    const isPlaying = Boolean(state.homeVinylActive && embed);
+    const activeIdx = (Number(state.homeVinylIdx) || 0) % tracks.length;
+    const tr = tracks[activeIdx] || DEFAULT_VINYL_TRACKS[0];
+    const embedInfo = parseMediaEmbed(tr?.url);
+    const canEmbed = Boolean(embedInfo);
+    const isPlaying = Boolean(state.homeVinylActive) && canEmbed;
+
+    const sourceMeta = embedInfo?.provider === 'youtube'
+      ? { icon: 'fa-brands fa-youtube', label: 'YouTube' }
+      : embedInfo?.provider === 'spotify'
+        ? { icon: 'fa-brands fa-spotify', label: 'Spotify' }
+        : { icon: 'fa-solid fa-arrow-up-right-from-square', label: 'Mở bản gốc' };
+
+    // Lấy tối đa 3 bài trong danh sách để hiện cột giữa trên màn hình máy tính rộng
+    const queuePreview = tracks.slice(0, 3);
 
     return `
       ${HERO_STYLES_HTML}
@@ -1358,35 +1406,55 @@ function renderHero7ModesHtml({
         <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
           <div class="flex items-center justify-between gap-2 flex-nowrap">
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/10 text-orange-300 inline-flex items-center gap-1.5 truncate">
-              <i class="fa-solid fa-compact-disc text-[9.5px]"></i>
-              <span>Studio Vinyl · ${escapeHtml(tr.tag || 'Mix')}</span>
+              <i class="fa-solid fa-compact-disc ${isPlaying ? 'fa-spin' : ''} text-[9.5px]"></i>
+              <span>Studio Vinyl · ${escapeHtml(tr.tag || 'Chill')}</span>
             </span>
             ${switchToShowBtn}
           </div>
 
-          <div class="flex flex-row items-center justify-between gap-3 sm:gap-5 my-2">
-            <div class="min-w-0 flex-1 space-y-2">
+          <div class="flex items-center justify-between gap-3 sm:gap-6 my-2.5 lg:pl-5 xl:pl-8">
+            <div class="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
               <div class="text-[10.5px] sm:text-[11px] font-semibold text-zinc-400 truncate">${escapeHtml(tr.artist || 'Action × Say')}</div>
-              <h2 class="text-[17px] sm:text-[23px] font-black tracking-tight leading-[1.18] text-white line-clamp-2">
+              <h2 class="text-[17.5px] sm:text-[23px] font-black tracking-tight leading-tight text-white line-clamp-2">
                 ${escapeHtml(tr.title)}
               </h2>
-              <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
-                <button type="button" onclick="window.asHomeHeroActions?.toggleVinylPlay()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-3 sm:px-3.5 rounded-[9px] sm:rounded-[10px] border-0 text-white text-[10.5px] sm:text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 pt-1 flex-wrap">
+                <button type="button" onclick="window.asHomeHeroActions?.toggleVinylPlay()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-3 rounded-[9px] sm:rounded-[10px] border-0 text-white text-[10.5px] sm:text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
                   <i class="fa-solid ${isPlaying ? 'fa-stop' : 'fa-play'} text-[9.5px]"></i>
-                  <span>${isPlaying ? 'Dừng phát' : (embed ? 'Phát nhạc' : 'Mở nghe')}</span>
+                  <span>${isPlaying ? 'Dừng phát' : (canEmbed ? 'Phát nhạc' : 'Mở nghe')}</span>
                 </button>
-                <button type="button" onclick="window.asHomeHeroActions?.nextVinylTrack()" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] text-white text-[10.5px] sm:text-[11px] font-bold cursor-pointer inline-flex items-center gap-1.5">
+                <button type="button" onclick="window.asHomeHeroActions?.nextVinylTrack()" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.14);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-white text-[10.5px] sm:text-[11px] font-bold cursor-pointer inline-flex items-center gap-1">
                   <span>Đổi bài</span>
                   <i class="fa-solid fa-forward-step text-[9.5px]"></i>
                 </button>
-                <a href="${escapeHtml(tr.url)}" target="_blank" rel="noopener" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center gap-1 no-underline">
-                  <span>Nguồn</span>
-                  <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                <a href="${escapeHtml(tr.url)}" target="_blank" rel="noopener" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.14);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center gap-1.5 no-underline">
+                  <i class="${sourceMeta.icon} text-[10.5px]"></i>
+                  <span>${sourceMeta.label}</span>
                 </a>
               </div>
             </div>
 
-            <div onclick="window.asHomeHeroActions?.toggleVinylPlay()" title="${isPlaying ? 'Chạm đĩa để dừng' : 'Chạm đĩa để phát nhạc'}" class="shrink-0 cursor-pointer">
+            <!-- Cột giữa trên Desktop: Danh sách bài chọn nhanh -->
+            <div class="hidden xl:flex flex-col gap-1 w-[210px] shrink-0 pl-4 border-l border-white/10">
+              <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-zinc-500 mb-0.5">Danh sách phát</div>
+              ${queuePreview.map((item, idx) => {
+                const isCur = idx === activeIdx;
+                return `
+                  <button
+                    type="button"
+                    onclick="window.asHomeHeroActions?.playVinylAt(${idx})"
+                    class="w-full text-left px-2 py-1 rounded-[8px] border-0 cursor-pointer flex items-center gap-2 transition"
+                    style="background: ${isCur ? 'rgba(251,146,60,0.18)' : 'transparent'}; color: ${isCur ? '#fb923c' : '#d4d4d8'};"
+                  >
+                    <i class="fa-solid ${isCur && isPlaying ? 'fa-volume-high' : 'fa-play'} text-[8.5px] shrink-0"></i>
+                    <span class="text-[11px] font-bold truncate">${escapeHtml(item.title)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Đĩa Vinyl xoay nằm ngoài cùng bên phải -->
+            <div onclick="window.asHomeHeroActions?.toggleVinylPlay()" title="Chạm đĩa để phát / dừng nhạc" class="shrink-0 cursor-pointer">
               <div class="as-vinyl-disc ${isPlaying ? '' : 'is-paused'}">
                 <div class="as-vinyl-label"></div>
               </div>
@@ -1395,16 +1463,30 @@ function renderHero7ModesHtml({
 
           <div class="pt-2.5 flex items-center justify-between gap-2 border-t border-white/10">
             ${miniSwitcherHtml}
-            <button type="button" onclick="window.asHomeHeroActions?.openVinylModal()" class="text-[11px] font-extrabold text-orange-300 bg-transparent border-0 cursor-pointer shrink-0">+ Góp nhạc</button>
+            <div class="flex items-center gap-3 shrink-0">
+              <button type="button" onclick="window.asHomeHeroActions?.openVinylListModal()" class="text-[11px] font-bold text-zinc-300 hover:text-white bg-transparent border-0 cursor-pointer inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-list-ul text-[10px] text-orange-300"></i>
+                <span>Playlist (${tracks.length})</span>
+              </button>
+              <button type="button" onclick="window.asHomeHeroActions?.openVinylModal()" class="text-[11px] font-extrabold text-orange-300 bg-transparent border-0 cursor-pointer">+ Góp nhạc</button>
+            </div>
           </div>
         </div>
       </section>
     `;
   }
 
-  // ==================== 6. GÓC CHILL / THƯ GIÃN (CÂN ĐỐI 2 VẾ XOAY NGANG) ====================
+  // ==================== 6. GÓC CHILL / THƯ GIÃN (DỜI TEXT VÀO TRONG + SHOW KẾ TIẾP RÕ NGHĨA + HÌNH BÊN PHẢI NGOÀI CÙNG) ====================
   if (mode === 'chill') {
     const idea = CHILL_IDEAS[(Number(state.homeChillIdx) || 0) % CHILL_IDEAS.length];
+    const nextShowTimingText = !nextShow
+      ? 'Đang trống'
+      : myRunningToday
+        ? 'Hôm nay'
+        : nextDiff === 1
+          ? 'Ngày mai'
+          : `Còn ${nextDiff} ngày`;
+
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-chill h-full flex flex-col justify-between p-4 sm:p-5">
@@ -1417,7 +1499,7 @@ function renderHero7ModesHtml({
             ${switchToShowBtn}
           </div>
 
-          <div class="my-2 flex items-center justify-between gap-5">
+          <div class="my-2 flex items-center justify-between gap-4 sm:gap-6 lg:pl-5 xl:pl-8">
             <div class="min-w-0 flex-1 space-y-2">
               <h2 class="text-[20px] sm:text-[26px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
                 Thư giãn chút, <span style="color: var(--ok);">${escapeHtml(curMem.name)}</span>.
@@ -1436,17 +1518,59 @@ function renderHero7ModesHtml({
               </div>
             </div>
 
-            <!-- Vế phải cân bằng trên màn ngang / Desktop -->
-            <div class="hidden sm:flex flex-col items-end justify-center text-right shrink-0 pl-4 border-l" style="border-color: var(--border-subtle);">
-              <span class="text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">
-                ${nextShow ? 'Show kế tiếp' : 'Ekip sẵn sàng'}
-              </span>
-              <span class="text-[30px] font-black tracking-tight leading-none mt-1" style="color: var(--ok);">
-                ${nextShow ? (nextDiff <= 0 ? 'Nay' : `${String(nextDiff).padStart(2, '0')}n`) : freeCrewCount}
-              </span>
-              <span class="text-[11px] font-bold mt-1 max-w-[140px] truncate" style="color: var(--text-secondary);">
-                ${nextShow ? escapeHtml(formatLocationDisplay(nextShow.location)) : 'nhân sự rảnh'}
-              </span>
+            <!-- Cụm phải: Thông tin Show kế tiếp rõ nghĩa + Hình tách cà phê bên phải ngoài cùng -->
+            <div class="hidden sm:flex items-center gap-5 shrink-0">
+              <button
+                type="button"
+                onclick="window.asHomeHeroActions?.setMode('show')"
+                class="text-right pl-4 border-l bg-transparent border-y-0 border-r-0 cursor-pointer transition hover:opacity-85"
+                style="border-color: var(--border-subtle);"
+              >
+                <div class="text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Show kế tiếp</div>
+                <div class="text-[21px] sm:text-[24px] font-black leading-tight mt-0.5 whitespace-nowrap" style="color: var(--ok);">
+                  ${escapeHtml(nextShowTimingText)}
+                </div>
+                <div class="text-[11px] font-bold truncate max-w-[136px] mt-0.5" style="color: var(--text-secondary);">
+                  ${nextShow ? escapeHtml(formatLocationDisplay(nextShow.location)) : 'Chưa có lịch mới'}
+                </div>
+              </button>
+
+              <!-- Hình minh họa tách cà phê nóng bốc khói bên phải ngoài cùng -->
+              <div
+                onclick="window.asHomeHeroActions?.nextChillIdea()"
+                title="Chạm tách cà phê để đổi gợi ý"
+                class="hidden lg:flex items-center justify-center shrink-0 cursor-pointer select-none transition hover:scale-105 active:scale-95"
+              >
+                <svg viewBox="0 0 156 124" fill="none" class="w-[106px] xl:w-[122px] h-auto drop-shadow-[0_12px_22px_rgba(16,185,129,0.22)]">
+                  <defs>
+                    <radialGradient id="asChillGlow" cx="50%" cy="55%" r="50%">
+                      <stop offset="0%" stop-color="#34d399" stop-opacity="0.34"/>
+                      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="asCupGrad" x1="36" y1="48" x2="114" y2="104" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#10b981"/>
+                      <stop offset="100%" stop-color="#047857"/>
+                    </linearGradient>
+                    <linearGradient id="asCoffeeTop" x1="44" y1="44" x2="104" y2="58" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#92400e"/>
+                      <stop offset="100%" stop-color="#451a03"/>
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="78" cy="68" rx="64" ry="44" fill="url(#asChillGlow)"/>
+                  <path class="as-bday-smoke" d="M60 36 C56 26 65 20 61 11" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/>
+                  <path class="as-bday-smoke" d="M76 33 C72 22 82 16 78 6" stroke="#10b981" stroke-width="2.6" stroke-linecap="round" style="animation-delay:-0.5s;"/>
+                  <path class="as-bday-smoke" d="M92 36 C88 26 97 20 93 11" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" style="animation-delay:-1s;"/>
+                  <ellipse cx="76" cy="108" rx="52" ry="9" fill="rgba(6, 95, 70, 0.16)"/>
+                  <ellipse cx="76" cy="104" rx="46" ry="7.5" fill="#ffffff" fill-opacity="0.92"/>
+                  <path d="M108 58 C126 58 128 84 106 87" stroke="#059669" stroke-width="7.5" stroke-linecap="round"/>
+                  <path d="M40 50 H112 L106 90 C104 99 95 104 76 104 C57 104 48 99 46 90 Z" fill="url(#asCupGrad)"/>
+                  <ellipse cx="76" cy="50" rx="36" ry="8" fill="#ecfdf5"/>
+                  <ellipse cx="76" cy="51" rx="30" ry="5.5" fill="url(#asCoffeeTop)"/>
+                  <path d="M51 60 L54 88" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.28"/>
+                  <circle cx="24" cy="76" r="4" fill="#34d399" opacity="0.45"/>
+                  <circle cx="134" cy="44" r="3" fill="#38bdf8" opacity="0.5"/>
+                </svg>
+              </div>
             </div>
           </div>
 
@@ -1459,21 +1583,26 @@ function renderHero7ModesHtml({
     `;
   }
 
-  // ==================== 7. THẺ SHOW SẮP TỚI (TỐI GIẢN TUYỆT ĐỐI — BỎ ĐỐI TÁC, CHỦ SHOW, VAI TRÒ & LẶP NGÀY) ====================
-  const backLabels = {
-    birthday: { icon: 'fa-cake-candles', text: 'Sinh nhật' },
-    boom: { icon: 'fa-bolt', text: 'Nổ Show' },
-    notes: { icon: 'fa-comment-dots', text: 'Notes' },
-    passport: { icon: 'fa-map-location-dot', text: 'Passport' },
-    vinyl: { icon: 'fa-compact-disc', text: 'Vinyl' },
-    chill: { icon: 'fa-mug-hot', text: 'Góc Chill' }
+  // ==================== 7. THẺ SHOW SẮP TỚI (DỜI TEXT VÀO TRONG + HÌNH CINEMA BÊN PHẢI NGOÀI CÙNG) ====================
+  const backMetaMap = {
+    birthday: { icon: 'fa-cake-candles', label: 'Sinh nhật' },
+    boom: { icon: 'fa-bolt', label: 'Nổ Show' },
+    notes: { icon: 'fa-comment-dots', label: 'Notes' },
+    passport: { icon: 'fa-map-location-dot', label: 'Passport' },
+    vinyl: { icon: 'fa-compact-disc', label: 'Vinyl' },
+    chill: { icon: 'fa-mug-hot', label: 'Góc Chill' }
   };
-  const backMeta = backLabels[lastFunMode] || { icon: 'fa-arrow-left', text: 'Quay lại' };
+  const backMeta = backMetaMap[lastFunMode] || { icon: 'fa-sparkles', label: 'Quay lại' };
   const backBtnHtml = `
-    <button type="button" onclick="window.asHomeHeroActions?.setMode('${escapeHtml(lastFunMode)}')" style="background-color: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border-subtle);" class="h-7 px-2.5 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
-      <i class="fa-solid fa-arrow-left text-[9px]"></i>
+    <button
+      type="button"
+      onclick="window.asHomeHeroActions?.setMode('${escapeHtml(lastFunMode)}')"
+      style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);"
+      class="h-7 px-2.5 rounded-full text-[10px] font-extrabold cursor-pointer inline-flex items-center gap-1.5 shrink-0 transition active:scale-95"
+    >
+      <i class="fa-solid fa-arrow-left text-[9px]" style="color: var(--text-muted);"></i>
       <i class="fa-solid ${backMeta.icon} text-[9.5px]" style="color: var(--accent);"></i>
-      <span>${backMeta.text}</span>
+      <span>${escapeHtml(backMeta.label)}</span>
     </button>
   `;
 
@@ -1484,18 +1613,15 @@ function renderHero7ModesHtml({
         <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
           <div class="flex items-center justify-between gap-2">
             ${backBtnHtml}
-            <span class="text-[10.5px] font-bold" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))}</span>
+            <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-7 px-3 rounded-full border-0 text-[10.5px] font-extrabold text-white cursor-pointer">+ Nổ show</button>
           </div>
-          <div class="my-4 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-[18px] font-black" style="color: var(--text-primary);">Chưa có show sắp tới</div>
-              <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Tranh thủ nghỉ ngơi hoặc lên kèo mới cho ekip.</div>
-            </div>
-            <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-9 px-4 rounded-[11px] border-0 text-white text-[11.5px] font-extrabold cursor-pointer shrink-0">+ Nổ show</button>
+          <div class="my-auto py-3 text-center space-y-1">
+            <div class="text-[16px] font-extrabold" style="color: var(--text-primary);">Hiện bạn chưa có lịch show sắp tới</div>
+            <div class="text-[11.5px]" style="color: var(--text-muted);">Bấm + Nổ show hoặc xem lịch toàn ekip ở bảng dưới.</div>
           </div>
-          <div class="pt-2.5 flex items-center justify-between" style="border-top: 1px solid var(--border-subtle);">
+          <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
             ${miniSwitcherHtml}
-            <span class="text-[10.5px] font-semibold" style="color: var(--text-muted);">${freeCrewCount} NS rảnh hôm nay</span>
+            <button type="button" onclick="appActions.setTab('shows')" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer" style="color: var(--accent);">Xem toàn bộ lịch →</button>
           </div>
         </div>
       </section>
@@ -1532,8 +1658,8 @@ function renderHero7ModesHtml({
           </button>
         </div>
 
-        <!-- Thân tối giản: bỏ Đối tác, bỏ Vai trò, bỏ Chủ show -->
-        <div class="my-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-5">
+        <!-- Thân tối giản: dời text trái vào trong + cụm Đếm ngược/nút + Hình máy quay Cinema bên phải ngoài cùng -->
+        <div class="my-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-5 lg:pl-5 xl:pl-8">
           <div class="min-w-0 flex-1 space-y-1.5">
             <h2 onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[21px] sm:text-[28px] font-black tracking-tight leading-[1.12] truncate cursor-pointer" style="color: var(--text-primary);">
               ${escapeHtml(formatLocationDisplay(sh.location))}
@@ -1550,29 +1676,64 @@ function renderHero7ModesHtml({
             </div>
           </div>
 
-          <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-            <div class="text-left sm:text-right leading-none">
-              <div class="text-[9px] sm:text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">
-                ${brief.callTime ? 'Giờ có mặt' : (isRunning ? 'Trạng thái' : 'Đếm ngược')}
+          <div class="flex items-center gap-5 shrink-0">
+            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 w-full sm:w-auto shrink-0">
+              <div class="text-left sm:text-right leading-none">
+                <div class="text-[9px] sm:text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">
+                  ${brief.callTime ? 'Giờ có mặt' : (isRunning ? 'Trạng thái' : 'Đếm ngược')}
+                </div>
+                <div class="text-[22px] sm:text-[32px] font-black tracking-tight mt-0.5" style="color: var(--text-primary);">
+                  ${brief.callTime ? escapeHtml(brief.callTime) : (isRunning ? 'Hôm nay' : (diffDays === 1 ? 'Ngày mai' : `${String(Math.max(0, diffDays)).padStart(2, '0')} ngày`))}
+                </div>
               </div>
-              <div class="text-[22px] sm:text-[32px] font-black tracking-tight mt-0.5" style="color: var(--text-primary);">
-                ${brief.callTime ? escapeHtml(brief.callTime) : (isRunning ? 'Hôm nay' : `${String(Math.max(0, diffDays)).padStart(2, '0')} ngày`)}
+
+              <div class="flex items-center gap-1.5">
+                ${hasCallSheet ? `
+                  <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
+                  ${telHref ? `<a href="${escapeHtml(telHref)}" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Gọi</a>` : ''}
+                  <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] border-0 text-[10.5px] sm:text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
+                ` : `
+                  ${isOwnerOfShow ? `
+                    <button type="button" onclick="appActions.openCallSheetFromHome('${escapeHtml(sh.id)}')" style="background-color: var(--bg-subtle); color: var(--accent); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-extrabold cursor-pointer">+ Call Sheet</button>
+                  ` : `
+                    <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
+                  `}
+                  <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] border-0 text-[10.5px] sm:text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
+                `}
               </div>
             </div>
 
-            <div class="flex items-center gap-1.5">
-              ${hasCallSheet ? `
-                <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
-                ${telHref ? `<a href="${escapeHtml(telHref)}" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Gọi</a>` : ''}
-                <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] border-0 text-[10.5px] sm:text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
-              ` : `
-                ${isOwnerOfShow ? `
-                  <button type="button" onclick="appActions.openCallSheetFromHome('${escapeHtml(sh.id)}')" style="background-color: var(--bg-subtle); color: var(--accent); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-extrabold cursor-pointer">+ Call Sheet</button>
-                ` : `
-                  <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
-                `}
-                <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] border-0 text-[10.5px] sm:text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
-              `}
+            <!-- Hình minh họa máy quay Cinema đặt ngoài cùng bên phải trên Desktop -->
+            <div class="hidden xl:flex items-center justify-center shrink-0 select-none pointer-events-none pl-2 border-l" style="border-color: var(--border-subtle);">
+              <svg viewBox="0 0 184 116" fill="none" class="w-[144px] h-auto drop-shadow-[0_12px_22px_rgba(234,88,12,0.16)]">
+                <defs>
+                  <radialGradient id="asShowCamGlow" cx="50%" cy="54%" r="50%">
+                    <stop offset="0%" stop-color="#f97316" stop-opacity="0.28"/>
+                    <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+                  </radialGradient>
+                  <linearGradient id="asCamBody" x1="28" y1="38" x2="122" y2="96" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#27272a"/>
+                    <stop offset="100%" stop-color="#141418"/>
+                  </linearGradient>
+                  <linearGradient id="asCamAccent" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fb923c"/>
+                    <stop offset="100%" stop-color="#dc2626"/>
+                  </linearGradient>
+                </defs>
+                <ellipse cx="92" cy="64" rx="74" ry="44" fill="url(#asShowCamGlow)"/>
+                <path d="M16 28 V18 H26 M158 18 H168 V28 M168 90 V100 H158 M26 100 H16 V90" stroke="#f97316" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+                <ellipse cx="90" cy="100" rx="54" ry="6.5" fill="rgba(20,20,22,0.12)"/>
+                <path d="M52 44 V32 C52 29 54 27 57 27 H90 C93 27 95 29 95 32 V44" stroke="#3f3f46" stroke-width="6" stroke-linecap="round"/>
+                <rect x="34" y="42" width="84" height="52" rx="13" fill="url(#asCamBody)"/>
+                <circle class="as-show-dot-pulse" cx="48" cy="55" r="3.8" fill="#ef4444"/>
+                <rect x="57" y="53" width="22" height="4" rx="2" fill="#ffffff" opacity="0.22"/>
+                <rect x="44" y="68" width="44" height="16" rx="5" fill="#ffffff" opacity="0.08"/>
+                <rect x="116" y="50" width="16" height="36" rx="4" fill="#3f3f46"/>
+                <path d="M132 52 L152 44 V92 L132 84 Z" fill="url(#asCamAccent)"/>
+                <ellipse cx="152" cy="68" rx="4.5" ry="22" fill="#18181b" opacity="0.35"/>
+                <circle cx="101" cy="68" r="11" fill="#18181b" stroke="#fb923c" stroke-width="2.4"/>
+                <circle cx="98.5" cy="65.5" r="3" fill="#38bdf8" opacity="0.85"/>
+              </svg>
             </div>
           </div>
         </div>
@@ -1651,6 +1812,90 @@ function renderHeroModalsHtml(uid) {
           <div class="flex items-center gap-2 pt-1">
             <button type="button" onclick="window.asHomeHeroActions?.closeVinylModal()" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-9 px-4 rounded-[11px] border-0 text-[12px] font-bold cursor-pointer">Hủy</button>
             <button type="button" onclick="window.asHomeHeroActions?.saveVinylTrack()" style="background: var(--accent-grad);" class="flex-1 h-9 rounded-[11px] border-0 text-white font-extrabold text-[12px] cursor-pointer">Thêm &amp; Phát</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (state.homeVinylListModalOpen) {
+    const tracks = getAllVinylTracks();
+    const activeIdx = (Number(state.homeVinylIdx) || 0) % tracks.length;
+    const isPlaying = Boolean(state.homeVinylActive);
+    const customCount = tracks.filter(t => !String(t.id || '').startsWith('def_')).length;
+
+    out += `
+      <div onclick="window.asHomeHeroActions?.closeVinylListModal()" class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default);" class="as-sheet-slide-up w-full max-w-[440px] max-h-[82dvh] rounded-[22px] overflow-hidden flex flex-col shadow-2xl">
+          <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-5 py-3.5 border-b flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <div class="font-extrabold text-[14px] inline-flex items-center gap-2">
+                <i class="fa-solid fa-compact-disc" style="color: var(--accent);"></i>
+                <span>Playlist Studio Vinyl (${tracks.length})</span>
+              </div>
+              <div class="text-[10.5px] mt-0.5" style="color: var(--text-muted);">${customCount} bài anh em đóng góp · ${DEFAULT_VINYL_TRACKS.length} kênh mặc định</div>
+            </div>
+            <button type="button" onclick="window.asHomeHeroActions?.closeVinylListModal()" style="background-color: var(--bg-surface); color: var(--text-secondary);" class="w-8 h-8 rounded-full border-0 text-xs cursor-pointer shrink-0"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+
+          <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-1.5">
+            ${tracks.map((item, idx) => {
+              const isCur = idx === activeIdx;
+              const isCustom = !String(item.id || '').startsWith('def_');
+              const canDelete = isCustom && (item.addedBy === uid || state.isAdminMode);
+              const emb = parseMediaEmbed(item.url);
+              const provIcon = emb?.provider === 'youtube' ? 'fa-brands fa-youtube' : emb?.provider === 'spotify' ? 'fa-brands fa-spotify' : 'fa-solid fa-arrow-up-right-from-square';
+              return `
+                <div
+                  style="background-color: ${isCur ? 'var(--accent-soft)' : 'var(--bg-subtle)'}; border: 1px solid ${isCur ? 'var(--accent)' : 'transparent'};"
+                  class="rounded-[13px] px-3 py-2.5 flex items-center justify-between gap-2.5"
+                >
+                  <button
+                    type="button"
+                    onclick="window.asHomeHeroActions?.playVinylAt(${idx})"
+                    class="flex items-center gap-2.5 min-w-0 flex-1 bg-transparent border-0 p-0 text-left cursor-pointer"
+                  >
+                    <span
+                      style="background: ${isCur ? 'var(--accent-grad)' : 'var(--bg-surface)'}; color: ${isCur ? '#ffffff' : 'var(--text-secondary)'};"
+                      class="w-8 h-8 rounded-full inline-flex items-center justify-center text-[10.5px] shrink-0"
+                    >
+                      <i class="fa-solid ${isCur && isPlaying ? 'fa-volume-high' : 'fa-play'}"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[12px] font-extrabold truncate" style="color: ${isCur ? 'var(--accent)' : 'var(--text-primary)'};">${escapeHtml(item.title)}</div>
+                      <div class="text-[10px] truncate mt-0.5" style="color: var(--text-muted);">
+                        ${escapeHtml(item.artist || 'Action × Say')}${item.tag ? ` · ${escapeHtml(item.tag)}` : ''}
+                      </div>
+                    </div>
+                  </button>
+
+                  <div class="flex items-center gap-1 shrink-0">
+                    <a
+                      href="${escapeHtml(item.url)}"
+                      target="_blank"
+                      rel="noopener"
+                      title="Mở link gốc"
+                      style="background-color: var(--bg-surface); color: var(--text-secondary);"
+                      class="w-7 h-7 rounded-[8px] inline-flex items-center justify-center text-[11px] no-underline"
+                    ><i class="${provIcon}"></i></a>
+                    ${canDelete ? `
+                      <button
+                        type="button"
+                        onclick="window.asHomeHeroActions?.removeVinylTrack('${escapeHtml(item.id)}')"
+                        title="Xóa bài này"
+                        style="background-color: var(--danger-soft); color: var(--danger);"
+                        class="w-7 h-7 rounded-[8px] border-0 inline-flex items-center justify-center text-[10.5px] cursor-pointer"
+                      ><i class="fa-solid fa-trash-can"></i></button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-4 py-3 border-t flex items-center gap-2 shrink-0">
+            <button type="button" onclick="window.asHomeHeroActions?.openVinylModal()" style="background: var(--accent-grad);" class="flex-1 h-9 rounded-[11px] border-0 text-white font-extrabold text-[12px] cursor-pointer">+ Góp nhạc mới</button>
+            <button type="button" onclick="window.asHomeHeroActions?.closeVinylListModal()" style="background-color: var(--bg-surface); color: var(--text-primary);" class="h-9 px-4 rounded-[11px] border-0 text-[12px] font-bold cursor-pointer">Đóng</button>
           </div>
         </div>
       </div>
