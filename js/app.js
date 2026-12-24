@@ -18,7 +18,7 @@ import {
   getMemberExtrasForShow
 } from './services/finance.service.js';
 import { pushAdminConfigToCloud, logStudioActivity, applyColorsToAllShows, saveOfficialLegalName, exportFullJsonBackup } from './services/admin.service.js';
-import { getTodayISO, getMember, getShowDays, resolveDynamicLocationColor, playStudioSound, showToast, formatDayMonth, formatCompactMoneyPlain, buildVietQrUrl, escapeHtml, expandContiguousDates, isContiguousIsoList, getShowActiveDates } from './utils/helpers.js';
+import { getTodayISO, getMember, getShowDays, resolveDynamicLocationColor, playStudioSound, showToast, formatDayMonth, formatCompactMoneyPlain, buildVietQrUrl, escapeHtml, expandContiguousDates, isContiguousIsoList, getShowActiveDates, formatShowDatesSmart } from './utils/helpers.js';
 import { exportShowToAppleCalendar } from './utils/export.js';
 import { initPullToRefresh } from './utils/pullToRefresh.js';
 import { getMatrixData } from './ui/matrix.ui.js';
@@ -931,6 +931,39 @@ function scheduleLiveMarqueeAutoHide() {
   }, 15000);
 }
 
+/**
+ * Lấy danh sách ngày đang chọn trong Modal Nổ Show (hỗ trợ cả 3 chế độ single / range / split)
+ */
+function resolveFormActiveDates(f) {
+  if (!f) return [];
+  if (f.dateMode === 'split') {
+    return Array.from(new Set((f.activeDates || []).filter(Boolean))).sort();
+  }
+  if (f.dateMode === 'single') {
+    return f.startDate ? [f.startDate] : [];
+  }
+  return expandContiguousDates(f.startDate, f.endDate || f.startDate);
+}
+
+/**
+ * Tìm danh sách tháng đã khóa sổ trong mảng ngày ISO
+ */
+function findLockedMonthLabels(dateList) {
+  const labels = [];
+  const seen = new Set();
+  (dateList || []).forEach(dIso => {
+    const [y, m] = String(dIso || '').split('-').map(Number);
+    if (y && m && isYearMonthLocked(y, m)) {
+      const lbl = `Tháng ${m}/${y}`;
+      if (!seen.has(lbl)) {
+        seen.add(lbl);
+        labels.push(lbl);
+      }
+    }
+  });
+  return labels;
+}
+
 function renderApp() {
   const root = document.getElementById('app');
   if (!root) return;
@@ -1033,8 +1066,9 @@ function renderApp() {
 }
 
 registerRenderer(renderApp);
-
+window.renderApp = renderApp;
 window.state = state;
+
 window.appActions = {
   checkMaintenanceStatus() {
     if (!state.readonlyMaintenanceMode) {
@@ -1070,9 +1104,7 @@ window.appActions = {
   toggleMemberDateInForm(mid, isoStr) {
     const f = state.formModal;
     if (!f || !mid || !isoStr) return;
-    const allDates = f.dateMode === 'split'
-      ? Array.from(new Set(f.activeDates || [])).sort()
-      : expandContiguousDates(f.startDate, f.endDate || f.startDate);
+    const allDates = resolveFormActiveDates(f);
     if (!f.memberDates || typeof f.memberDates !== 'object') f.memberDates = {};
 
     const current = Array.isArray(f.memberDates[mid]) && f.memberDates[mid].length > 0
@@ -1444,7 +1476,8 @@ window.appActions = {
     renderApp();
   },
   setTab(tab) {
-    document.body.classList.remove('as-ctp-nav-hidden');
+    window.asResetNavVisibility?.();
+    document.body.classList.remove('as-ctp-nav-hidden', 'as-nav-hidden-landscape');
     const order = ['home', 'shows', 'matrix', 'free_finder', 'ctp', 'owner_stats'];
     const prevIdx = order.indexOf(state.activeTab);
     const nextIdx = order.indexOf(tab);
@@ -1456,7 +1489,28 @@ window.appActions = {
     state.activeTab = tab;
     requestAnimationFrame(() => renderApp());
   },
-  setHomeSelectedDate(iso) { state.homeSelectedDate = iso; renderApp(); },
+  setHomeSelectedDate(iso) {
+    state.homeSelectedDate = iso;
+    const parts = String(iso || '').split('-').map(Number);
+    if (parts.length === 3 && parts[0] && parts[1]) {
+      state.homeCalYear = parts[0];
+      state.homeCalMonth = parts[1];
+    }
+    renderApp();
+  },
+  setHomeCalendarMonth(year, month) {
+    state.homeCalYear = Number(year);
+    state.homeCalMonth = Number(month);
+    renderApp();
+  },
+  goHomeToday() {
+    const today = getTodayISO();
+    const parts = today.split('-').map(Number);
+    state.homeSelectedDate = today;
+    state.homeCalYear = parts[0];
+    state.homeCalMonth = parts[1];
+    renderApp();
+  },
   toggleHomeFreeDrawer() { state.homeFreeDrawerOpen = !state.homeFreeDrawerOpen; renderApp(); },
   toggleHomeAlertsExpanded() {
     state.homeAlertsExpanded = state.homeAlertsExpanded === false ? true : false;
@@ -1494,10 +1548,10 @@ window.appActions = {
     const d = date || getTodayISO();
     state.formModal = {
       mode: 'add', showId: null, location: '', partner: '', hidePartner: false,
-      dateMode: 'range', startDate: d, endDate: d, activeDates: [d], splitPickerCursor: d,
+      dateMode: 'single', startDate: d, endDate: d, activeDates: [d], splitPickerCursor: d,
       memberIds: [memId || state.currentUserId], roles: {}, externalCrew: [],
       ownerId: state.currentUserId, creatorId: state.currentUserId, error: '',
-      step: 1, _animateIn: true
+      step: 1, saving: false, successSummary: null, _animateIn: true
     };
     renderApp();
   },
@@ -1507,10 +1561,11 @@ window.appActions = {
     state.detailShowId = null;
     const existingDates = getShowActiveDates(sh);
     const isSplit = !isContiguousIsoList(existingDates);
+    const initDateMode = isSplit ? 'split' : (existingDates.length <= 1 ? 'single' : 'range');
     state.formModal = {
       mode: 'edit', showId: sh.id, stt: sh.stt, location: sh.location,
       partner: sh.partner || '', hidePartner: !!sh.hidePartner,
-      dateMode: isSplit ? 'split' : 'range',
+      dateMode: initDateMode,
       startDate: existingDates[0] || sh.startDate,
       endDate: existingDates[existingDates.length - 1] || sh.endDate,
       activeDates: existingDates,
@@ -1522,22 +1577,31 @@ window.appActions = {
         roles: Array.isArray(p?.roles) ? [...p.roles] : []
       })),
       ownerId: sh.ownerId, creatorId: sh.creatorId || sh.ownerId, error: '',
-      step: 1, _animateIn: true
+      step: 1, saving: false, successSummary: null, _animateIn: true
     };
     renderApp();
   },
   goToFormStep(targetStep) {
     const f = state.formModal;
-    if (!f) return;
-    const nextStep = Math.min(4, Math.max(1, Number(targetStep) || 1));
-    if (nextStep > 1 && !String(f.location || '').trim()) {
-      f.step = 1;
-      f.error = 'Vui lòng nhập địa điểm!';
-      renderApp();
-      requestAnimationFrame(() => {
-        document.getElementById('as-form-location-input')?.focus();
-      });
-      return;
+    if (!f || f.saving) return;
+    const nextStep = Math.min(3, Math.max(1, Number(targetStep) || 1));
+    if (nextStep > 1) {
+      if (!String(f.location || '').trim()) {
+        f.step = 1;
+        f.error = 'Vui lòng nhập địa điểm!';
+        renderApp();
+        requestAnimationFrame(() => {
+          document.getElementById('as-form-location-input')?.focus();
+        });
+        return;
+      }
+      const lockedLabels = findLockedMonthLabels(resolveFormActiveDates(f));
+      if (lockedLabels.length > 0) {
+        f.step = 1;
+        f.error = `${lockedLabels.join(', ')} đã khóa sổ!`;
+        renderApp();
+        return;
+      }
     }
     f.error = '';
     f.step = nextStep;
@@ -1545,22 +1609,32 @@ window.appActions = {
   },
   setFormDateMode(mode) {
     const f = state.formModal;
-    if (!f) return;
-    f.dateMode = mode === 'split' ? 'split' : 'range';
-    if (f.dateMode === 'split') {
+    if (!f || f.saving) return;
+    const nextMode = mode === 'split' ? 'split' : mode === 'single' ? 'single' : 'range';
+    f.dateMode = nextMode;
+    if (nextMode === 'single') {
+      const baseDate = f.startDate || (Array.isArray(f.activeDates) && f.activeDates[0]) || getTodayISO();
+      f.startDate = baseDate;
+      f.endDate = baseDate;
+      f.activeDates = [baseDate];
+    } else if (nextMode === 'split') {
       if (!Array.isArray(f.activeDates) || !f.activeDates.length) {
         f.activeDates = expandContiguousDates(f.startDate, f.endDate || f.startDate);
       }
       f.splitPickerCursor = f.activeDates[f.activeDates.length - 1] || f.startDate || getTodayISO();
     } else {
       const sorted = Array.from(new Set(f.activeDates || [])).sort();
-      if (sorted.length) { f.startDate = sorted[0]; f.endDate = sorted[sorted.length - 1]; }
+      if (sorted.length) {
+        f.startDate = sorted[0];
+        f.endDate = sorted[sorted.length - 1];
+      }
     }
+    f.error = '';
     renderApp();
   },
   toggleSplitDateInForm(isoStr) {
     const f = state.formModal;
-    if (!f || !isoStr) return;
+    if (!f || !isoStr || f.saving) return;
     const set = new Set(Array.isArray(f.activeDates) ? f.activeDates : []);
     if (set.has(isoStr)) {
       if (set.size <= 1) return showToast('Show phải có ít nhất 1 ngày chạy!', 'error');
@@ -1573,6 +1647,7 @@ window.appActions = {
     f.startDate = sorted[0];
     f.endDate = sorted[sorted.length - 1];
     f.splitPickerCursor = isoStr;
+    f.error = '';
     renderApp();
   },
   shiftSplitCalendarMonth(delta) {
@@ -1584,10 +1659,14 @@ window.appActions = {
     f.splitPickerCursor = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-01`;
     renderApp();
   },
-  closeFormModal() { state.formModal = null; renderApp(); },
+  closeFormModal() {
+    if (state.formModal?.saving) return;
+    state.formModal = null;
+    renderApp();
+  },
   updateFormField(k, v) {
     const f = state.formModal;
-    if (!f) return;
+    if (!f || f.saving) return;
     f[k] = v;
 
     if (k === 'location' && f.error && String(v || '').trim()) {
@@ -1597,7 +1676,10 @@ window.appActions = {
     }
 
     if (k === 'startDate' && v) {
-      if (!f.endDate || f.endDate < v) {
+      if (f.dateMode === 'single') {
+        f.endDate = v;
+        f.activeDates = [v];
+      } else if (!f.endDate || f.endDate < v) {
         f.endDate = v;
       } else if (f._prevStartDate && f.endDate >= f._prevStartDate) {
         const prevStart = new Date(`${f._prevStartDate}T00:00:00`).getTime();
@@ -1610,11 +1692,13 @@ window.appActions = {
         }
       }
       f._prevStartDate = v;
+      f.error = '';
     } else if (k === 'endDate' && v) {
       if (f.startDate && v < f.startDate) {
         f.startDate = v;
         f._prevStartDate = v;
       }
+      f.error = '';
     }
 
     if (k === 'startDate' || k === 'endDate' || k === 'ownerId') {
@@ -1623,24 +1707,24 @@ window.appActions = {
   },
   selectOnlyMeInForm() {
     const f = state.formModal;
-    if (!f) return;
+    if (!f || f.saving) return;
     f.memberIds = state.currentUserId ? [state.currentUserId] : [];
     renderApp();
   },
   selectAllMembersInForm() {
     const f = state.formModal;
-    if (!f) return;
+    if (!f || f.saving) return;
     f.memberIds = (state.members || []).map(m => m.id);
     renderApp();
   },
   toggleFormMember(mid) {
-    const f = state.formModal; if (!f) return;
+    const f = state.formModal; if (!f || f.saving) return;
     const i = f.memberIds.indexOf(mid);
     if (i >= 0) f.memberIds.splice(i, 1); else f.memberIds.push(mid);
     renderApp();
   },
   toggleMemberRole(mid, roleId) {
-    const f = state.formModal; if (!f) return;
+    const f = state.formModal; if (!f || f.saving) return;
     const arr = Array.isArray(f.roles[mid]) ? f.roles[mid] : [];
     const i = arr.indexOf(roleId);
     if (i >= 0) arr.splice(i, 1); else arr.push(roleId);
@@ -1648,16 +1732,16 @@ window.appActions = {
     renderApp();
   },
   addExternalCrewDraft() {
-    if (state.formModal) {
+    if (state.formModal && !state.formModal.saving) {
       state.formModal.externalCrew.push({ name: '', roles: [] });
       renderApp();
     }
   },
   updateExternalCrewName(idx, val) { if (state.formModal?.externalCrew[idx]) state.formModal.externalCrew[idx].name = val; },
-  removeExternalCrewDraft(idx) { if (state.formModal) { state.formModal.externalCrew.splice(idx, 1); renderApp(); } },
+  removeExternalCrewDraft(idx) { if (state.formModal && !state.formModal.saving) { state.formModal.externalCrew.splice(idx, 1); renderApp(); } },
   toggleExternalCrewRole(idx, roleId) {
     const f = state.formModal;
-    if (!f || !Array.isArray(f.externalCrew) || !f.externalCrew[idx]) return;
+    if (!f || f.saving || !Array.isArray(f.externalCrew) || !f.externalCrew[idx]) return;
     const cur = Array.isArray(f.externalCrew[idx].roles) ? [...f.externalCrew[idx].roles] : [];
     const existsIdx = cur.indexOf(roleId);
     if (existsIdx >= 0) cur.splice(existsIdx, 1);
@@ -1666,7 +1750,8 @@ window.appActions = {
     renderApp();
   },
   async saveShowForm() {
-    const f = state.formModal; if (!f) return;
+    const f = state.formModal;
+    if (!f || f.saving) return;
     const loc = String(f.location || '').trim();
     if (!loc) {
       f.step = 1;
@@ -1680,21 +1765,24 @@ window.appActions = {
     f.location = loc;
     f.error = '';
 
-    const finalDates = f.dateMode === 'split'
-      ? Array.from(new Set((f.activeDates || []).filter(Boolean))).sort()
-      : expandContiguousDates(f.startDate, f.endDate || f.startDate);
-
+    const finalDates = resolveFormActiveDates(f);
     if (!finalDates.length) {
+      f.step = 1;
       f.error = 'Vui lòng chọn ít nhất 1 ngày chạy show!';
       return renderApp();
     }
 
-    for (const dIso of finalDates) {
-      const [y, m] = dIso.split('-').map(Number);
-      if (y && m && isYearMonthLocked(y, m)) {
-        return showToast(`🔒 Tháng ${m}/${y} đã khóa sổ!`, 'error');
-      }
+    const lockedLabels = findLockedMonthLabels(finalDates);
+    if (lockedLabels.length > 0) {
+      f.step = 1;
+      f.error = `${lockedLabels.join(', ')} đã khóa sổ!`;
+      renderApp();
+      return showToast(`🔒 ${lockedLabels.join(', ')} đã khóa sổ!`, 'error');
     }
+
+    // Bật trạng thái loading spinner xoay tròn ngay trong modal
+    f.saving = true;
+    renderApp();
 
     const cleanExt = (f.externalCrew || [])
       .filter(p => p && (String(p.name || '').trim() || (Array.isArray(p.roles) && p.roles.length > 0)))
@@ -1713,24 +1801,27 @@ window.appActions = {
         }
       }
     });
+
     try {
       let savedShow = null;
       const isEdit = f.mode === 'edit';
       const payload = {
-        ...f,
         location: loc,
+        partner: String(f.partner || '').trim(),
+        hidePartner: Boolean(f.hidePartner),
         startDate: finalDates[0],
         endDate: finalDates[finalDates.length - 1],
         activeDates: finalDates,
         memberDates: cleanMemberDates,
+        memberIds: [...(f.memberIds || [])],
+        roles: JSON.parse(JSON.stringify(f.roles || {})),
+        ownerId: f.ownerId,
+        creatorId: f.creatorId || f.ownerId,
         isHold: false,
         externalCrew: cleanExt,
         color: resolveDynamicLocationColor(loc, f.partner),
         updatedAt: Date.now()
       };
-      delete payload.splitPickerCursor;
-      delete payload._prevStartDate;
-      delete payload.memberDateOpen;
 
       if (isEdit) {
         state.shows = state.shows.map(s => {
@@ -1752,18 +1843,31 @@ window.appActions = {
       }
 
       const removedHolds = cleanupMatchingHoldsForOfficialShow(savedShow);
-      state.formModal = null;
 
       await syncShowsToCloud();
       await logStudioActivity(isEdit ? `Sửa show: ${loc}` : `Nổ show mới: ${loc}`);
 
+      // Chuyển sang màn hình Thành công đẹp mắt ngay trong Modal
+      if (state.formModal) {
+        state.formModal.saving = false;
+        state.formModal.successSummary = {
+          isEdit,
+          showId: savedShow?.id || '',
+          location: loc,
+          dateText: formatShowDatesSmart({ startDate: finalDates[0], endDate: finalDates[finalDates.length - 1], activeDates: finalDates }),
+          daysCount: finalDates.length,
+          ownerName: getMember(payload.ownerId).name,
+          crewCount: payload.memberIds.length + cleanExt.length,
+          removedHolds
+        };
+      }
       renderApp();
-      showToast(removedHolds > 0
-        ? `✅ Đã lưu show (${finalDates.length} ngày) & tự dọn ${removedHolds} lịch giữ chỗ trùng ngày!`
-        : `✅ Đã lưu show (${finalDates.length} ngày) & đồng bộ Cloud!`);
     } catch (err) {
       console.error('SAVE_SHOW_ERROR:', err);
-      f.error = 'Lỗi lưu show: ' + (err?.message || err);
+      if (state.formModal) {
+        state.formModal.saving = false;
+        state.formModal.error = 'Lỗi lưu show: ' + (err?.message || err);
+      }
       renderApp();
       showToast('❌ Lưu show thất bại: ' + (err?.message || err), 'error');
     }
@@ -3808,30 +3912,31 @@ window.adminProActions = {
     const monthNum = Number(m);
     const key = `${y}-${monthNum}`;
     const paddedKey = `${y}-${String(monthNum).padStart(2, '0')}`;
-    let nextLocked = false;
+    const wasLocked = isYearMonthLocked(y, monthNum, true);
+    const nextLocked = !wasLocked;
 
     if (Array.isArray(state.lockedMonths)) {
-      const exists = state.lockedMonths.includes(key) || state.lockedMonths.includes(paddedKey);
-      nextLocked = !exists;
+      const removeSet = new Set([key, paddedKey]);
+      if (y === 2026) {
+        removeSet.add(monthNum);
+        removeSet.add(String(monthNum));
+      }
+      state.lockedMonths = state.lockedMonths.filter(k => !removeSet.has(k));
       if (nextLocked) {
-        const usePadded = state.lockedMonths.some(k => /^\d{4}-0\d$/.test(String(k)));
-        state.lockedMonths.push(usePadded ? paddedKey : key);
-      } else {
-        state.lockedMonths = state.lockedMonths.filter(k => k !== key && k !== paddedKey);
+        state.lockedMonths.push(key);
       }
     } else {
       if (!state.lockedMonths || typeof state.lockedMonths !== 'object') {
         state.lockedMonths = {};
       }
-      const isTruthyLock = (v) => v === true || v === 1 || v === '1' || v === 'true';
-      const isCurLocked = isTruthyLock(state.lockedMonths[key]) || isTruthyLock(state.lockedMonths[paddedKey]);
-      nextLocked = !isCurLocked;
+      delete state.lockedMonths[key];
+      delete state.lockedMonths[paddedKey];
+      if (y === 2026) {
+        delete state.lockedMonths[monthNum];
+        delete state.lockedMonths[String(monthNum)];
+      }
       if (nextLocked) {
         state.lockedMonths[key] = true;
-        if (paddedKey !== key) state.lockedMonths[paddedKey] = true;
-      } else {
-        delete state.lockedMonths[key];
-        delete state.lockedMonths[paddedKey];
       }
     }
 
@@ -4115,7 +4220,7 @@ function renderBusyModalHtml() {
 
         <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto custom-scroll flex-1">
           <div class="grid grid-cols-2 gap-2.5">
-            <label title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
+            <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
               <span class="min-w-0">
                 <span style="color: var(--text-muted);" class="block text-[9px] font-extrabold uppercase leading-none">Từ ngày</span>
                 <span id="busy-start-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmyStr(startVal))}</span>
@@ -4125,11 +4230,12 @@ function renderBusyModalHtml() {
                 id="busy-start-inp"
                 type="date"
                 value="${escapeHtml(startVal)}"
-                onchange="const p=this.value.split('-');const el=document.getElementById('busy-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
+                onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
+                onchange="const p=this.value.split('-');const el=document.getElementById('busy-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];const endEl=document.getElementById('busy-end-inp');if(endEl&&(!endEl.value||endEl.value<this.value)){endEl.value=this.value;const ed=document.getElementById('busy-end-dmy');if(ed&&p.length===3)ed.textContent=p[2]+'/'+p[1]+'/'+p[0];}"
                 class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
               />
             </label>
-            <label title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
+            <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
               <span class="min-w-0">
                 <span style="color: var(--text-muted);" class="block text-[9px] font-extrabold uppercase leading-none">Đến ngày</span>
                 <span id="busy-end-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmyStr(endVal))}</span>
@@ -4139,6 +4245,7 @@ function renderBusyModalHtml() {
                 id="busy-end-inp"
                 type="date"
                 value="${escapeHtml(endVal)}"
+                onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
                 onchange="const p=this.value.split('-');const el=document.getElementById('busy-end-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
                 class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
               />
@@ -4518,7 +4625,3 @@ initAuthListener(
 if (window.appActions && typeof dismissLiveMarqueeNow === 'function') {
   window.appActions.dismissLiveMarquee = dismissLiveMarqueeNow;
 }
-
-/* Đã gỡ 2 IIFE listener scroll cũ (as-nav-hidden-landscape & as-ctp-nav-hidden)
- * để nhường quyền hoàn toàn cho window.__asLandscapeAutoHideV4 trong js/ui/header.ui.js
- */
