@@ -1521,32 +1521,6 @@ function renderHero7ModesHtml({
       <section class="as-hero-v2 is-popout h-full flex flex-col justify-between p-4 sm:p-5">
         <div class="as-hero-bg-layer as-hero-surface-chill"></div>
 
-        <!-- Hình minh họa tách cà phê lớn Pop-out nghệ thuật ở góc dưới bên phải (Desktop) -->
-        <div
-          onclick="window.asHomeHeroActions?.nextChillIdea()"
-          title="Chạm tách cà phê để đổi gợi ý"
-          class="as-hero-pop-art hidden lg:flex items-end justify-end absolute -right-3 -bottom-5 z-20 cursor-pointer select-none -rotate-[5deg]"
-        >
-          <svg viewBox="0 0 180 146" fill="none" class="w-[172px] xl:w-[214px] h-auto drop-shadow-[0_20px_28px_rgba(6,95,70,0.28)]">
-            <defs>
-              <radialGradient id="asChillGlow" cx="50%" cy="56%" r="50%">
-                <stop offset="0%" stop-color="#34d399" stop-opacity="0.38"/>
-  // ==================== 6. GÓC CHILL / THƯ GIÃN (ẢNH THẬT ./assets/hero-chill.png) ====================
-  if (mode === 'chill') {
-    const idea = CHILL_IDEAS[(Number(state.homeChillIdx) || 0) % CHILL_IDEAS.length];
-    const nextShowTimingText = !nextShow
-      ? 'Đang trống'
-      : myRunningToday
-        ? 'Hôm nay'
-        : nextDiff === 1
-          ? 'Ngày mai'
-          : `Còn ${nextDiff} ngày`;
-
-    return `
-      ${HERO_STYLES_HTML}
-      <section class="as-hero-v2 is-popout h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="as-hero-bg-layer as-hero-surface-chill"></div>
-
         <div class="${slideAnimCls} relative z-10 flex-1 flex flex-col justify-between min-h-0">
           <div class="flex items-center justify-between gap-2 flex-nowrap">
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1.5 truncate" style="background-color: var(--ok-soft); color: var(--ok);">
