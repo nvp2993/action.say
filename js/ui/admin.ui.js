@@ -1303,7 +1303,10 @@ function isAdminMonthLockedDirect(year, month) {
     return lm.includes(key) || lm.includes(paddedKey);
   }
   if (lm && typeof lm === 'object') {
-    return Boolean(lm[key] || lm[paddedKey]);
+    const v1 = lm[key];
+    const v2 = lm[paddedKey];
+    const isTruthyLock = (v) => v === true || v === 1 || v === '1' || v === 'true';
+    return isTruthyLock(v1) || isTruthyLock(v2);
   }
   return Boolean(isYearMonthLocked(year, month));
 }
