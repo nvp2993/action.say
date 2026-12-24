@@ -4,9 +4,56 @@ import {
   getMember,
   getTodayISO,
   formatDayMonth,
-  getShowActiveDates
+  getShowActiveDates,
+  showToast
 } from '../utils/helpers.js';
-import { getActiveNonCancelledShows, getVisiblePartnerText } from '../services/show.service.js';
+import {
+  getActiveNonCancelledShows,
+  getVisiblePartnerText,
+  saveHeroSocialToCloud
+} from '../services/show.service.js';
+
+const DEFAULT_VINYL_TRACKS = [
+  { id: 'def_1', title: 'Midnight Timeline (Lo-Fi Edit)', artist: 'Action × Say · Dựng đêm', tag: 'Chill Dựng', url: 'https://www.youtube.com/results?search_query=lofi+beats+video+editing' },
+  { id: 'def_2', title: 'Sunset Drive to Hồ Tràm', artist: 'Action × Say · Đi show xa', tag: 'Roadtrip', url: 'https://www.youtube.com/results?search_query=sunset+drive+chill+mix' },
+  { id: 'def_3', title: 'Cinematic Highlight Vibes', artist: 'Action × Say · Cắt Highlight', tag: 'Highlight', url: 'https://www.youtube.com/results?search_query=cinematic+ambient+beats+editing' }
+];
+
+const CHILL_IDEAS = [
+  { emoji: '☕', text: 'Làm ly cà phê sữa đá, ngồi tám chuyện gear mới cùng anh em.' },
+  { emoji: '🍲', text: 'Trưa nay bún bò Huế hay cơm tấm sườn bì chả đây?' },
+  { emoji: '🔋', text: 'Sạc đầy pin máy, format thẻ nhớ, dưỡng sức cho cú bứt tốc kế tiếp.' },
+  { emoji: '🍻', text: 'Tối nay xả hơi nhẹ một chút, tạm quên timeline dựng phim!' },
+  { emoji: '🎬', text: 'Cày một bộ phim điện ảnh lấy cảm hứng màu sắc & góc máy mới.' },
+  { emoji: '🧹', text: 'Lau sensor, kiểm tra micro & pin flycam sẵn sàng nhận kèo gấp.' }
+];
+
+const PASSPORT_LOCATION_RULES = [
+  { keys: ['da lat', 'đà lạt', 'dalat', 'dl'], label: 'Đà Lạt' },
+  { keys: ['ho tram', 'hồ tràm', 'xuyen moc'], label: 'Hồ Tràm' },
+  { keys: ['vung tau', 'vũng tàu', 'ba ria'], label: 'Vũng Tàu' },
+  { keys: ['sai gon', 'sài gòn', 'sg', 'hcm', 'tp.hcm', 'tphcm', 'quan 1', 'quận 1', 'quan 7', 'quận 7', 'tan binh', 'nha be', 'nhà bè', 'cu chi', 'củ chi'], label: 'Sài Gòn' },
+  { keys: ['phu quoc', 'phú quốc'], label: 'Phú Quốc' },
+  { keys: ['nha trang', 'cam ranh'], label: 'Nha Trang' },
+  { keys: ['mui ne', 'mũi né', 'phan thiet', 'phan thiết'], label: 'Mũi Né' },
+  { keys: ['da nang', 'đà nẵng'], label: 'Đà Nẵng' },
+  { keys: ['dong thap', 'đồng tháp', 'cao lanh', 'sa dec'], label: 'Đồng Tháp' },
+  { keys: ['long khanh', 'long khánh', 'dong nai', 'đồng nai'], label: 'Đồng Nai' },
+  { keys: ['can tho', 'cần thơ'], label: 'Cần Thơ' },
+  { keys: ['binh duong', 'bình dương'], label: 'Bình Dương' },
+  { keys: ['tay ninh', 'tây ninh'], label: 'Tây Ninh' },
+  { keys: ['ben tre', 'bến tre'], label: 'Bến Tre' },
+  { keys: ['vinh long', 'vĩnh long'], label: 'Vĩnh Long' },
+  { keys: ['quy nhon', 'quy nhơn', 'binh dinh'], label: 'Quy Nhơn' },
+  { keys: ['phu yen', 'phú yên', 'tuy hoa'], label: 'Phú Yên' },
+  { keys: ['hue', 'huế'], label: 'Huế' },
+  { keys: ['ha noi', 'hà nội'], label: 'Hà Nội' },
+  { keys: ['buon ma thuot', 'buôn ma thuột', 'bmt', 'dak lak'], label: 'Đắk Lắk' },
+  { keys: ['bao loc', 'bảo lộc'], label: 'Bảo Lộc' },
+  { keys: ['long an'], label: 'Long An' },
+  { keys: ['ninh chu', 'ninh chữ', 'ninh thuan', 'ninh thuận'], label: 'Ninh Thuận' },
+  { keys: ['ke ga', 'kê gà'], label: 'Kê Gà' }
+];
 
 function isDarkModeActive() {
   if (typeof document !== 'undefined' && document.documentElement?.getAttribute('data-theme') === 'dark') {
@@ -91,319 +138,1253 @@ function getTodayBirthdayMembers(todayIso, members) {
   });
 }
 
-function readBirthdayWidgetState(dayKey) {
-  try {
-    const raw = JSON.parse(localStorage.getItem(`as_birthday_widget_${dayKey}`) || '{}') || {};
-    return {
-      candlesLit: raw.candlesLit !== false,
-      reactions: {
-        '🎂': Number(raw.reactions?.['🎂']) || 0,
-        '🍻': Number(raw.reactions?.['🍻']) || 0,
-        '🔥': Number(raw.reactions?.['🔥']) || 0,
-        '💸': Number(raw.reactions?.['💸']) || 0
-      },
-      myReacted: raw.myReacted && typeof raw.myReacted === 'object' ? raw.myReacted : {},
-      wishes: Array.isArray(raw.wishes) ? raw.wishes : []
-    };
-  } catch {
-    return {
-      candlesLit: true,
-      reactions: { '🎂': 0, '🍻': 0, '🔥': 0, '💸': 0 },
-      myReacted: {},
-      wishes: []
-    };
-  }
+function getLocalIsoFromTimestamp(ts) {
+  const n = Number(ts || 0);
+  if (!n || Number.isNaN(n)) return '';
+  const d = new Date(n);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function writeBirthdayWidgetState(dayKey, next) {
+function getTodayBoomShows(officialShows, todayIso) {
+  return (officialShows || [])
+    .filter(sh => {
+      if (!sh || sh.isHold || sh.isCancelled || sh.isPersonalBusy) return false;
+      const createdTs = Number(sh.createdAt || 0);
+      if (!createdTs) return false;
+      return getLocalIsoFromTimestamp(createdTs) === todayIso;
+    })
+    .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+}
+
+function formatRelativeAgo(ts) {
+  const diffMin = Math.max(0, Math.round((Date.now() - Number(ts || 0)) / 60000));
+  if (diffMin < 2) return 'Vừa xong';
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const hrs = Math.floor(diffMin / 60);
+  if (hrs < 24) return `${hrs} giờ trước`;
+  return 'Hôm nay';
+}
+
+function resolvePassportPlaceName(rawLoc) {
+  const clean = String(rawLoc || '').trim();
+  if (!clean) return '';
+  const norm = clean
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+  for (const r of PASSPORT_LOCATION_RULES) {
+    if (r.keys.some(k => norm.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')))) {
+      return r.label;
+    }
+  }
+  const short = clean.split(/[-–·,(]/)[0].trim();
+  if (!short || short.length > 22) return '';
+  return short.charAt(0).toUpperCase() + short.slice(1);
+}
+
+function computeStudioPassportStats(officialShows, targetYear) {
+  const yearShows = (officialShows || []).filter(sh => {
+    const dates = getShowActiveDates(sh);
+    return dates.some(d => Number(String(d).split('-')[0]) === Number(targetYear));
+  });
+
+  let totalSetDays = 0;
+  const cityCounts = new Map();
+
+  yearShows.forEach(sh => {
+    const datesInYear = getShowActiveDates(sh).filter(d => Number(String(d).split('-')[0]) === Number(targetYear));
+    totalSetDays += Math.max(1, datesInYear.length);
+    const place = resolvePassportPlaceName(sh.location);
+    if (place) {
+      cityCounts.set(place, (cityCounts.get(place) || 0) + 1);
+    }
+  });
+
+  const cities = Array.from(cityCounts.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'vi'));
+
+  return {
+    cityCount: cities.length,
+    projectCount: yearShows.length,
+    setDaysCount: totalSetDays,
+    cities: cities.slice(0, 10)
+  };
+}
+
+function getHeroSocialState() {
+  if (!state.heroSocial || typeof state.heroSocial !== 'object') {
+    try {
+      state.heroSocial = JSON.parse(localStorage.getItem('as_hero_social_2026') || '{}') || {};
+    } catch {
+      state.heroSocial = {};
+    }
+  }
+  return state.heroSocial;
+}
+
+function getActiveCrewNotesMap() {
+  const hs = getHeroSocialState();
+  const raw = hs.notes && typeof hs.notes === 'object' ? hs.notes : {};
+  const cutoff = Date.now() - 86400000;
+  const clean = {};
+  Object.entries(raw).forEach(([mid, item]) => {
+    if (item && String(item.text || '').trim() && Number(item.updatedAt || 0) >= cutoff) {
+      clean[mid] = item;
+    }
+  });
+  return clean;
+}
+
+function getAllVinylTracks() {
+  const hs = getHeroSocialState();
+  const custom = Array.isArray(hs.vinylTracks) ? hs.vinylTracks.filter(t => t && t.title) : [];
+  return [...custom, ...DEFAULT_VINYL_TRACKS];
+}
+
+function burstHomeConfetti(ev) {
+  if (typeof document === 'undefined') return;
   try {
-    localStorage.setItem(`as_birthday_widget_${dayKey}`, JSON.stringify(next));
+    let cv = document.getElementById('as-home-confetti-canvas');
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.id = 'as-home-confetti-canvas';
+      cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:85;';
+      document.body.appendChild(cv);
+    }
+    cv.width = window.innerWidth;
+    cv.height = window.innerHeight;
+    const ctx = cv.getContext('2d');
+    const ox = ev?.clientX || window.innerWidth * 0.5;
+    const oy = ev?.clientY || window.innerHeight * 0.34;
+    const colors = ['#f97316', '#f43f5e', '#facc15', '#38bdf8', '#34d399', '#a855f7'];
+    const bits = Array.from({ length: 48 }, (_, i) => {
+      const a = Math.random() * Math.PI * 2;
+      const s = 2.6 + Math.random() * 8;
+      return {
+        x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4,
+        size: 4.5 + Math.random() * 4.5, color: colors[i % colors.length],
+        rot: Math.random() * 360, vr: (Math.random() - 0.5) * 14, life: 1
+      };
+    });
+    const tick = () => {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      let alive = 0;
+      bits.forEach(p => {
+        if (p.life <= 0) return;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.24; p.vx *= 0.99; p.rot += p.vr; p.life -= 0.018;
+        if (p.life <= 0 || p.y > cv.height + 20) return;
+        alive++;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.62);
+        ctx.restore();
+      });
+      if (alive > 0) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, cv.width, cv.height);
+    };
+    requestAnimationFrame(tick);
   } catch {}
 }
 
-if (typeof window !== 'undefined' && !window.__asHomeBirthdayWidgetBound) {
-  window.__asHomeBirthdayWidgetBound = true;
-  window.asHomeBirthdayActions = {
-    toggleCandles(dayKey) {
-      const cur = readBirthdayWidgetState(dayKey);
-      cur.candlesLit = !cur.candlesLit;
-      writeBirthdayWidgetState(dayKey, cur);
+if (typeof window !== 'undefined' && !window.__asHomeHeroActionsBound) {
+  window.__asHomeHeroActionsBound = true;
+
+  window.asHomeHeroActions = {
+    setMode(mode) {
+      if (mode !== 'show') state.homeHeroLastFunMode = mode;
+      state.homeHeroMode = mode;
       triggerHomeRerender();
     },
-    toggleReact(dayKey, emoji) {
-      const cur = readBirthdayWidgetState(dayKey);
-      if (cur.myReacted[emoji]) {
-        cur.myReacted[emoji] = false;
-        cur.reactions[emoji] = Math.max(0, (Number(cur.reactions[emoji]) || 0) - 1);
-      } else {
-        cur.myReacted[emoji] = true;
-        cur.reactions[emoji] = (Number(cur.reactions[emoji]) || 0) + 1;
+    pickHeroShow(idx) {
+      state.homeHeroShowIdx = Math.max(0, Number(idx) || 0);
+      triggerHomeRerender();
+    },
+    toggleCandles(dayKey, ev) {
+      if (!state.homeCandlesState || typeof state.homeCandlesState !== 'object') {
+        state.homeCandlesState = {};
       }
-      writeBirthdayWidgetState(dayKey, cur);
+      const nextLit = state.homeCandlesState[dayKey] === false;
+      state.homeCandlesState[dayKey] = nextLit;
+      if (!nextLit) {
+        burstHomeConfetti(ev);
+        showToast('🎂 Phùùù! Chúc điều ước tuổi mới thành hiện thực!');
+      }
       triggerHomeRerender();
     },
-    sendWish(dayKey, uid) {
+    async toggleReact(bucket, dayKey, emoji, ev) {
+      const uid = state.currentUserId || 'guest';
+      const hs = getHeroSocialState();
+      const map = JSON.parse(JSON.stringify(hs[bucket] || {}));
+      if (!map[dayKey]) map[dayKey] = {};
+      const list = Array.isArray(map[dayKey][emoji]) ? map[dayKey][emoji] : [];
+      const idx = list.indexOf(uid);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.push(uid);
+        burstHomeConfetti(ev);
+      }
+      map[dayKey][emoji] = list;
+      await saveHeroSocialToCloud({ [bucket]: map });
+      triggerHomeRerender();
+    },
+    async sendBirthdayWish(dayKey) {
       const inp = document.getElementById('as-home-bday-wish-input');
       const txt = String(inp?.value || '').trim();
       if (!txt) return;
+      const uid = state.currentUserId;
       const actor = getMember(uid)?.name || 'Ekip';
-      const cur = readBirthdayWidgetState(dayKey);
-      cur.wishes = [{ actor, text: txt }, ...(cur.wishes || [])].slice(0, 8);
-      writeBirthdayWidgetState(dayKey, cur);
+      const hs = getHeroSocialState();
+      const wishesMap = JSON.parse(JSON.stringify(hs.bdayWishes || {}));
+      const curList = Array.isArray(wishesMap[dayKey]) ? wishesMap[dayKey] : [];
+      wishesMap[dayKey] = [{ actor, text: txt, ts: Date.now() }, ...curList].slice(0, 12);
       if (inp) inp.value = '';
+      burstHomeConfetti();
+      await saveHeroSocialToCloud({ bdayWishes: wishesMap });
+      showToast('🎉 Đã gửi lời chúc sinh nhật!');
       triggerHomeRerender();
     },
-    showBirthday(flag, idx = null) {
-      if (idx !== null && idx !== undefined) state.homeBirthdayIdx = Number(idx) || 0;
-      state.homeHeroShowBirthday = Boolean(flag);
+    pickBirthdayPerson(idx) {
+      state.homeBirthdayIdx = Number(idx) || 0;
+      triggerHomeRerender();
+    },
+    burst(ev) {
+      burstHomeConfetti(ev);
+    },
+    openNoteModal() {
+      state.homeNoteModalOpen = true;
+      triggerHomeRerender();
+      requestAnimationFrame(() => document.getElementById('as-hero-note-inp')?.focus());
+    },
+    closeNoteModal() {
+      state.homeNoteModalOpen = false;
+      triggerHomeRerender();
+    },
+    async saveMyNote() {
+      const uid = state.currentUserId;
+      if (!uid) return;
+      const val = String(document.getElementById('as-hero-note-inp')?.value || '').trim().slice(0, 42);
+      const hs = getHeroSocialState();
+      const notes = JSON.parse(JSON.stringify(hs.notes || {}));
+      if (val) {
+        notes[uid] = { text: val, updatedAt: Date.now() };
+      } else {
+        delete notes[uid];
+      }
+      state.homeNoteModalOpen = false;
+      await saveHeroSocialToCloud({ notes });
+      showToast(val ? '✓ Đã đăng Crew Note (24h)!' : '🗑️ Đã gỡ Note của bạn');
+      triggerHomeRerender();
+    },
+    async clearMyNote() {
+      const uid = state.currentUserId;
+      if (!uid) return;
+      const hs = getHeroSocialState();
+      const notes = JSON.parse(JSON.stringify(hs.notes || {}));
+      delete notes[uid];
+      state.homeNoteModalOpen = false;
+      await saveHeroSocialToCloud({ notes });
+      showToast('🗑️ Đã gỡ Note của bạn');
+      triggerHomeRerender();
+    },
+    scrollNotes(dx) {
+      const el = document.getElementById('as-crew-notes-scroller');
+      if (el) el.scrollBy({ left: dx, behavior: 'smooth' });
+    },
+    pickPassportCity(cityName) {
+      state.homePassportCity = cityName;
+      triggerHomeRerender();
+    },
+    filterShowsByCity(cityName) {
+      if (!cityName) return;
+      state.searchQuery = cityName;
+      state.filterAllMonthsInList = true;
+      window.appActions?.setTab('shows');
+    },
+    toggleVinylPlay() {
+      state.homeVinylPlaying = state.homeVinylPlaying === false ? true : false;
+      triggerHomeRerender();
+    },
+    nextVinylTrack() {
+      const total = getAllVinylTracks().length;
+      state.homeVinylIdx = ((Number(state.homeVinylIdx) || 0) + 1) % Math.max(1, total);
+      state.homeVinylPlaying = true;
+      triggerHomeRerender();
+    },
+    openVinylModal() {
+      state.homeVinylModalOpen = true;
+      triggerHomeRerender();
+      requestAnimationFrame(() => document.getElementById('as-vinyl-title-inp')?.focus());
+    },
+    closeVinylModal() {
+      state.homeVinylModalOpen = false;
+      triggerHomeRerender();
+    },
+    async saveVinylTrack() {
+      const title = String(document.getElementById('as-vinyl-title-inp')?.value || '').trim().slice(0, 60);
+      const urlRaw = String(document.getElementById('as-vinyl-url-inp')?.value || '').trim();
+      const tag = String(document.getElementById('as-vinyl-tag-inp')?.value || '').trim().slice(0, 18) || 'Studio Mix';
+      if (!title) return showToast('Vui lòng nhập tên bài hát / playlist!', 'error');
+
+      const uid = state.currentUserId;
+      const actor = getMember(uid)?.name || 'Ekip';
+      const safeUrl = /^https?:\/\//i.test(urlRaw)
+        ? urlRaw
+        : `https://www.youtube.com/results?search_query=${encodeURIComponent(title)}`;
+
+      const hs = getHeroSocialState();
+      const tracks = Array.isArray(hs.vinylTracks) ? [...hs.vinylTracks] : [];
+      tracks.unshift({
+        id: 'trk_' + Date.now(),
+        title,
+        artist: `${actor} chia sẻ`,
+        tag,
+        url: safeUrl,
+        addedBy: uid,
+        createdAt: Date.now()
+      });
+
+      state.homeVinylModalOpen = false;
+      state.homeVinylIdx = 0;
+      state.homeVinylPlaying = true;
+      await saveHeroSocialToCloud({ vinylTracks: tracks.slice(0, 15) });
+      showToast('💿 Đã thêm bài vào Studio Vinyl!');
+      triggerHomeRerender();
+    },
+    nextChillIdea() {
+      state.homeChillIdx = ((Number(state.homeChillIdx) || 0) + 1) % CHILL_IDEAS.length;
       triggerHomeRerender();
     }
   };
 }
 
-function buildBirthdayConfettiHtml() {
-  const colors = ['#fde047', '#fb923c', '#ef4444', '#34d399', '#38bdf8', '#f472b6'];
-  return Array.from({ length: 12 }, (_, i) => {
-    const left = `${6 + ((i * 8.2) % 88)}%`;
-    const w = i % 2 === 0 ? 5 : 4;
-    const h = i % 2 === 0 ? 9 : 4;
-    const radius = i % 2 === 0 ? '2px' : '9999px';
-    const dur = `${(4.8 + (i % 4) * 1.1).toFixed(1)}s`;
-    const delay = `-${((i * 0.9) % 5).toFixed(1)}s`;
-    return `<span class="as-bday-confetti" style="left:${left};width:${w}px;height:${h}px;border-radius:${radius};background:${colors[i % colors.length]};animation-duration:${dur};animation-delay:${delay};opacity:0.72;"></span>`;
-  }).join('');
+/**
+ * Quy luật 3 tầng tự động chọn chế độ Hero mặc định khi mở App
+ */
+function resolveAutoHeroMode({ bdayMembers, boomShows, activeNotesMap, myRunningToday }) {
+  if (bdayMembers.length > 0) return 'birthday';
+  if (boomShows.length > 0) return 'boom';
+
+  const hr = new Date().getHours();
+  if (Object.keys(activeNotesMap).length > 0 && hr >= 7 && hr < 20) return 'notes';
+  if (hr >= 20 || hr < 6) return 'vinyl';
+  if (!myRunningToday) return 'chill';
+  return 'passport';
 }
 
+const HERO_STYLES_HTML = `
+  <style>
+    .as-hero-v2 {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      transition: background 0.28s ease, border-color 0.28s ease;
+    }
+    .as-hero-surface-birthday {
+      background:
+        radial-gradient(circle at 86% 24%, rgba(251, 146, 60, 0.24), transparent 50%),
+        radial-gradient(circle at 10% 90%, rgba(244, 63, 94, 0.12), transparent 48%),
+        linear-gradient(135deg, #ffffff 0%, #fff7ed 58%, #fff1f2 100%);
+      border-color: rgba(234, 88, 12, 0.18);
+    }
+    .as-hero-surface-boom {
+      background:
+        radial-gradient(circle at 86% 20%, rgba(249, 115, 22, 0.20), transparent 50%),
+        radial-gradient(circle at 12% 92%, rgba(245, 158, 11, 0.12), transparent 48%),
+        linear-gradient(135deg, #ffffff 0%, #fff8f1 60%, #fff3e6 100%);
+      border-color: rgba(234, 88, 12, 0.18);
+    }
+    .as-hero-surface-notes {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.14), transparent 48%),
+        linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    }
+    .as-hero-surface-passport {
+      background:
+        radial-gradient(circle at 84% 22%, rgba(99, 102, 241, 0.14), transparent 50%),
+        linear-gradient(135deg, #ffffff 0%, #f5f7ff 100%);
+      border-color: rgba(99, 102, 241, 0.16);
+    }
+    .as-hero-surface-chill {
+      background:
+        radial-gradient(circle at 86% 22%, rgba(16, 185, 129, 0.18), transparent 50%),
+        radial-gradient(circle at 12% 90%, rgba(56, 189, 248, 0.12), transparent 48%),
+        linear-gradient(135deg, #ffffff 0%, #ecfdf5 60%, #f0f9ff 100%);
+      border-color: rgba(16, 185, 129, 0.18);
+    }
+    .as-hero-surface-vinyl {
+      background:
+        radial-gradient(circle at 80% 50%, rgba(234, 88, 12, 0.26), transparent 52%),
+        linear-gradient(135deg, #1b1820 0%, #141418 58%, #1e1615 100%);
+      border-color: rgba(255, 255, 255, 0.10);
+      color: #f4f5f8;
+    }
+    .as-hero-surface-show {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.14), transparent 46%),
+        linear-gradient(135deg, #ffffff 0%, #fffaf6 100%);
+    }
+
+    html[data-theme="dark"] .as-hero-surface-birthday {
+      background:
+        radial-gradient(circle at 86% 24%, rgba(251, 146, 60, 0.26), transparent 50%),
+        radial-gradient(circle at 12% 90%, rgba(244, 63, 94, 0.18), transparent 50%),
+        linear-gradient(145deg, #251520 0%, #16141d 55%, #1f1515 100%);
+      border-color: rgba(251, 146, 60, 0.24);
+    }
+    html[data-theme="dark"] .as-hero-surface-boom {
+      background:
+        radial-gradient(circle at 86% 20%, rgba(249, 115, 22, 0.26), transparent 50%),
+        radial-gradient(circle at 12% 92%, rgba(220, 38, 38, 0.16), transparent 50%),
+        linear-gradient(145deg, #211615 0%, #16151c 56%, #1f1714 100%);
+      border-color: rgba(251, 146, 60, 0.22);
+    }
+    html[data-theme="dark"] .as-hero-surface-notes {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(56, 189, 248, 0.15), transparent 48%),
+        linear-gradient(145deg, #171922 0%, #14151b 100%);
+    }
+    html[data-theme="dark"] .as-hero-surface-passport {
+      background:
+        radial-gradient(circle at 84% 22%, rgba(129, 140, 248, 0.20), transparent 50%),
+        linear-gradient(145deg, #171828 0%, #14151c 100%);
+      border-color: rgba(129, 140, 248, 0.20);
+    }
+    html[data-theme="dark"] .as-hero-surface-chill {
+      background:
+        radial-gradient(circle at 84% 22%, rgba(52, 211, 153, 0.20), transparent 50%),
+        radial-gradient(circle at 12% 90%, rgba(56, 189, 248, 0.14), transparent 50%),
+        linear-gradient(145deg, #0f211e 0%, #141920 56%, #121d1c 100%);
+      border-color: rgba(52, 211, 153, 0.20);
+    }
+    html[data-theme="dark"] .as-hero-surface-show {
+      background:
+        radial-gradient(circle at 88% 18%, rgba(249, 115, 22, 0.18), transparent 48%),
+        linear-gradient(145deg, #1a1a22 0%, #14151b 100%);
+    }
+
+    @keyframes asVinylSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes asBdayFlame { 0%, 100% { transform: scaleY(1) rotate(-2deg); } 50% { transform: scaleY(1.15) rotate(3deg); } }
+    @keyframes asBdaySmoke { 0% { transform: translateY(0) scale(0.75); opacity: 0.72; } 100% { transform: translateY(-18px) scale(1.4); opacity: 0; } }
+    @keyframes asShowDotPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+
+    .as-bday-flame { transform-box: fill-box; transform-origin: bottom center; animation: asBdayFlame 0.88s ease-in-out infinite; }
+    .as-bday-smoke { animation: asBdaySmoke 1.5s ease-out infinite; }
+    .as-show-dot-pulse { animation: asShowDotPulse 1.6s ease-in-out infinite; }
+
+    .as-note-bubble {
+      position: relative;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.16);
+    }
+    html[data-theme="dark"] .as-note-bubble {
+      box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.65);
+    }
+    .as-note-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -4.5px;
+      left: 16px;
+      width: 7.5px;
+      height: 7.5px;
+      border-radius: 999px;
+      background-color: inherit;
+      border-right: 1px solid var(--border-default);
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .as-vinyl-disc {
+      width: 118px;
+      height: 118px;
+      border-radius: 9999px;
+      background:
+        radial-gradient(circle at center, #141418 0 18%, transparent 18.5%),
+        repeating-radial-gradient(circle at center, #19191f 0 2px, #111115 2px 4.5px);
+      box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: asVinylSpin 10s linear infinite;
+    }
+    .as-vinyl-disc.is-paused { animation-play-state: paused; }
+    .as-vinyl-disc::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(from 35deg, transparent 0 18%, rgba(255, 255, 255, 0.12) 26%, transparent 36% 68%, rgba(255, 255, 255, 0.08) 76%, transparent 88%);
+      pointer-events: none;
+    }
+    .as-vinyl-label {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: var(--accent-grad);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+    .as-vinyl-label::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: #141418;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .as-vinyl-disc, .as-bday-flame, .as-bday-smoke, .as-show-dot-pulse { animation: none !important; }
+    }
+  </style>
+`;
+
 /**
- * Khung Sinh Nhật tích hợp ngay trong Hero — ĐÚNG CHUẨN MẪU 3 (Bánh Kem Thổi Nến, nền liền mạch)
+ * Khối Hero 7 chế độ hoàn chỉnh
  */
-function renderBirthdayHomeWidgetHtml({ todayIso, uid, members, savedAvatars, hasHeroShow = false }) {
+function renderHero7ModesHtml({
+  todayIso,
+  targetYear,
+  uid,
+  curMem,
+  members,
+  savedAvatars,
+  officialShows,
+  myUpcomingShows,
+  freeCrewCount
+}) {
   const bdayMembers = getTodayBirthdayMembers(todayIso, members);
-  if (!bdayMembers.length) return '';
+  const boomShows = getTodayBoomShows(officialShows, todayIso);
+  const activeNotesMap = getActiveCrewNotesMap();
+  const hs = getHeroSocialState();
 
-  const activeIdx = Math.min(Math.max(0, Number(state.homeBirthdayIdx) || 0), bdayMembers.length - 1);
-  const person = bdayMembers[activeIdx];
-  const isSelf = person.id === uid;
-  const prof = state.memberProfiles?.[person.id] || {};
-  const fullName = (state.officialLegalNames?.[person.id] || prof.fullName || person.name || '').trim().toUpperCase();
-  const av = prof.avatarUrl || prof.avatar || savedAvatars[person.id] || '';
-  const dayKey = `${todayIso}_${person.id}`;
-  const bState = readBirthdayWidgetState(dayKey);
-  const dobLabel = formatDayMonth(todayIso);
-  const roleLabel = prof.title || 'Media Crew';
-  const wishHeadline = isSelf
-    ? `Chúc ${person.name} tuổi mới luôn giữ lửa đam mê, sức khỏe dồi dào, kèo show nổ rần rần và mọi thước phim đều đỉnh cao!`
-    : `Gửi ngàn lời chúc tuổi mới tới ${person.name} — tay máy vững vàng, show kín lịch và sớm khao ekip một chầu nhé!`;
+  const myRunningToday = myUpcomingShows.some(sh => getShowActiveDates(sh).includes(todayIso));
+  const nextShow = myUpcomingShows[0] || null;
+  const nextDiff = nextShow ? getDaysUntil(todayIso, nextShow.startDate) : 99;
+  const showUrgent = myRunningToday || nextDiff === 1;
 
-  return `
-    <style>
-      @keyframes asBdayConfettiFall {
-        0% { transform: translate3d(0, -14px, 0) rotate(0deg); opacity: 0; }
-        15% { opacity: 0.9; }
-        85% { opacity: 0.82; }
-        100% { transform: translate3d(-14px, 260px, 0) rotate(300deg); opacity: 0; }
-      }
-      @keyframes asBdayFlameDance {
-        0%, 100% { transform: scaleY(1) scaleX(1) rotate(-2deg); }
-        50% { transform: scaleY(1.14) scaleX(0.92) rotate(3deg); }
-      }
-      @keyframes asBdaySmokeRise {
-        0% { transform: translateY(0) scale(0.7); opacity: 0.72; }
-        100% { transform: translateY(-20px) scale(1.45); opacity: 0; }
-      }
-      @keyframes asBdaySparkle {
-        0%, 100% { opacity: 0.35; transform: scale(0.8); }
-        50% { opacity: 1; transform: scale(1.2); }
-      }
-      .as-bday-confetti { position: absolute; top: -12px; pointer-events: none; animation: asBdayConfettiFall linear infinite; z-index: 0; }
-      .as-bday-flame { transform-box: fill-box; transform-origin: bottom center; animation: asBdayFlameDance 0.9s ease-in-out infinite; }
-      .as-bday-smoke { animation: asBdaySmokeRise 1.6s ease-out infinite; }
-      .as-bday-sparkle { transform-box: fill-box; transform-origin: center; animation: asBdaySparkle 2.2s ease-in-out infinite; }
-      @media (prefers-reduced-motion: reduce) {
-        .as-bday-confetti, .as-bday-flame, .as-bday-smoke, .as-bday-sparkle { animation: none !important; }
-      }
-    </style>
+  // Xác định chế độ đang hiển thị (tôn trọng lựa chọn tay của user, fallback auto 3 tầng)
+  const autoMode = resolveAutoHeroMode({ bdayMembers, boomShows, activeNotesMap, myRunningToday });
+  let mode = state.homeHeroMode || autoMode;
+  if (mode === 'birthday' && bdayMembers.length === 0) mode = autoMode;
+  if (mode === 'boom' && boomShows.length === 0) mode = autoMode;
+  if (mode !== 'show') state.homeHeroLastFunMode = mode;
+  const lastFunMode = (state.homeHeroLastFunMode && state.homeHeroLastFunMode !== 'show')
+    ? state.homeHeroLastFunMode
+    : autoMode;
 
-    <div
-      class="relative overflow-hidden rounded-[20px] p-4 sm:p-5 text-white"
-      style="background: radial-gradient(circle at 82% 32%, rgba(251, 146, 60, 0.34), transparent 52%), radial-gradient(circle at 12% 88%, rgba(220, 38, 38, 0.22), transparent 48%), radial-gradient(circle at 50% 10%, rgba(251, 191, 36, 0.14), transparent 44%), linear-gradient(155deg, #251722 0%, #14131a 54%, #1d1318 100%); border: 1px solid rgba(251, 146, 60, 0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);"
+  const isDarkSurface = mode === 'vinyl';
+
+  // Nút "Xem show (X) →" ở góc trên phải mọi thẻ vui
+  const showBtnLabel = myRunningToday
+    ? 'Show hôm nay'
+    : nextDiff === 1
+      ? 'Show mai'
+      : myUpcomingShows.length > 0
+        ? `Xem show (${myUpcomingShows.length})`
+        : 'Lịch show';
+
+  const switchToShowBtn = `
+    <button
+      type="button"
+      onclick="window.asHomeHeroActions?.setMode('show')"
+      style="${isDarkSurface
+        ? 'background: rgba(255,255,255,0.11); color: #f4f5f8; border: 1px solid rgba(255,255,255,0.14);'
+        : 'background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);'}"
+      class="h-7 px-2.5 sm:px-3 rounded-full text-[10.5px] font-extrabold cursor-pointer inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap transition active:scale-95"
     >
-      ${buildBirthdayConfettiHtml()}
+      ${showUrgent ? `<span class="as-show-dot-pulse w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent);"></span>` : ''}
+      <span>${escapeHtml(showBtnLabel)}</span>
+      <span style="color: ${isDarkSurface ? '#fb923c' : 'var(--accent)'};">→</span>
+    </button>
+  `;
 
-      <!-- Watermark A×S in chìm góc trên phải đồng bộ Thẻ VIP -->
-      <span aria-hidden="true" class="pointer-events-none select-none absolute -top-4 -right-5 text-[92px] font-black tracking-tighter leading-none rotate-[16deg] text-white/[0.04]">A×S</span>
+  // Thanh icon mini chuyển tự do giữa các thẻ vui (đặt ở đáy trái)
+  const availableFunTabs = [
+    ...(bdayMembers.length > 0 ? [{ id: 'birthday', icon: '🎂', title: 'Sinh nhật hôm nay' }] : []),
+    ...(boomShows.length > 0 ? [{ id: 'boom', icon: '⚡', title: 'Vừa nổ show hôm nay' }] : []),
+    { id: 'notes', icon: '💬', title: 'Crew Notes' },
+    { id: 'passport', icon: '🗺️', title: 'Studio Passport' },
+    { id: 'vinyl', icon: '💿', title: 'Studio Vinyl' },
+    { id: 'chill', icon: '☕', title: 'Góc Chill' }
+  ];
 
-      <!-- Hàng tiêu đề + chuyển người trùng ngày + nút Xem show -->
-      <div class="relative z-10 flex items-center justify-between gap-2 flex-wrap mb-3">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span
-            class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-[0.12em]"
-            style="background-color: rgba(251, 146, 60, 0.18); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.32);"
-          >
-            ${isSelf ? '🎂 Happy Birthday To You' : '🎉 Sinh nhật đồng đội'} · ${escapeHtml(dobLabel)}
-          </span>
-          ${bdayMembers.length > 1 ? bdayMembers.map((bm, i) => `
-            <button
-              type="button"
-              onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.showBirthday(true, ${i})"
-              class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border-0 cursor-pointer"
-              style="background:${i === activeIdx ? '#fb923c' : 'rgba(255,255,255,0.12)'}; color:${i === activeIdx ? '#141416' : '#e4e4e7'};"
-            >${escapeHtml(bm.name)}</button>
-          `).join('') : ''}
-        </div>
-
-        ${hasHeroShow ? `
+  const miniSwitcherHtml = `
+    <div class="inline-flex items-center gap-1">
+      ${availableFunTabs.map(t => {
+        const active = mode === t.id;
+        return `
           <button
             type="button"
-            onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.showBirthday(false)"
-            class="h-7 px-3 rounded-full text-[10.5px] font-bold border-0 cursor-pointer shrink-0 whitespace-nowrap transition hover:opacity-90"
-            style="background-color: rgba(255,255,255,0.12); color: #f4f4f6;"
-          >Xem show →</button>
-        ` : ''}
-      </div>
+            title="${escapeHtml(t.title)}"
+            aria-label="${escapeHtml(t.title)}"
+            onclick="window.asHomeHeroActions?.setMode('${t.id}')"
+            style="${active
+              ? (isDarkSurface ? 'background: rgba(251,146,60,0.28); border: 1px solid rgba(251,146,60,0.6);' : 'background-color: var(--accent-soft); border: 1px solid var(--accent);')
+              : (isDarkSurface ? 'background: rgba(255,255,255,0.08); border: 1px solid transparent; opacity: 0.72;' : 'background-color: var(--bg-subtle); border: 1px solid transparent; opacity: 0.75;')}"
+            class="w-7 h-7 rounded-full text-[12px] inline-flex items-center justify-center cursor-pointer transition hover:opacity-100 active:scale-95 shrink-0"
+          >${t.icon}</button>
+        `;
+      }).join('')}
+    </div>
+  `;
 
-      <!-- Nội dung 2 cột: Trái (Thông tin + Lời chúc) | Phải (Bánh Kem SVG 2 tầng Thổi Nến) -->
-      <div class="relative z-10 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_172px] gap-4 items-center">
-        <div class="min-w-0 space-y-2.5 text-center sm:text-left">
-          <div class="space-y-1">
-            <div class="text-[19px] sm:text-[22px] font-black tracking-tight uppercase leading-[1.32] pt-0.5 text-white break-words">
-              ${escapeHtml(fullName)}
-            </div>
-            <div class="inline-flex items-center justify-center sm:justify-start gap-1.5 text-[11.5px] font-semibold text-zinc-300">
-              <span class="w-5 h-5 rounded-full overflow-hidden inline-flex items-center justify-center text-[8.5px] font-black text-white shrink-0" style="background: var(--accent-grad);">
-                ${av
-                  ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(person.name)}" class="w-full h-full object-cover block" />`
-                  : escapeHtml(getMemberInitials(person))
-                }
+  // ==================== 1. SINH NHẬT ====================
+  if (mode === 'birthday' && bdayMembers.length > 0) {
+    const activeIdx = Math.min(Math.max(0, Number(state.homeBirthdayIdx) || 0), bdayMembers.length - 1);
+    const person = bdayMembers[activeIdx];
+    const isSelf = person.id === uid;
+    const prof = state.memberProfiles?.[person.id] || {};
+    const av = prof.avatarUrl || prof.avatar || savedAvatars[person.id] || '';
+    const dayKey = `${todayIso}_${person.id}`;
+    const candlesLit = state.homeCandlesState?.[dayKey] !== false;
+    const reactMap = hs.bdayReacts?.[dayKey] || {};
+    const wishes = Array.isArray(hs.bdayWishes?.[dayKey]) ? hs.bdayWishes[dayKey] : [];
+
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 as-hero-surface-birthday h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 flex-nowrap">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: var(--accent-soft); color: var(--accent);">
+              🎂 ${isSelf ? 'Sinh nhật của bạn' : 'Sinh nhật hôm nay'} · ${escapeHtml(formatDayMonth(todayIso))}
+            </span>
+            ${bdayMembers.length > 1 ? bdayMembers.map((bm, i) => `
+              <button type="button" onclick="window.asHomeHeroActions?.pickBirthdayPerson(${i})" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border-0 cursor-pointer shrink-0" style="background:${i === activeIdx ? 'var(--accent)' : 'var(--bg-subtle)'}; color:${i === activeIdx ? '#fff' : 'var(--text-secondary)'};">${escapeHtml(bm.name)}</button>
+            `).join('') : ''}
+          </div>
+          ${switchToShowBtn}
+        </div>
+
+        <div class="grid grid-cols-[minmax(0,1fr)_98px] sm:grid-cols-[minmax(0,1.25fr)_154px] gap-3 sm:gap-5 my-3 items-center">
+          <div class="space-y-2 min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full overflow-hidden text-white text-[9.5px] font-black flex items-center justify-center shrink-0" style="background: var(--accent-grad);">
+                ${av ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(person.name)}" class="w-full h-full object-cover block" />` : escapeHtml(getMemberInitials(person))}
               </span>
-              <span style="color: #fb923c;" class="font-bold">${escapeHtml(person.name)}</span>
-              <span class="opacity-45">·</span>
-              <span class="truncate">${escapeHtml(roleLabel)}</span>
+              <span class="text-[11px] font-bold truncate" style="color: var(--text-secondary);">${escapeHtml(person.name)} · ${escapeHtml(prof.title || 'Media Crew')}</span>
+            </div>
+            <h2 class="text-[20px] sm:text-[25px] font-black tracking-tight leading-[1.16]" style="color: var(--text-primary);">
+              Chúc mừng sinh nhật <span style="color: var(--accent);">${escapeHtml(person.name)}</span>!
+            </h2>
+            <p class="text-[11.5px] sm:text-[12px] leading-relaxed" style="color: var(--text-secondary);">
+              ${isSelf ? 'Tuổi mới sức khỏe dồi dào, kèo show nổ rần rần và mọi thước phim đều đỉnh cao!' : `Chúc ${escapeHtml(person.name)} tuổi mới tay máy vững vàng, flycam bay êm, show kín lịch nha!`}
+            </p>
+            <div class="pt-0.5 flex items-center gap-1.5 flex-wrap">
+              ${['🎂', '🍻', '🔥', '💸'].map(em => {
+                const arr = Array.isArray(reactMap[em]) ? reactMap[em] : [];
+                const act = arr.includes(uid);
+                return `
+                  <button
+                    type="button"
+                    onclick="window.asHomeHeroActions?.toggleReact('bdayReacts', '${escapeHtml(dayKey)}', '${em}', event)"
+                    class="h-7 px-2.5 rounded-[9px] text-[11px] font-extrabold cursor-pointer transition active:scale-95"
+                    style="background:${act ? 'var(--accent-soft)' : 'var(--bg-surface)'}; border:1px solid ${act ? 'var(--accent)' : 'var(--border-subtle)'}; color:${act ? 'var(--accent)' : 'var(--text-primary)'};"
+                  >${em} ${arr.length}</button>
+                `;
+              }).join('')}
             </div>
           </div>
 
-          <div
-            class="rounded-[14px] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-zinc-200"
-            style="background-color: rgba(255, 255, 255, 0.065); border: 1px solid rgba(255, 255, 255, 0.09); backdrop-filter: blur(8px);"
-          >
-            “${escapeHtml(wishHeadline)}”
+          <div onclick="window.asHomeHeroActions?.toggleCandles('${escapeHtml(dayKey)}', event)" title="Chạm bánh để thổi nến" class="flex flex-col items-center justify-center cursor-pointer select-none">
+            <svg viewBox="0 0 200 132" fill="none" class="w-[96px] sm:w-[148px] h-auto drop-shadow-[0_10px_20px_rgba(234,88,12,0.22)]">
+              <defs>
+                <radialGradient id="asHomeCakeGlow" cx="50%" cy="38%" r="50%">
+                  <stop offset="0%" stop-color="#fbbf24" stop-opacity="${candlesLit ? '0.45' : '0.10'}"/>
+                  <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <ellipse cx="100" cy="54" rx="76" ry="50" fill="url(#asHomeCakeGlow)"/>
+              <ellipse cx="100" cy="118" rx="66" ry="8.5" fill="rgba(120,53,15,0.14)"/>
+              <rect x="46" y="76" width="108" height="40" rx="11" fill="#ea580c"/>
+              <path d="M46 86 Q59 96 73 86 T100 86 T127 86 T154 86 V76 H46 Z" fill="#fff7ed"/>
+              <rect x="62" y="49" width="76" height="29" rx="9" fill="#f97316"/>
+              <path d="M62 58 Q75 67 88 58 T113 58 T138 58 V49 H62 Z" fill="#fef3c7"/>
+              <circle cx="74" cy="98" r="2.2" fill="#fde047"/>
+              <circle cx="96" cy="103" r="2.2" fill="#38bdf8"/>
+              <circle cx="122" cy="97" r="2.2" fill="#f472b6"/>
+              <rect x="79" y="28" width="6" height="21" rx="2" fill="#38bdf8"/>
+              <rect x="97" y="23" width="6" height="26" rx="2" fill="#f43f5e"/>
+              <rect x="115" y="28" width="6" height="21" rx="2" fill="#a855f7"/>
+              ${candlesLit ? `
+                <g class="as-bday-flame"><ellipse cx="82" cy="21" rx="4.5" ry="7" fill="#f97316"/><ellipse cx="82" cy="23" rx="2.2" ry="4" fill="#fef08a"/></g>
+                <g class="as-bday-flame" style="animation-delay:-0.3s"><ellipse cx="100" cy="15" rx="5" ry="8" fill="#f97316"/><ellipse cx="100" cy="17.5" rx="2.5" ry="4.5" fill="#fef08a"/></g>
+                <g class="as-bday-flame" style="animation-delay:-0.6s"><ellipse cx="118" cy="21" rx="4.5" ry="7" fill="#f97316"/><ellipse cx="118" cy="23" rx="2.2" ry="4" fill="#fef08a"/></g>
+              ` : `
+                <circle class="as-bday-smoke" cx="82" cy="22" r="3.5" fill="#94a3b8"/>
+                <circle class="as-bday-smoke" cx="100" cy="16" r="4" fill="#94a3b8" style="animation-delay:-0.4s"/>
+                <circle class="as-bday-smoke" cx="118" cy="22" r="3.5" fill="#94a3b8" style="animation-delay:-0.8s"/>
+              `}
+            </svg>
+            <span class="text-[9.5px] font-bold mt-0.5 text-center" style="color: var(--text-muted);">${candlesLit ? 'Chạm thổi nến' : 'Đã ước ✨'}</span>
+          </div>
+        </div>
+
+        ${(!isSelf || wishes.length > 0) ? `
+          <div class="mb-2.5 space-y-1.5">
+            ${!isSelf ? `
+              <div class="flex items-center gap-1.5">
+                <input id="as-home-bday-wish-input" type="text" placeholder="Gửi lời chúc ngắn cho ${escapeHtml(person.name)}..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.asHomeHeroActions?.sendBirthdayWish('${escapeHtml(dayKey)}');}" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="flex-1 min-w-0 h-8 px-3 rounded-[10px] text-[11.5px] focus:outline-none" />
+                <button type="button" onclick="window.asHomeHeroActions?.sendBirthdayWish('${escapeHtml(dayKey)}')" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-white font-extrabold text-[11px] cursor-pointer shrink-0">Gửi 🎉</button>
+              </div>
+            ` : ''}
+            ${wishes.length > 0 ? `
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                ${wishes.slice(0, 4).map(w => `
+                  <span style="background-color: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border-subtle);" class="px-2.5 py-0.5 rounded-full text-[10px] whitespace-nowrap shrink-0">
+                    <b style="color: var(--accent);">${escapeHtml(w.actor)}:</b> ${escapeHtml(w.text)}
+                  </span>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+          ${miniSwitcherHtml}
+          <button type="button" onclick="window.asHomeHeroActions?.toggleCandles('${escapeHtml(dayKey)}', event)" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0" style="color: var(--accent);">
+            ${candlesLit ? '💨 Thổi nến' : '🔥 Thắp lại'}
+          </button>
+        </div>
+      </section>
+    `;
+  }
+
+  // ==================== 2. VỪA NỔ SHOW ====================
+  if (mode === 'boom' && boomShows.length > 0) {
+    const isMulti = boomShows.length >= 2;
+    const topShow = boomShows[0];
+    const totalDays = boomShows.reduce((sum, s) => sum + Math.max(1, getShowActiveDates(s).length), 0);
+    const reactMap = hs.boomReacts?.[todayIso] || {};
+
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 as-hero-surface-boom h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 flex-nowrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 truncate" style="background-color: var(--accent-soft); color: var(--accent);">
+            <i class="fa-solid fa-bolt text-[9px]"></i>
+            ${isMulti ? 'Hôm nay team nổ lớn' : `Vừa nổ · ${escapeHtml(formatRelativeAgo(topShow.createdAt))}`}
+          </span>
+          ${switchToShowBtn}
+        </div>
+
+        <div class="my-3.5 space-y-3">
+          <div class="flex items-end justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              ${isMulti ? `
+                <h2 class="text-[21px] sm:text-[27px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
+                  Cả team nổ <span style="color: var(--accent);">${boomShows.length} show</span> hôm nay!
+                </h2>
+                <p class="text-[12px]" style="color: var(--text-secondary);">
+                  Quá cháy luôn anh em ơi — vừa chốt thêm <b style="color: var(--text-primary);">${totalDays} ngày set</b> trong ngày ${escapeHtml(formatDayMonth(todayIso))}.
+                </p>
+              ` : `
+                <h2 class="text-[21px] sm:text-[27px] font-black tracking-tight leading-[1.15] truncate" style="color: var(--text-primary);">
+                  Kèo mới vừa nổ: <span style="color: var(--accent);">${escapeHtml(topShow.location)}</span>!
+                </h2>
+                <p class="text-[12px]" style="color: var(--text-secondary);">
+                  ${escapeHtml(formatDateRangeShort(topShow))} (${Math.max(1, getShowActiveDates(topShow).length)}n) · ${(topShow.memberIds || []).length} nhân sự cùng chiến.
+                </p>
+              `}
+            </div>
+
+            <div class="hidden sm:block shrink-0 text-right leading-none">
+              <div class="text-[40px] font-black tracking-tighter" style="color: var(--accent);">+${boomShows.length}</div>
+              <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5" style="color: var(--text-muted);">show hôm nay</div>
+            </div>
           </div>
 
-          <!-- Thả react + nút Thổi nến -->
-          <div class="flex items-center justify-center sm:justify-start gap-1.5 flex-wrap pt-0.5">
-            ${['🎂', '🍻', '🔥', '💸'].map(emoji => {
-              const cnt = Number(bState.reactions?.[emoji]) || 0;
-              const active = Boolean(bState.myReacted?.[emoji]);
+          <!-- Dải chip địa điểm 1 dòng gọn gàng (không hiện chủ show) -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${boomShows.map(s => `
+              <button
+                type="button"
+                onclick="appActions.openShowDetail('${escapeHtml(s.id)}')"
+                style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+                class="h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition hover:opacity-90"
+              >
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent);"></span>
+                <span>${escapeHtml(s.location)}</span>
+                <span style="color: var(--text-muted); font-weight: 600;">· ${escapeHtml(formatDateRangeShort(s))}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${['🔥', '💸', '🍻', '👏'].map(em => {
+              const arr = Array.isArray(reactMap[em]) ? reactMap[em] : [];
+              const act = arr.includes(uid);
               return `
                 <button
                   type="button"
-                  onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleReact('${escapeHtml(dayKey)}', '${emoji}')"
-                  class="h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition active:scale-95"
-                  style="background:${active ? 'rgba(251,146,60,0.24)' : 'rgba(255,255,255,0.09)'}; border:1px solid ${active ? '#fb923c' : 'rgba(255,255,255,0.10)'}; color:${active ? '#fde047' : '#f4f4f6'};"
-                >
-                  <span>${emoji}</span><span>${cnt}</span>
-                </button>
+                  onclick="window.asHomeHeroActions?.toggleReact('boomReacts', '${escapeHtml(todayIso)}', '${em}', event)"
+                  class="h-7 px-2.5 rounded-[9px] text-[11px] font-extrabold cursor-pointer transition active:scale-95"
+                  style="background:${act ? 'var(--accent-soft)' : 'var(--bg-surface)'}; border:1px solid ${act ? 'var(--accent)' : 'var(--border-subtle)'}; color:${act ? 'var(--accent)' : 'var(--text-primary)'};"
+                >${em} ${arr.length}</button>
               `;
             }).join('')}
-
-            <button
-              type="button"
-              onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleCandles('${escapeHtml(dayKey)}')"
-              class="h-7 px-3 rounded-full text-[10.5px] font-extrabold border-0 cursor-pointer transition active:scale-95"
-              style="background: ${bState.candlesLit ? 'var(--accent-grad)' : 'rgba(255,255,255,0.14)'}; color: #ffffff;"
-            >${bState.candlesLit ? '💨 Thổi nến' : '🔥 Thắp lại'}</button>
           </div>
         </div>
 
-        <!-- Sân khấu Bánh Kem SVG 2 tầng Mẫu 3 (chạm trực tiếp vào bánh để thổi nến) -->
-        <div
-          onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleCandles('${escapeHtml(dayKey)}')"
-          title="Chạm vào bánh để thổi nến!"
-          class="flex flex-col items-center justify-center cursor-pointer select-none mx-auto"
-        >
-          <svg viewBox="0 0 200 132" fill="none" class="w-[158px] sm:w-[168px] h-auto drop-shadow-[0_12px_24px_rgba(234,88,12,0.28)]">
-            <defs>
-              <radialGradient id="asHomeCakeAura" cx="50%" cy="38%" r="50%">
-                <stop offset="0%" stop-color="#fbbf24" stop-opacity="${bState.candlesLit ? '0.48' : '0.12'}"/>
-                <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-            <ellipse cx="100" cy="54" rx="76" ry="50" fill="url(#asHomeCakeAura)"/>
-            <ellipse cx="100" cy="118" rx="68" ry="8.5" fill="rgba(255,255,255,0.13)"/>
-            <rect x="46" y="76" width="108" height="40" rx="11" fill="#ea580c"/>
-            <path d="M46 86 Q59 96 73 86 T100 86 T127 86 T154 86 V76 H46 Z" fill="#fff7ed"/>
-            <rect x="62" y="49" width="76" height="29" rx="9" fill="#f97316"/>
-            <path d="M62 58 Q75 67 88 58 T113 58 T138 58 V49 H62 Z" fill="#fef3c7"/>
-            <circle cx="74" cy="98" r="2.2" fill="#fde047"/>
-            <circle cx="96" cy="103" r="2.2" fill="#38bdf8"/>
-            <circle cx="122" cy="97" r="2.2" fill="#f472b6"/>
-            <circle cx="88" cy="68" r="1.8" fill="#fef08a"/>
-            <circle cx="114" cy="67" r="1.8" fill="#fde047"/>
-            <rect x="79" y="28" width="6" height="21" rx="2" fill="#38bdf8"/>
-            <rect x="97" y="23" width="6" height="26" rx="2" fill="#f43f5e"/>
-            <rect x="115" y="28" width="6" height="21" rx="2" fill="#a855f7"/>
-            ${bState.candlesLit ? `
-              <g class="as-bday-flame">
-                <ellipse cx="82" cy="21" rx="4.5" ry="7" fill="#f97316"/>
-                <ellipse cx="82" cy="23" rx="2.2" ry="4" fill="#fef08a"/>
-              </g>
-              <g class="as-bday-flame" style="animation-delay:-0.3s">
-                <ellipse cx="100" cy="15" rx="5" ry="8" fill="#f97316"/>
-                <ellipse cx="100" cy="17.5" rx="2.5" ry="4.5" fill="#fef08a"/>
-              </g>
-              <g class="as-bday-flame" style="animation-delay:-0.6s">
-                <ellipse cx="118" cy="21" rx="4.5" ry="7" fill="#f97316"/>
-                <ellipse cx="118" cy="23" rx="2.2" ry="4" fill="#fef08a"/>
-              </g>
-              <circle class="as-bday-sparkle" cx="46" cy="38" r="2.5" fill="#fde047"/>
-              <circle class="as-bday-sparkle" cx="154" cy="34" r="3" fill="#fb923c" style="animation-delay:-0.8s"/>
-              <circle class="as-bday-sparkle" cx="144" cy="62" r="2" fill="#fef08a" style="animation-delay:-1.4s"/>
-            ` : `
-              <circle class="as-bday-smoke" cx="82" cy="22" r="3.5" fill="#cbd5e1"/>
-              <circle class="as-bday-smoke" cx="100" cy="16" r="4" fill="#cbd5e1" style="animation-delay:-0.4s"/>
-              <circle class="as-bday-smoke" cx="118" cy="22" r="3.5" fill="#cbd5e1" style="animation-delay:-0.8s"/>
-            `}
-          </svg>
-          <span class="text-[9.5px] font-bold text-zinc-400 -mt-1">
-            ${bState.candlesLit ? 'Chạm bánh để thổi nến' : 'Điều ước đã gửi lên mây ✨'}
+        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+          ${miniSwitcherHtml}
+          <button type="button" onclick="window.asHomeHeroActions?.burst(event)" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0" style="color: var(--accent);">Bắn pháo 🎉</button>
+        </div>
+      </section>
+    `;
+  }
+
+  // ==================== 3. CREW NOTES ====================
+  if (mode === 'notes') {
+    const bdayIds = new Set(bdayMembers.map(b => b.id));
+    const orderedNotesList = [...members].sort((a, b) => {
+      if (a.id === uid) return -1;
+      if (b.id === uid) return 1;
+      const aHas = activeNotesMap[a.id] ? 1 : 0;
+      const bHas = activeNotesMap[b.id] ? 1 : 0;
+      if (bHas !== aHas) return bHas - aHas;
+      const aBd = bdayIds.has(a.id) ? 1 : 0;
+      const bBd = bdayIds.has(b.id) ? 1 : 0;
+      if (bBd !== aBd) return bBd - aBd;
+      return (a.order ?? 99) - (b.order ?? 99);
+    });
+    const activeCount = Object.keys(activeNotesMap).length;
+
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 as-hero-surface-notes h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 flex-nowrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--ok);"></span>
+            <span class="text-[13px] font-extrabold truncate" style="color: var(--text-primary);">Crew Notes</span>
+            <span class="hidden sm:inline text-[10.5px] font-semibold" style="color: var(--text-muted);">· 24h tự xóa</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="window.asHomeHeroActions?.openNoteModal()" style="background: var(--accent-grad);" class="h-7 px-2.5 rounded-full text-[10.5px] font-extrabold text-white border-0 cursor-pointer whitespace-nowrap">+ Note</button>
+            ${switchToShowBtn}
+          </div>
+        </div>
+
+        <div class="relative my-auto">
+          <div
+            id="as-crew-notes-scroller"
+            onmousedown="if(event.button!==0)return;const el=this;el.dataset.drag='1';el.dataset.sx=event.pageX;el.dataset.sl=el.scrollLeft;el.dataset.moved='0';el.style.cursor='grabbing';"
+            onmousemove="const el=this;if(el.dataset.drag!=='1')return;const dx=event.pageX-Number(el.dataset.sx||0);if(Math.abs(dx)>4)el.dataset.moved='1';el.scrollLeft=Number(el.dataset.sl||0)-dx;"
+            onmouseup="const el=this;el.dataset.drag='0';el.style.cursor='grab';setTimeout(()=>{el.dataset.moved='0';},0);"
+            onmouseleave="this.dataset.drag='0';this.style.cursor='grab';"
+            style="-webkit-overflow-scrolling: touch; touch-action: pan-x; cursor: grab;"
+            class="flex items-end gap-3 overflow-x-auto no-scrollbar py-3 pr-7 select-none"
+          >
+            ${orderedNotesList.map(m => {
+              const isMe = m.id === uid;
+              const noteObj = activeNotesMap[m.id];
+              const isBd = bdayIds.has(m.id);
+              const prof = state.memberProfiles?.[m.id] || {};
+              const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
+              const bubbleText = noteObj?.text || (isMe ? 'Chia sẻ mood hôm nay...' : (isBd ? '🎂 Hôm nay sinh nhật!' : ''));
+              return `
+                <button
+                  type="button"
+                  onclick="if(this.parentElement?.dataset?.moved==='1')return; ${isMe ? 'window.asHomeHeroActions?.openNoteModal()' : ''}"
+                  class="flex flex-col items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 cursor-pointer group"
+                  style="width: ${bubbleText ? '104px' : '64px'};"
+                >
+                  ${bubbleText ? `
+                    <div
+                      class="as-note-bubble w-full rounded-[12px] px-2.5 py-1.5 text-[10.5px] font-bold leading-snug text-left line-clamp-2"
+                      style="color: ${noteObj?.text ? 'var(--text-primary)' : 'var(--text-muted)'}; ${isBd ? 'border-color: rgba(234,88,12,0.45);' : ''}"
+                    >${escapeHtml(bubbleText)}</div>
+                  ` : `<div class="h-2"></div>`}
+
+                  <div class="relative mt-0.5">
+                    <span
+                      class="w-10 h-10 rounded-full overflow-hidden text-white text-[11px] font-black flex items-center justify-center transition group-hover:scale-105"
+                      style="background-color: ${escapeHtml(m.bg || '#27272a')}; ${isBd ? 'box-shadow: 0 0 0 2.5px #fb923c;' : isMe ? 'box-shadow: 0 0 0 2px var(--border-default);' : ''}"
+                    >
+                      ${av ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover block" />` : escapeHtml(getMemberInitials(m))}
+                    </span>
+                    ${isMe ? `<span class="w-4 h-4 rounded-full text-white text-[10px] font-black flex items-center justify-center absolute -bottom-0.5 -right-0.5" style="background: var(--accent-grad);">+</span>` : ''}
+                    ${isBd ? `<span class="text-[11px] absolute -top-1.5 -right-1">🎂</span>` : ''}
+                  </div>
+                  <span class="text-[10.5px] font-bold truncate max-w-full" style="color: ${isMe ? 'var(--accent)' : 'var(--text-secondary)'};">${isMe ? 'Bạn' : escapeHtml(m.name)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <button
+            type="button"
+            onclick="window.asHomeHeroActions?.scrollNotes(220)"
+            aria-label="Cuộn xem thêm"
+            style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);"
+            class="hidden sm:flex w-7 h-7 rounded-full absolute right-0 top-1/2 -translate-y-1/2 items-center justify-center text-[11px] font-black cursor-pointer shadow-md"
+          >›</button>
+        </div>
+
+        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+          ${miniSwitcherHtml}
+          <span class="text-[10.5px] font-bold shrink-0" style="color: var(--ok);">${activeCount}/${members.length} đang chia sẻ</span>
+        </div>
+      </section>
+    `;
+  }
+
+  // ==================== 4. STUDIO PASSPORT ====================
+  if (mode === 'passport') {
+    const pp = computeStudioPassportStats(officialShows, targetYear);
+    const pickedCity = (state.homePassportCity && pp.cities.some(c => c.name === state.homePassportCity))
+      ? state.homePassportCity
+      : (pp.cities[0]?.name || '');
+
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 as-hero-surface-passport h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 flex-nowrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: rgba(99,102,241,0.14); color: #6366f1;">
+            🗺️ Studio Passport · ${targetYear}
           </span>
+          ${switchToShowBtn}
+        </div>
+
+        <div class="my-3 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-5">
+            <h2 class="text-[20px] sm:text-[24px] font-black tracking-tight leading-[1.18] min-w-0" style="color: var(--text-primary);">
+              Ekip đã đi qua <span style="color: #6366f1;">${pp.cityCount} địa điểm</span> năm ${targetYear}.
+            </h2>
+
+            <div class="inline-grid grid-cols-3 divide-x rounded-[13px] py-2 px-1 shrink-0" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); --tw-divide-color: var(--border-subtle);">
+              <div class="px-3 text-center">
+                <div class="text-[16px] font-black leading-none" style="color: #6366f1;">${pp.cityCount}</div>
+                <div class="text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Điểm đến</div>
+              </div>
+              <div class="px-3 text-center">
+                <div class="text-[16px] font-black leading-none" style="color: var(--accent);">${pp.projectCount}</div>
+                <div class="text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Dự án</div>
+              </div>
+              <div class="px-3 text-center">
+                <div class="text-[16px] font-black leading-none" style="color: var(--ok);">${pp.setDaysCount}</div>
+                <div class="text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Ngày set</div>
+              </div>
+            </div>
+          </div>
+
+          ${pp.cities.length > 0 ? `
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${pp.cities.map(c => {
+                const act = pickedCity === c.name;
+                return `
+                  <button
+                    type="button"
+                    onclick="window.asHomeHeroActions?.pickPassportCity('${escapeHtml(c.name)}')"
+                    class="h-7 px-2.5 rounded-full text-[10.5px] font-extrabold cursor-pointer transition shrink-0 whitespace-nowrap"
+                    style="background:${act ? '#6366f1' : 'var(--bg-surface)'}; color:${act ? '#fff' : 'var(--text-primary)'}; border:1px solid ${act ? '#6366f1' : 'var(--border-subtle)'};"
+                  >${escapeHtml(c.name)} <span class="opacity-70">×${c.count}</span></button>
+                `;
+              }).join('')}
+            </div>
+          ` : `<div class="text-[11.5px]" style="color: var(--text-muted);">Chưa có dữ liệu địa điểm trong năm ${targetYear}.</div>`}
+        </div>
+
+        <div class="pt-2.5 flex items-center justify-between gap-2 flex-nowrap" style="border-top: 1px solid var(--border-subtle);">
+          ${miniSwitcherHtml}
+          ${pickedCity ? `
+            <button type="button" onclick="window.asHomeHeroActions?.filterShowsByCity('${escapeHtml(pickedCity)}')" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0 whitespace-nowrap" style="color: #6366f1;">
+              Lọc ${escapeHtml(pickedCity)} →
+            </button>
+          ` : ''}
+        </div>
+      </section>
+    `;
+  }
+
+  // ==================== 5. STUDIO VINYL ====================
+  if (mode === 'vinyl') {
+    const tracks = getAllVinylTracks();
+    const tr = tracks[(Number(state.homeVinylIdx) || 0) % tracks.length] || DEFAULT_VINYL_TRACKS[0];
+    const playing = state.homeVinylPlaying !== false;
+
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 as-hero-surface-vinyl h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 flex-nowrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/10 text-orange-300 truncate">
+            💿 Studio Vinyl · ${escapeHtml(tr.tag || 'Mix')}
+          </span>
+          ${switchToShowBtn}
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 my-3">
+          <div class="min-w-0 flex-1 space-y-2">
+            <div class="text-[11px] font-semibold text-zinc-400 truncate">${escapeHtml(tr.artist || 'Action × Say')}</div>
+            <h2 class="text-[20px] sm:text-[25px] font-black tracking-tight leading-tight text-white">
+              ${escapeHtml(tr.title)}
+            </h2>
+            <div class="flex items-center gap-1.5 pt-1 flex-wrap">
+              <button type="button" onclick="window.asHomeHeroActions?.toggleVinylPlay()" style="background: var(--accent-grad);" class="h-8 px-3.5 rounded-[10px] border-0 text-white text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                <i class="fa-solid ${playing ? 'fa-pause' : 'fa-play'} text-[10px]"></i>
+                <span>${playing ? 'Tạm dừng' : 'Phát đĩa'}</span>
+              </button>
+              <button type="button" onclick="window.asHomeHeroActions?.nextVinylTrack()" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-8 px-3 rounded-[10px] text-white text-[11px] font-bold cursor-pointer">
+                Đổi bài ⏭
+              </button>
+              <a href="${escapeHtml(tr.url)}" target="_blank" rel="noopener" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-8 px-3 rounded-[10px] text-white text-[11px] font-bold inline-flex items-center no-underline">
+                Mở nghe ↗
+              </a>
+            </div>
+          </div>
+
+          <div onclick="window.asHomeHeroActions?.toggleVinylPlay()" title="Chạm đĩa để phát / dừng" class="shrink-0 mx-auto sm:mx-0 cursor-pointer">
+            <div class="as-vinyl-disc ${playing ? '' : 'is-paused'}">
+              <div class="as-vinyl-label"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2.5 flex items-center justify-between gap-2 border-t border-white/10">
+          ${miniSwitcherHtml}
+          <button type="button" onclick="window.asHomeHeroActions?.openVinylModal()" class="text-[11px] font-extrabold text-orange-300 bg-transparent border-0 cursor-pointer shrink-0">+ Góp nhạc</button>
+        </div>
+      </section>
+    `;
+  }
+
+  // ==================== 6. GÓC CHILL / THƯ GIÃN ====================
+  if (mode === 'chill') {
+    const idea = CHILL_IDEAS[(Number(state.homeChillIdx) || 0) % CHILL_IDEAS.length];
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 as-hero-surface-chill h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 flex-nowrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: var(--ok-soft); color: var(--ok);">
+            ☕ ${myRunningToday ? 'Góc thư giãn' : 'Hôm nay trống lịch'} · ${freeCrewCount} NS rảnh
+          </span>
+          ${switchToShowBtn}
+        </div>
+
+        <div class="my-3.5 space-y-2.5">
+          <h2 class="text-[21px] sm:text-[27px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
+            Thư giãn chút, <span style="color: var(--ok);">${escapeHtml(curMem.name)}</span>.
+          </h2>
+          <p class="text-[12.5px] font-medium leading-relaxed max-w-[460px]" style="color: var(--text-secondary);">
+            ${idea.emoji} ${escapeHtml(idea.text)}
+          </p>
+          <div class="flex items-center gap-2 pt-1 flex-wrap">
+            <button type="button" onclick="window.asHomeHeroActions?.nextChillIdea()" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-3.5 rounded-[10px] text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-shuffle text-[10px]" style="color: var(--ok);"></i>Đổi gợi ý khác
+            </button>
+            <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-8 px-3.5 rounded-[10px] border-0 text-white text-[11px] font-extrabold cursor-pointer">
+              + Lên kèo show
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+          ${miniSwitcherHtml}
+          <span class="text-[10.5px] font-semibold truncate" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))} · Action × Say</span>
+        </div>
+      </section>
+    `;
+  }
+
+  // ==================== 7. THẺ SHOW SẮP TỚI (SIÊU TỐI GIẢN) ====================
+  const backLabels = { birthday: '🎂 Sinh nhật', boom: '⚡ Nổ Show', notes: '💬 Notes', passport: '🗺️ Passport', vinyl: '💿 Vinyl', chill: '☕ Góc Chill' };
+  const backBtnHtml = `
+    <button type="button" onclick="window.asHomeHeroActions?.setMode('${escapeHtml(lastFunMode)}')" style="background-color: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border-subtle);" class="h-7 px-2.5 rounded-full text-[10px] font-extrabold cursor-pointer shrink-0">
+      ← ${backLabels[lastFunMode] || 'Góc vui'}
+    </button>
+  `;
+
+  if (myUpcomingShows.length === 0) {
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 as-hero-surface-show h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2">
+          ${backBtnHtml}
+          <span class="text-[10.5px] font-bold" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))}</span>
+        </div>
+        <div class="my-5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[18px] font-black" style="color: var(--text-primary);">Chưa có show sắp tới</div>
+            <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Tranh thủ nghỉ ngơi hoặc lên kèo mới cho ekip.</div>
+          </div>
+          <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-9 px-4 rounded-[11px] border-0 text-white text-[11.5px] font-extrabold cursor-pointer shrink-0">+ Nổ show</button>
+        </div>
+        <div class="pt-2.5 flex items-center justify-between" style="border-top: 1px solid var(--border-subtle);">
+          ${miniSwitcherHtml}
+          <span class="text-[10.5px] font-semibold" style="color: var(--text-muted);">${freeCrewCount} NS rảnh hôm nay</span>
+        </div>
+      </section>
+    `;
+  }
+
+  const safeShowIdx = Math.min(Math.max(0, Number(state.homeHeroShowIdx) || 0), myUpcomingShows.length - 1);
+  const sh = myUpcomingShows[safeShowIdx];
+  const activeDates = getShowActiveDates(sh);
+  const isRunning = activeDates.includes(todayIso);
+  const diffDays = getDaysUntil(todayIso, sh.startDate);
+  const statusText = isRunning ? 'Đang chạy hôm nay' : diffDays === 1 ? 'Ngày mai' : diffDays > 1 ? `Còn ${diffDays} ngày` : formatDateRangeShort(sh);
+  const partner = getVisiblePartnerText(sh);
+  const ownerObj = getMember(sh.ownerId);
+  const crewIds = Array.isArray(sh.memberIds) ? sh.memberIds : [];
+  const myRoles = Array.isArray(sh.roles?.[uid]) ? sh.roles[uid].filter(Boolean).join(', ') : '';
+  const brief = sh.handoverBrief || {};
+  const hasCallSheet = Boolean(brief.callTime || brief.meetingPlace || brief.contactPhone || brief.contactName);
+  const mapsHref = brief.meetingPlace
+    ? (/^https?:\/\//i.test(brief.meetingPlace.trim()) ? brief.meetingPlace.trim() : `https://maps.google.com/?q=${encodeURIComponent(brief.meetingPlace.trim())}`)
+    : `https://maps.google.com/?q=${encodeURIComponent(sh.location || '')}`;
+  const telHref = brief.contactPhone ? `tel:${String(brief.contactPhone).replace(/[^0-9+]/g, '')}` : '';
+  const weather = (typeof window !== 'undefined' && typeof window.asGetShowWeather === 'function')
+    ? window.asGetShowWeather(sh.location, sh.startDate || todayIso)
+    : null;
+  const isOwnerOfShow = sh.ownerId === uid || state.isAdminMode;
+
+  return `
+    ${HERO_STYLES_HTML}
+    <section class="as-hero-v2 as-hero-surface-show h-full flex flex-col justify-between p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 flex-nowrap">
+        <div class="flex items-center gap-2 min-w-0">
+          ${backBtnHtml}
+          <span class="text-[11px] font-extrabold truncate" style="color: var(--accent);">● ${escapeHtml(statusText)}</span>
+        </div>
+        <button type="button" onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0 whitespace-nowrap" style="color: var(--accent);">
+          Chi tiết ↗
+        </button>
+      </div>
+
+      <div class="my-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
+        <div class="min-w-0 flex-1 space-y-2">
+          <h2 onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[22px] sm:text-[28px] font-black tracking-tight leading-[1.12] truncate cursor-pointer" style="color: var(--text-primary);">
+            ${escapeHtml(sh.location)}${partner ? ` <span style="color: var(--text-muted); font-weight: 500;">· ${escapeHtml(partner)}</span>` : ''}
+          </h2>
+
+          <div class="text-[12px] font-semibold flex items-center gap-2 flex-wrap" style="color: var(--text-secondary);">
+            <span>${escapeHtml(formatDateRangeShort(sh))} (${activeDates.length || 1}n)</span>
+            ${myRoles ? `<span class="opacity-35">·</span><span style="color: var(--text-primary);">${escapeHtml(myRoles)}</span>` : ''}
+            ${weather ? `<span class="opacity-35">·</span><span>${escapeHtml(weather.text.split('·')[0].trim())}${weather.rain ? `, ${escapeHtml(weather.rain.toLowerCase())}` : ''}</span>` : ''}
+          </div>
+
+          <div class="flex items-center gap-2 pt-0.5">
+            ${renderCrewAvatarStack(crewIds, savedAvatars)}
+            <span class="text-[11.5px] truncate" style="color: var(--text-muted);">${crewIds.length} nhân sự · Chủ: ${escapeHtml(ownerObj.name)}</span>
+          </div>
+        </div>
+
+        <!-- Vế phải: 1 điểm nhấn lớn (Giờ có mặt / Đếm ngược) + 3 nút gọn -->
+        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2.5 shrink-0 pt-1 sm:pt-0">
+          <div class="text-left sm:text-right leading-none">
+            <div class="text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">
+              ${brief.callTime ? 'Giờ có mặt' : (isRunning ? 'Trạng thái' : 'Đếm ngược')}
+            </div>
+            <div class="text-[24px] sm:text-[34px] font-black tracking-tight mt-0.5" style="color: var(--text-primary);">
+              ${brief.callTime ? escapeHtml(brief.callTime) : (isRunning ? 'Hôm nay' : `${String(Math.max(0, diffDays)).padStart(2, '0')} ngày`)}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            ${hasCallSheet ? `
+              <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-2.5 rounded-[10px] text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
+              ${telHref ? `<a href="${escapeHtml(telHref)}" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-2.5 rounded-[10px] text-[11px] font-bold inline-flex items-center no-underline">Gọi</a>` : ''}
+              <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
+            ` : `
+              ${isOwnerOfShow ? `
+                <button type="button" onclick="appActions.openCallSheetFromHome('${escapeHtml(sh.id)}')" style="background-color: var(--bg-subtle); color: var(--accent); border: 1px solid var(--border-subtle);" class="h-8 px-3 rounded-[10px] text-[11px] font-extrabold cursor-pointer">+ Call Sheet</button>
+              ` : `
+                <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-2.5 rounded-[10px] text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
+              `}
+              <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
+            `}
+          </div>
         </div>
       </div>
 
-      <!-- Ô gửi lời chúc + dải lời chúc đã gửi -->
-      ${(!isSelf || bState.wishes.length > 0) ? `
-        <div class="relative z-10 mt-3 pt-2.5 border-t border-white/10 space-y-2">
-          ${!isSelf ? `
-            <div class="flex items-center gap-1.5">
-              <input
-                id="as-home-bday-wish-input"
-                type="text"
-                placeholder="Gửi lời chúc ngắn cho ${escapeHtml(person.name)}..."
-                onkeydown="if(event.key==='Enter'){event.preventDefault();window.asHomeBirthdayActions?.sendWish('${escapeHtml(dayKey)}','${escapeHtml(uid)}');}"
-                class="flex-1 min-w-0 h-8 px-3 rounded-[10px] border-0 text-[11.5px] bg-white/10 text-white placeholder:text-zinc-400 focus:outline-none"
-              />
-              <button
-                type="button"
-                onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.sendWish('${escapeHtml(dayKey)}', '${escapeHtml(uid)}')"
-                class="h-8 px-3.5 rounded-[10px] border-0 text-white font-extrabold text-[11px] cursor-pointer shrink-0"
-                style="background: var(--accent-grad);"
-              >Gửi 🎉</button>
-            </div>
-          ` : ''}
-
-          ${bState.wishes.length > 0 ? `
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              ${bState.wishes.slice(0, 4).map(w => `
-                <span class="px-2.5 py-1 rounded-full text-[10px] whitespace-nowrap shrink-0 bg-white/10 text-zinc-200">
-                  <b class="text-amber-300">${escapeHtml(w.actor)}:</b> ${escapeHtml(w.text)}
-                </span>
-              `).join('')}
-            </div>
-          ` : ''}
-        </div>
-      ` : ''}
-    </div>
+      <!-- Đáy: Chuyển nhanh giữa các show sắp tới dạng text 1 dòng gọn -->
+      <div class="pt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" style="border-top: 1px solid var(--border-subtle);">
+        ${myUpcomingShows.slice(0, 6).map((item, idx) => {
+          const act = idx === safeShowIdx;
+          const mineOwner = item.ownerId === uid;
+          return `
+            <button
+              type="button"
+              onclick="window.asHomeHeroActions?.pickHeroShow(${idx})"
+              class="h-7 px-2.5 rounded-full text-[11px] border-0 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition"
+              style="background:${act ? 'var(--accent-soft)' : 'transparent'}; color:${act ? 'var(--accent)' : 'var(--text-muted)'}; font-weight:${act ? '800' : '600'};"
+            >
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${mineOwner ? 'var(--accent)' : '#38bdf8'}; opacity:${act ? '1' : '0.45'};"></span>
+              <span>${escapeHtml(item.location)}</span>
+              <span class="text-[10px] opacity-70">${escapeHtml(formatDateRangeShort(item))}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </section>
   `;
+}
+
+function renderHeroModalsHtml(uid) {
+  let out = '';
+
+  if (state.homeNoteModalOpen) {
+    const myNote = getActiveCrewNotesMap()[uid]?.text || '';
+    out += `
+      <div onclick="window.asHomeHeroActions?.closeNoteModal()" class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default);" class="as-sheet-slide-up w-full max-w-[360px] rounded-[22px] p-5 space-y-3.5 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-[14px]">Viết Crew Note (24h)</span>
+            <button type="button" onclick="window.asHomeHeroActions?.closeNoteModal()" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 text-xs cursor-pointer">✕</button>
+          </div>
+          <input
+            id="as-hero-note-inp"
+            type="text"
+            maxlength="42"
+            value="${escapeHtml(myNote)}"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();window.asHomeHeroActions?.saveMyNote();}"
+            placeholder="VD: ☕ Đang ở Q1, ai rảnh cf?"
+            style="background-color: var(--bg-subtle); color: var(--text-primary);"
+            class="w-full h-10 px-3.5 rounded-[12px] border-0 text-[12.5px] font-semibold focus:outline-none"
+          />
+          <div class="flex items-center gap-2">
+            ${myNote ? `<button type="button" onclick="window.asHomeHeroActions?.clearMyNote()" style="background-color: var(--danger-soft); color: var(--danger);" class="h-9 px-3 rounded-[11px] border-0 text-[11.5px] font-bold cursor-pointer">Gỡ</button>` : ''}
+            <button type="button" onclick="window.asHomeHeroActions?.closeNoteModal()" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-9 px-4 rounded-[11px] border-0 text-[12px] font-bold cursor-pointer">Hủy</button>
+            <button type="button" onclick="window.asHomeHeroActions?.saveMyNote()" style="background: var(--accent-grad);" class="flex-1 h-9 rounded-[11px] border-0 text-white font-extrabold text-[12px] cursor-pointer">Đăng Note</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (state.homeVinylModalOpen) {
+    out += `
+      <div onclick="window.asHomeHeroActions?.closeVinylModal()" class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default);" class="as-sheet-slide-up w-full max-w-[380px] rounded-[22px] p-5 space-y-3 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-[14px]">💿 Góp nhạc cho Studio Vinyl</span>
+            <button type="button" onclick="window.asHomeHeroActions?.closeVinylModal()" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 text-xs cursor-pointer">✕</button>
+          </div>
+          <div class="space-y-2">
+            <input id="as-vinyl-title-inp" type="text" maxlength="60" placeholder="Tên bài hát / playlist (VD: Lofi Dựng Đêm)..." style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3.5 rounded-[12px] border-0 text-[12px] font-semibold focus:outline-none" />
+            <input id="as-vinyl-url-inp" type="url" placeholder="Link YouTube / Spotify (không bắt buộc)..." style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3.5 rounded-[12px] border-0 text-[12px] focus:outline-none" />
+            <input id="as-vinyl-tag-inp" type="text" maxlength="18" placeholder="Thẻ ngắn (VD: Dựng đêm, Roadtrip, Highlight)..." style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3.5 rounded-[12px] border-0 text-[12px] focus:outline-none" />
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="window.asHomeHeroActions?.closeVinylModal()" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-9 px-4 rounded-[11px] border-0 text-[12px] font-bold cursor-pointer">Hủy</button>
+            <button type="button" onclick="window.asHomeHeroActions?.saveVinylTrack()" style="background: var(--accent-grad);" class="flex-1 h-9 rounded-[11px] border-0 text-white font-extrabold text-[12px] cursor-pointer">Thêm vào đĩa</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return out;
 }
 
 /**
@@ -883,8 +1864,8 @@ function renderCrewAvatarStack(crewIds, savedAvatars) {
     return `
       <span
         title="${escapeHtml(m.name)}"
-        class="w-7 h-7 rounded-full overflow-hidden inline-flex items-center justify-center text-[10px] font-extrabold text-white shrink-0 ring-2"
-        style="background-color: ${escapeHtml(m.bg || '#27272a')}; --tw-ring-color: var(--hero-bg);"
+        class="w-6 h-6 rounded-full overflow-hidden inline-flex items-center justify-center text-[9px] font-extrabold text-white shrink-0 ring-2"
+        style="background-color: ${escapeHtml(m.bg || '#27272a')}; --tw-ring-color: var(--bg-surface);"
       >
         ${src
           ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover block" />`
@@ -895,7 +1876,7 @@ function renderCrewAvatarStack(crewIds, savedAvatars) {
   }).join('');
 
   const extraChip = extra > 0
-    ? `<span class="w-7 h-7 rounded-full inline-flex items-center justify-center text-[10px] font-bold text-zinc-200 shrink-0 ring-2" style="background-color: rgba(255,255,255,0.14); --tw-ring-color: var(--hero-bg);">+${extra}</span>`
+    ? `<span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[9px] font-bold shrink-0 ring-2" style="background-color: var(--bg-subtle); color: var(--text-secondary); --tw-ring-color: var(--bg-surface);">+${extra}</span>`
     : '';
 
   return `<div class="flex items-center -space-x-1.5 shrink-0">${chips}${extraChip}</div>`;
@@ -963,7 +1944,6 @@ export function renderHomeTabHtml() {
   const isDark = isDarkModeActive();
 
   const targetYear = Number(state.selectedYear) || todayParts[0];
-  const targetMonth = Number(state.selectedMonth) || todayParts[1];
   const selectedIso = state.homeSelectedDate || todayIso;
 
   // Tách riêng năm/tháng cho lịch mini Trang chủ để không làm nhảy tab Lịch & Bảng CT
@@ -983,6 +1963,7 @@ export function renderHomeTabHtml() {
   );
 
   const selectedStats = computeDayTeamStats(selectedIso, officialShows, members);
+  const todayStats = computeDayTeamStats(todayIso, officialShows, members);
 
   const holdCrewSet = new Set();
   (state.shows || []).forEach(s => {
@@ -1023,25 +2004,6 @@ export function renderHomeTabHtml() {
       return end >= todayIso && ((sh.memberIds || []).includes(uid) || sh.ownerId === uid);
     })
     .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
-
-  const heroShow = myUpcomingShows[0] || null;
-  const upcomingNext = myUpcomingShows.slice(1);
-
-  const heroBrief = heroShow?.handoverBrief || {};
-  const heroHasCallSheet = Boolean(
-    heroBrief.callTime || heroBrief.meetingPlace || heroBrief.contactPhone || heroBrief.contactName
-  );
-  const heroMapsHref = heroBrief.meetingPlace
-    ? (/^https?:\/\//i.test(heroBrief.meetingPlace.trim())
-      ? heroBrief.meetingPlace.trim()
-      : `https://maps.google.com/?q=${encodeURIComponent(heroBrief.meetingPlace.trim())}`)
-    : (heroShow ? `https://maps.google.com/?q=${encodeURIComponent(heroShow.location || '')}` : '');
-  const heroTelHref = heroBrief.contactPhone
-    ? `tel:${String(heroBrief.contactPhone).replace(/[^0-9+]/g, '')}`
-    : '';
-  const heroWeather = (heroShow && typeof window !== 'undefined' && typeof window.asGetShowWeather === 'function')
-    ? window.asGetShowWeather(heroShow.location, heroShow.startDate || todayIso)
-    : null;
 
   const dismissedAlerts = new Set(Array.isArray(state.homeDismissedAlerts) ? state.homeDismissedAlerts : []);
   const alertsExpanded = state.homeAlertsExpanded !== false;
@@ -1196,267 +2158,20 @@ export function renderHomeTabHtml() {
   const fallbackLogoSvg =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141416'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fb923c'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
 
-  const heroVectorSvg = `
-    <svg viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="hidden sm:block w-[132px] md:w-[148px] h-auto shrink-0 pointer-events-none select-none">
-      <circle cx="104" cy="62" r="46" fill="rgba(251,146,60,0.13)"/>
-      <circle cx="138" cy="32" r="18" fill="rgba(239,68,68,0.13)"/>
-      <g transform="translate(88 12) rotate(-7)">
-        <line x1="6" y1="10" x2="46" y2="10" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>
-        <ellipse cx="6" cy="7" rx="8" ry="2" fill="#fb923c"/>
-        <ellipse cx="46" cy="7" rx="8" ry="2" fill="#fb923c"/>
-        <rect x="16" y="7" width="20" height="8" rx="4" fill="#ffffff"/>
-        <circle cx="26" cy="17" r="3.2" fill="#ea580c"/>
-      </g>
-      <g transform="translate(34 44) rotate(-3)">
-        <path d="M10 10 V4 H34 V10" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"/>
-        <rect x="4" y="10" width="44" height="26" rx="5" fill="#27272a" stroke="#52525b" stroke-width="1.2"/>
-        <rect x="10" y="15" width="18" height="12" rx="2" fill="#f97316" fill-opacity="0.28" stroke="#fb923c" stroke-width="1.1"/>
-        <circle cx="38" cy="18" r="2.6" fill="#ef4444"/>
-        <circle cx="38" cy="26" r="2" fill="#fb923c"/>
-        <path d="M48 15 L60 10 V36 L48 31 Z" fill="#18181b" stroke="#52525b" stroke-width="1.2"/>
-        <rect x="59" y="12" width="4" height="22" rx="1.5" fill="#fb923c"/>
-      </g>
-      <g transform="translate(106 72) rotate(5)">
-        <rect x="0" y="8" width="38" height="22" rx="3" fill="#18181b" stroke="#52525b" stroke-width="1.2"/>
-        <path d="M15 15 L24 19 L15 23 Z" fill="#fb923c"/>
-        <rect x="0" y="2" width="38" height="6" rx="1.5" fill="#fb923c"/>
-        <path d="M7 2 L12 8 M17 2 L22 8 M27 2 L32 8" stroke="#18181b" stroke-width="2.4"/>
-      </g>
-      <circle cx="28" cy="36" r="2.5" fill="#fb923c" opacity="0.8"/>
-      <circle cx="152" cy="54" r="2" fill="#f87171" opacity="0.7"/>
-    </svg>
-  `;
-
   const okColor = isDark ? '#34d399' : '#059669';
   const okSoft = isDark ? 'rgba(52, 211, 153, 0.12)' : 'rgba(16, 185, 129, 0.11)';
 
-  const heroBlockHtml = (() => {
-    const bdayMembers = getTodayBirthdayMembers(todayIso, members);
-    const showBirthdayInHero = bdayMembers.length > 0 && state.homeHeroShowBirthday !== false;
-
-    const greetingHeader = `
-      <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[20px] sm:text-[24px] font-extrabold tracking-tight leading-none text-white">
-              Chào <span class="font-serif-italic font-semibold" style="color: #fb923c;">${escapeHtml(curMem.name)}</span>
-            </span>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold" style="background-color: rgba(255,255,255,0.08); color: #d4d4d8;">
-              ${escapeHtml(formatDayMonth(todayIso))} · ${freeCrewList.length} NS rảnh
-            </span>
-            ${bdayMembers.length > 0 && !showBirthdayInHero ? `
-              <button
-                type="button"
-                onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.showBirthday(true)"
-                class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border-0 cursor-pointer"
-                style="background-color: rgba(251, 191, 36, 0.2); color: #fde047;"
-              >🎂 Sinh nhật hôm nay</button>
-            ` : ''}
-          </div>
-        </div>
-        ${activeHolds.length > 0 ? `
-          <button
-            type="button"
-            onclick="holdBellActions.openBellDrawer()"
-            class="px-2.5 py-1 rounded-full text-[10px] font-bold border-0 cursor-pointer shrink-0"
-            style="background-color: rgba(251, 191, 36, 0.16); color: #fbbf24;"
-          >
-            ${activeHolds.length} giữ lịch
-          </button>
-        ` : ''}
-      </div>
-    `;
-
-    if (showBirthdayInHero) {
-      return `
-        <section class="as-humind-card rounded-[22px] overflow-hidden h-full flex flex-col">
-          <div class="p-4 sm:p-5 text-white flex-1 flex flex-col justify-between gap-3" style="background-color: var(--hero-bg);">
-            ${greetingHeader}
-            ${renderBirthdayHomeWidgetHtml({ todayIso, uid, members, savedAvatars, hasHeroShow: Boolean(heroShow) })}
-          </div>
-        </section>
-      `;
-    }
-
-    if (!heroShow) {
-      return `
-        <section class="as-humind-card rounded-[22px] overflow-hidden h-full flex flex-col">
-          <div class="p-4 sm:p-5 text-white flex-1 flex items-center justify-between gap-4" style="background-color: var(--hero-bg);">
-            <div class="min-w-0 flex-1 space-y-3">
-              ${greetingHeader}
-              <div class="rounded-[16px] p-3.5 flex items-center justify-between gap-3" style="background-color: rgba(255,255,255,0.06);">
-                <div class="min-w-0">
-                  <div class="text-[13.5px] font-bold text-white">Hiện chưa có show sắp tới</div>
-                  <div class="text-[11px] text-zinc-400 mt-0.5">Tranh thủ nghỉ ngơi hoặc lên kèo mới cho ekip.</div>
-                </div>
-                <button
-                  type="button"
-                  onclick="appActions.openAddModal('${escapeHtml(selectedIso)}')"
-                  class="px-3.5 py-2 rounded-[11px] text-[11px] font-bold text-white border-0 cursor-pointer shrink-0"
-                  style="background: var(--accent-grad);"
-                >
-                  + Nổ show
-                </button>
-              </div>
-            </div>
-            ${heroVectorSvg}
-          </div>
-        </section>
-      `;
-    }
-
-    const activeDates = getShowActiveDates(heroShow);
-    const isRunningToday = activeDates.includes(todayIso);
-    const diffDays = getDaysUntil(todayIso, heroShow.startDate);
-    const statusPill = isRunningToday
-      ? 'Đang chạy hôm nay'
-      : diffDays === 1
-        ? 'Ngày mai'
-        : diffDays > 1
-          ? `Còn ${diffDays} ngày`
-          : formatDateRangeShort(heroShow);
-
-    const partner = getVisiblePartnerText(heroShow);
-    const ownerObj = getMember(heroShow.ownerId);
-    const crewIds = Array.isArray(heroShow.memberIds) ? heroShow.memberIds : [];
-    const myRoles = Array.isArray(heroShow.roles?.[uid]) ? heroShow.roles[uid].filter(Boolean).join(', ') : '';
-
-    return `
-      <section class="as-humind-card rounded-[22px] overflow-hidden h-full flex flex-col">
-        <div class="p-4 sm:p-5 text-white flex-1" style="background-color: var(--hero-bg);">
-          <div class="flex items-center justify-between gap-4">
-            <div class="min-w-0 flex-1 space-y-3">
-              ${greetingHeader}
-
-              <div
-                onclick="appActions.openShowDetail('${escapeHtml(heroShow.id)}')"
-                class="rounded-[16px] p-3.5 sm:p-4 cursor-pointer transition hover:opacity-95"
-                style="background-color: rgba(255, 255, 255, 0.065);"
-              >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold" style="background-color: rgba(251, 146, 60, 0.2); color: #fb923c;">
-                      <span class="w-1.5 h-1.5 rounded-full" style="background-color: #fb923c;"></span>
-                      <span>${escapeHtml(statusPill)}</span>
-                    </span>
-                    <span class="text-[11px] font-semibold text-zinc-300">
-                      ${escapeHtml(formatDateRangeShort(heroShow))} (${activeDates.length || 1}n)
-                    </span>
-                    ${myRoles ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-zinc-100">${escapeHtml(myRoles)}</span>` : ''}
-                  </div>
-                  <span class="text-[11px] font-bold" style="color: #fb923c;">Chi tiết ↗</span>
-                </div>
-
-                <h2 class="text-[19px] sm:text-[22px] font-extrabold tracking-tight leading-snug mt-2 truncate text-white">
-                  ${escapeHtml(heroShow.location)}${partner ? ` <span class="font-medium text-zinc-400">· ${escapeHtml(partner)}</span>` : ''}
-                </h2>
-
-                ${heroWeather ? `
-                  <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[10.5px] text-zinc-300">
-                    <span class="px-2 py-0.5 rounded-full font-bold" style="background-color: rgba(255,255,255,0.09); color: #f4f4f6;">
-                      <i class="fa-solid ${escapeHtml(heroWeather.icon)} mr-1 text-amber-300"></i>${escapeHtml(heroWeather.text)}${heroWeather.rain ? ` · ${escapeHtml(heroWeather.rain)}` : ''}
-                    </span>
-                    ${heroWeather.golden ? `<span class="text-zinc-400"><i class="fa-regular fa-sun mr-1 text-amber-300"></i>${escapeHtml(heroWeather.golden)}</span>` : ''}
-                  </div>
-                ` : ''}
-
-                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    ${renderCrewAvatarStack(crewIds, savedAvatars)}
-                    <div class="text-[11.5px] text-zinc-300 truncate">
-                      Chủ show: <strong class="text-white">${escapeHtml(ownerObj.name)}</strong> · ${crewIds.length} nhân sự
-                    </div>
-                  </div>
-                </div>
-
-                ${heroHasCallSheet ? `
-                  <div onclick="event.stopPropagation();" class="mt-3 pt-2.5 flex flex-wrap items-center gap-1.5" style="border-top: 1px solid rgba(255,255,255,0.09);">
-                    ${heroBrief.callTime ? `
-                      <span class="h-7 px-2.5 rounded-[9px] text-[10.5px] font-extrabold inline-flex items-center gap-1.5" style="background-color: rgba(255,255,255,0.12); color: #ffffff;">
-                        <i class="fa-regular fa-clock text-amber-300"></i>${escapeHtml(heroBrief.callTime)} Có mặt
-                      </span>
-                    ` : ''}
-                    ${heroMapsHref ? `
-                      <a href="${escapeHtml(heroMapsHref)}" target="_blank" rel="noopener" class="h-7 px-2.5 rounded-[9px] text-[10.5px] font-bold inline-flex items-center gap-1.5 no-underline" style="background-color: rgba(255,255,255,0.09); color: #e4e4e7;">
-                        <i class="fa-solid fa-location-dot text-orange-400"></i>Mở Maps
-                      </a>
-                    ` : ''}
-                    ${heroTelHref ? `
-                      <a href="${escapeHtml(heroTelHref)}" class="h-7 px-2.5 rounded-[9px] text-[10.5px] font-bold inline-flex items-center gap-1.5 no-underline" style="background-color: rgba(255,255,255,0.09); color: #e4e4e7;">
-                        <i class="fa-solid fa-phone text-emerald-400"></i>Gọi Lead
-                      </a>
-                    ` : ''}
-                    <button type="button" onclick="appActions.openQuickExpenseModal()" class="h-7 px-2.5 rounded-[9px] border-0 cursor-pointer text-[10.5px] font-extrabold inline-flex items-center gap-1 text-white" style="background: var(--accent-grad);">
-                      <i class="fa-solid fa-plus"></i>Chi phí
-                    </button>
-                    <button type="button" onclick="appActions.openCallSheetFromHome('${escapeHtml(heroShow.id)}')" class="h-7 px-2.5 rounded-[9px] border-0 cursor-pointer text-[10.5px] font-bold ml-auto" style="background-color: rgba(255,255,255,0.07); color: #d4d4d8;">
-                      Call Sheet
-                    </button>
-                  </div>
-                ` : `
-                  <div onclick="event.stopPropagation();" class="mt-3 pt-2.5 flex items-center justify-between gap-2 flex-wrap" style="border-top: 1px solid rgba(255,255,255,0.09);">
-                    <span class="text-[11px] font-semibold text-amber-300">
-                      <i class="fa-solid fa-circle-exclamation mr-1"></i>Chưa có thông tin (giờ có mặt, Maps, SĐT BTC)
-                    </span>
-                    <button type="button" onclick="appActions.openCallSheetFromHome('${escapeHtml(heroShow.id)}')" class="h-7 px-3 rounded-[9px] border-0 cursor-pointer text-[10.5px] font-extrabold text-white" style="background: var(--accent-grad);">
-                      Điền ngay →
-                    </button>
-                  </div>
-                `}
-              </div>
-            </div>
-
-            ${heroVectorSvg}
-          </div>
-        </div>
-
-        ${upcomingNext.length > 0 ? `
-          <div class="p-3 sm:px-5 sm:py-3" style="background-color: var(--bg-surface);">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">
-                Lịch sắp tới của bạn (${upcomingNext.length})
-              </span>
-              <span class="text-[10px] font-semibold" style="color: var(--text-muted);">
-                Kéo / vuốt ngang để xem →
-              </span>
-            </div>
-            <div
-              onmousedown="if(event.button!==0)return;const el=this;el.dataset.drag='1';el.dataset.sx=event.pageX;el.dataset.sl=el.scrollLeft;el.dataset.moved='0';"
-              onmousemove="const el=this;if(el.dataset.drag!=='1')return;const dx=event.pageX-Number(el.dataset.sx||0);if(Math.abs(dx)>4)el.dataset.moved='1';el.scrollLeft=Number(el.dataset.sl||0)-dx;"
-              onmouseup="const el=this;el.dataset.drag='0';setTimeout(()=>{el.dataset.moved='0';},0);"
-              onmouseleave="this.dataset.drag='0';"
-              style="-webkit-overflow-scrolling: touch; touch-action: pan-x; cursor: grab;"
-              class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 select-none"
-            >
-              ${upcomingNext.map(sh => {
-                const p = getVisiblePartnerText(sh);
-                const ow = getMember(sh.ownerId);
-                const days = getShowActiveDates(sh).length || 1;
-                return `
-                  <div
-                    onclick="if(this.parentElement?.dataset?.moved==='1')return;appActions.openShowDetail('${escapeHtml(sh.id)}')"
-                    class="min-w-[195px] sm:min-w-[220px] max-w-[245px] shrink-0 rounded-[12px] px-3 py-2 cursor-pointer transition flex items-center justify-between gap-2 hover:opacity-90"
-                    style="background-color: var(--bg-subtle);"
-                  >
-                    <div class="min-w-0">
-                      <div class="text-[10px] font-extrabold leading-tight" style="color: var(--accent);">
-                        ${escapeHtml(formatDateRangeShort(sh))} <span style="opacity: 0.75;">(${days}n)</span>
-                      </div>
-                      <div class="text-[11.5px] font-bold truncate mt-0.5 leading-snug">${escapeHtml(sh.location)}</div>
-                      <div class="text-[9.5px] truncate leading-tight" style="color: var(--text-muted);">${escapeHtml(p || ow.name)}</div>
-                    </div>
-                    <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style="background-color: var(--bg-surface); color: var(--text-secondary);">
-                      ${(sh.memberIds || []).length} NS
-                    </span>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        ` : ''}
-      </section>
-    `;
-  })();
+  const heroBlockHtml = renderHero7ModesHtml({
+    todayIso,
+    targetYear,
+    uid,
+    curMem,
+    members,
+    savedAvatars,
+    officialShows,
+    myUpcomingShows,
+    freeCrewCount: todayStats.free.length
+  });
 
   return `
     <main
@@ -1466,7 +2181,7 @@ export function renderHomeTabHtml() {
     >
       <div class="w-full max-w-none space-y-4">
 
-        <!-- Header đồng bộ kích thước & vị trí với header.ui.js để chuyển tab Home <-> Lịch không giật -->
+        <!-- Header đồng bộ kích thước & vị trí với header.ui.js -->
         <div class="flex items-center justify-between gap-2 py-1">
           <div class="flex items-center gap-2.5 min-w-0">
             <div
@@ -1540,7 +2255,7 @@ export function renderHomeTabHtml() {
           </div>
         </div>
 
-        <!-- HÀNG 1: HERO (8 cột) + MẬT ĐỘ SHOW 7 NGÀY TỚI (4 cột) -->
+        <!-- HÀNG 1: HERO 7 CHẾ ĐỘ (8 cột) + MẬT ĐỘ SHOW 7 NGÀY TỚI (4 cột) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <div class="lg:col-span-8">
             ${heroBlockHtml}
@@ -1670,7 +2385,7 @@ export function renderHomeTabHtml() {
           </section>
         ` : ''}
 
-        <!-- HÀNG 2: KHỐI LỊCH & ĐIỀU PHỐI (ĐỘC LẬP VỚI NĂM/THÁNG TOÀN APP) + BỤC BẢNG VÀNG -->
+        <!-- HÀNG 2: KHỐI LỊCH & ĐIỀU PHỐI + BỤC BẢNG VÀNG -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <section id="as-home-dispatch-card" class="lg:col-span-8 xl:col-span-9 as-humind-card rounded-[22px] overflow-hidden flex flex-col">
             <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-white" style="background-color: var(--hero-bg);">
@@ -1846,7 +2561,7 @@ export function renderHomeTabHtml() {
           </section>
         </div>
 
-        <!-- HÀNG 3: HẬU KỲ CẦN XỬ LÝ — 1 HÀNG 5 CỘT FULL MÀN HÌNH -->
+        <!-- HÀNG 3: HẬU KỲ CẦN XỬ LÝ -->
         <section class="as-humind-card rounded-[22px] p-3.5 sm:p-4 space-y-2.5" style="background-color: var(--bg-surface);">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
@@ -1927,6 +2642,7 @@ export function renderHomeTabHtml() {
           }
         </section>
       </div>
+      ${renderHeroModalsHtml(uid)}
     </main>
   `;
 }
