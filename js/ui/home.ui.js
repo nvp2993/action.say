@@ -721,7 +721,20 @@ const HERO_STYLES_HTML = `
       transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), filter 0.28s ease;
     }
     .as-hero-pop-art:hover {
-      transform: translateY(-4px) rotate(-2deg) scale(1.04);
+      transform: translateY(-4px) scale(1.03);
+    }
+    .as-hero-pop-img {
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 24px rgba(15, 23, 42, 0.20));
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    html[data-theme="dark"] .as-hero-pop-img {
+      filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.62));
+    }
+    html:not([data-theme="dark"]) .as-hero-pop-blend {
+      mix-blend-mode: multiply;
     }
     @media (min-width: 640px) {
       .as-hero-v2 {
@@ -1518,33 +1531,21 @@ function renderHero7ModesHtml({
             <defs>
               <radialGradient id="asChillGlow" cx="50%" cy="56%" r="50%">
                 <stop offset="0%" stop-color="#34d399" stop-opacity="0.38"/>
-                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="asCupGrad" x1="42" y1="54" x2="132" y2="122" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#10b981"/>
-                <stop offset="55%" stop-color="#059669"/>
-                <stop offset="100%" stop-color="#065f46"/>
-              </linearGradient>
-              <linearGradient id="asCoffeeTop" x1="52" y1="50" x2="120" y2="66" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#92400e"/>
-                <stop offset="100%" stop-color="#451a03"/>
-              </linearGradient>
-            </defs>
-            <ellipse cx="90" cy="80" rx="74" ry="52" fill="url(#asChillGlow)"/>
-            <path class="as-bday-smoke" d="M68 42 C63 30 74 22 69 11" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
-            <path class="as-bday-smoke" d="M88 38 C83 25 95 17 90 5" stroke="#10b981" stroke-width="3" stroke-linecap="round" style="animation-delay:-0.5s;"/>
-            <path class="as-bday-smoke" d="M108 42 C103 30 114 22 109 11" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" style="animation-delay:-1s;"/>
-            <ellipse cx="88" cy="128" rx="60" ry="11" fill="rgba(6, 95, 70, 0.22)"/>
-            <ellipse cx="88" cy="122" rx="54" ry="9" fill="#ffffff" fill-opacity="0.95"/>
-            <path d="M124 68 C146 68 148 99 122 103" stroke="#059669" stroke-width="9" stroke-linecap="round"/>
-            <path d="M46 58 H130 L123 106 C120 116 110 122 88 122 C66 122 56 116 53 106 Z" fill="url(#asCupGrad)"/>
-            <ellipse cx="88" cy="58" rx="42" ry="9.5" fill="#ecfdf5"/>
-            <ellipse cx="88" cy="59.5" rx="35" ry="6.5" fill="url(#asCoffeeTop)"/>
-            <path d="M59 70 L63 104" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.30"/>
-            <circle cx="26" cy="90" r="5" fill="#34d399" opacity="0.5"/>
-            <circle cx="154" cy="50" r="3.8" fill="#38bdf8" opacity="0.55"/>
-          </svg>
-        </div>
+  // ==================== 6. GÓC CHILL / THƯ GIÃN (ẢNH THẬT ./assets/hero-chill.png) ====================
+  if (mode === 'chill') {
+    const idea = CHILL_IDEAS[(Number(state.homeChillIdx) || 0) % CHILL_IDEAS.length];
+    const nextShowTimingText = !nextShow
+      ? 'Đang trống'
+      : myRunningToday
+        ? 'Hôm nay'
+        : nextDiff === 1
+          ? 'Ngày mai'
+          : `Còn ${nextDiff} ngày`;
+
+    return `
+      ${HERO_STYLES_HTML}
+      <section class="as-hero-v2 is-popout h-full flex flex-col justify-between p-4 sm:p-5">
+        <div class="as-hero-bg-layer as-hero-surface-chill"></div>
 
         <div class="${slideAnimCls} relative z-10 flex-1 flex flex-col justify-between min-h-0">
           <div class="flex items-center justify-between gap-2 flex-nowrap">
@@ -1555,12 +1556,12 @@ function renderHero7ModesHtml({
             ${switchToShowBtn}
           </div>
 
-          <div class="my-2 flex items-center justify-between gap-4 sm:gap-6 lg:pl-8 xl:pl-12 lg:pr-[176px] xl:pr-[220px]">
+          <div class="my-2 flex items-center justify-between gap-3 sm:gap-5">
             <div class="min-w-0 flex-1 space-y-2">
-              <h2 class="text-[20px] sm:text-[26px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
+              <h2 class="text-[20px] sm:text-[25px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
                 Thư giãn chút, <span style="color: var(--ok);">${escapeHtml(curMem.name)}</span>.
               </h2>
-              <p class="text-[12px] font-medium leading-relaxed max-w-[420px] line-clamp-2 flex items-start gap-2" style="color: var(--text-secondary);">
+              <p class="text-[12px] font-medium leading-relaxed max-w-[390px] line-clamp-2 flex items-start gap-2" style="color: var(--text-secondary);">
                 <i class="fa-solid ${idea.icon} text-[11px] mt-1 shrink-0" style="color: var(--ok);"></i>
                 <span>${escapeHtml(idea.text)}</span>
               </p>
@@ -1574,24 +1575,36 @@ function renderHero7ModesHtml({
               </div>
             </div>
 
-            <!-- Thông tin Show kế tiếp rõ nghĩa, đẩy sát vào trung tâm hơn nhờ hình lớn góc phải -->
             <button
               type="button"
               onclick="window.asHomeHeroActions?.setMode('show')"
-              class="hidden sm:block text-right pl-5 border-l bg-transparent border-y-0 border-r-0 cursor-pointer shrink-0 transition hover:opacity-85"
+              class="hidden sm:block text-right pl-4 border-l bg-transparent border-y-0 border-r-0 cursor-pointer shrink-0 transition hover:opacity-85"
               style="border-color: var(--border-subtle);"
             >
               <div class="text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Show kế tiếp</div>
-              <div class="text-[21px] sm:text-[25px] font-black leading-tight mt-0.5 whitespace-nowrap" style="color: var(--ok);">
+              <div class="text-[21px] sm:text-[24px] font-black leading-tight mt-0.5 whitespace-nowrap" style="color: var(--ok);">
                 ${escapeHtml(nextShowTimingText)}
               </div>
-              <div class="text-[11px] font-bold truncate max-w-[136px] mt-0.5" style="color: var(--text-secondary);">
+              <div class="text-[11px] font-bold truncate max-w-[126px] mt-0.5" style="color: var(--text-secondary);">
                 ${nextShow ? escapeHtml(formatLocationDisplay(nextShow.location)) : 'Chưa có lịch mới'}
               </div>
             </button>
+
+            <div
+              onclick="window.asHomeHeroActions?.nextChillIdea()"
+              title="Chạm để đổi gợi ý"
+              class="as-hero-pop-art hidden md:flex items-center justify-center shrink-0 -mt-9 -mb-1 -mr-1 cursor-pointer select-none"
+            >
+              <img
+                src="./assets/hero-chill.png"
+                alt="Góc Chill"
+                onerror="this.parentElement.style.display='none';"
+                class="as-hero-pop-img as-hero-pop-blend w-[144px] xl:w-[172px] h-[144px] xl:h-[172px]"
+              />
+            </div>
           </div>
 
-          <div class="pt-2.5 flex items-center justify-between gap-2 lg:pr-[168px] xl:pr-[210px]" style="border-top: 1px solid var(--border-subtle);">
+          <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
             ${miniSwitcherHtml}
             <span class="text-[10.5px] font-semibold truncate" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))} · Action × Say</span>
           </div>
@@ -1667,39 +1680,6 @@ function renderHero7ModesHtml({
     <section class="as-hero-v2 is-popout h-full flex flex-col justify-between p-4 sm:p-5">
       <div class="as-hero-bg-layer as-hero-surface-show"></div>
 
-      <!-- Hình minh họa máy quay Cinema lớn Pop-out nghệ thuật ở góc dưới bên phải (Desktop) -->
-      <div class="as-hero-pop-art hidden xl:flex items-end justify-end absolute -right-3 -bottom-5 z-20 select-none pointer-events-none -rotate-[4deg]">
-        <svg viewBox="0 0 216 138" fill="none" class="w-[224px] h-auto drop-shadow-[0_20px_28px_rgba(234,88,12,0.22)]">
-          <defs>
-            <radialGradient id="asShowCamGlow" cx="50%" cy="54%" r="50%">
-              <stop offset="0%" stop-color="#f97316" stop-opacity="0.34"/>
-              <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="asCamBody" x1="34" y1="44" x2="146" y2="112" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#27272a"/>
-              <stop offset="100%" stop-color="#141418"/>
-            </linearGradient>
-            <linearGradient id="asCamAccent" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#fb923c"/>
-              <stop offset="100%" stop-color="#dc2626"/>
-            </linearGradient>
-          </defs>
-          <ellipse cx="108" cy="76" rx="88" ry="52" fill="url(#asShowCamGlow)"/>
-          <path d="M18 32 V20 H30 M186 20 H198 V32 M198 106 V118 H186 M30 118 H18 V106" stroke="#f97316" stroke-width="2.4" stroke-linecap="round" opacity="0.48"/>
-          <ellipse cx="106" cy="120" rx="66" ry="8" fill="rgba(20,20,22,0.18)"/>
-          <path d="M62 52 V38 C62 34 65 31 69 31 H106 C110 31 113 34 113 38 V52" stroke="#3f3f46" stroke-width="7.5" stroke-linecap="round"/>
-          <rect x="40" y="50" width="98" height="62" rx="15" fill="url(#asCamBody)"/>
-          <circle class="as-show-dot-pulse" cx="57" cy="65" r="4.5" fill="#ef4444"/>
-          <rect x="68" y="62.5" width="26" height="5" rx="2.5" fill="#ffffff" opacity="0.24"/>
-          <rect x="52" y="80" width="52" height="19" rx="6" fill="#ffffff" opacity="0.09"/>
-          <rect x="136" y="59" width="20" height="44" rx="5" fill="#3f3f46"/>
-          <path d="M156 62 L182 52 V110 L156 100 Z" fill="url(#asCamAccent)"/>
-          <ellipse cx="182" cy="81" rx="5.5" ry="26" fill="#18181b" opacity="0.35"/>
-          <circle cx="118" cy="81" r="13" fill="#18181b" stroke="#fb923c" stroke-width="2.8"/>
-          <circle cx="115" cy="78" r="3.6" fill="#38bdf8" opacity="0.9"/>
-        </svg>
-      </div>
-
       <div class="${slideAnimCls} relative z-10 flex-1 flex flex-col justify-between min-h-0">
         <!-- Góc trái chỉ còn nút quay lại, bỏ hẳn chữ lặp Còn X ngày -->
         <div class="flex items-center justify-between gap-2 flex-nowrap">
@@ -1710,10 +1690,10 @@ function renderHero7ModesHtml({
           </button>
         </div>
 
-        <!-- Thân tối giản: dời text trái sâu vào trong + cụm Đếm ngược/nút cân sát hình Cinema Pop-out -->
-        <div class="my-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-5 lg:pl-8 xl:pl-12 xl:pr-[228px]">
+        <!-- Thân tối giản: thẳng 1 trục lề trái + cụm Đếm ngược/nút + ảnh Gear thật bên phải -->
+        <div class="my-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
           <div class="min-w-0 flex-1 space-y-1.5">
-            <h2 onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[21px] sm:text-[28px] font-black tracking-tight leading-[1.12] truncate cursor-pointer" style="color: var(--text-primary);">
+            <h2 onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[21px] sm:text-[27px] font-black tracking-tight leading-[1.12] truncate cursor-pointer" style="color: var(--text-primary);">
               ${escapeHtml(formatLocationDisplay(sh.location))}
             </h2>
 
@@ -1753,18 +1733,18 @@ function renderHero7ModesHtml({
               `}
             </div>
           </div>
+
+          <div class="as-hero-pop-art hidden md:flex items-center justify-center shrink-0 -mt-9 -mb-1 -mr-1 select-none pointer-events-none">
+            <img
+              src="./assets/hero-show.png"
+              alt="Gear quay show"
+              onerror="this.parentElement.style.display='none';"
+              class="as-hero-pop-img as-hero-pop-blend w-[150px] xl:w-[178px] h-[150px] xl:h-[178px]"
+            />
+          </div>
         </div>
 
-        <div class="pt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar xl:pr-[220px]" style="border-top: 1px solid var(--border-subtle);">
-          ${myUpcomingShows.slice(0, 6).map((item, idx) => {
-            const act = idx === safeShowIdx;
-            const mineOwner = item.ownerId === uid;
-            return `
-              <button
-                type="button"
-                onclick="window.asHomeHeroActions?.pickHeroShow(${idx})"
-                class="h-7 px-2.5 rounded-full text-[11px] border-0 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition"
-                style="background:${act ? 'var(--accent-soft)' : 'transparent'}; color:${act ? 'var(--accent)' : 'var(--text-muted)'}; font-weight:${act ? '800' : '600'};"
+        <div class="pt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" style="border-top: 1px solid var(--border-subtle);">
               >
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${mineOwner ? 'var(--accent)' : '#38bdf8'}; opacity:${act ? '1' : '0.45'};"></span>
                 <span>${escapeHtml(formatLocationDisplay(item.location))}</span>
@@ -2793,13 +2773,13 @@ export function renderHomeTabHtml() {
           </div>
         </div>
 
-        <!-- HÀNG 1: HERO 7 CHẾ ĐỘ (8 cột) + MẬT ĐỘ SHOW 7 NGÀY TỚI (4 cột) -->
+        <!-- HÀNG 1: HERO 7 CHẾ ĐỘ (7 cột) + MẬT ĐỘ SHOW 7 NGÀY TỚI (5 cột) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div class="lg:col-span-8">
+          <div class="lg:col-span-7">
             ${heroBlockHtml}
           </div>
 
-          <div class="lg:col-span-4">
+          <div class="lg:col-span-5">
             <section class="as-humind-card rounded-[22px] p-4 sm:p-5 h-full flex flex-col justify-between gap-3">
               <div class="flex items-start justify-between gap-2">
                 <div>
