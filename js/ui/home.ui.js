@@ -1613,7 +1613,7 @@ function renderHero7ModesHtml({
     `;
   }
 
-  // ==================== 7. THẺ SHOW SẮP TỚI (DỜI TEXT VÀO TRONG + HÌNH CINEMA POP-OUT TO GÓC DƯỚI PHẢI) ====================
+  // ==================== 7. THẺ SHOW SẮP TỚI (ẢNH THẬT ./assets/hero-show.png) ====================
   const backMetaMap = {
     birthday: { icon: 'fa-cake-candles', label: 'Sinh nhật' },
     boom: { icon: 'fa-bolt', label: 'Nổ Show' },
@@ -1745,6 +1745,15 @@ function renderHero7ModesHtml({
         </div>
 
         <div class="pt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" style="border-top: 1px solid var(--border-subtle);">
+          ${myUpcomingShows.slice(0, 6).map((item, idx) => {
+            const act = idx === safeShowIdx;
+            const mineOwner = item.ownerId === uid;
+            return `
+              <button
+                type="button"
+                onclick="window.asHomeHeroActions?.pickHeroShow(${idx})"
+                class="h-7 px-2.5 rounded-full text-[11px] border-0 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition"
+                style="background:${act ? 'var(--accent-soft)' : 'transparent'}; color:${act ? 'var(--accent)' : 'var(--text-muted)'}; font-weight:${act ? '800' : '600'};"
               >
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${mineOwner ? 'var(--accent)' : '#38bdf8'}; opacity:${act ? '1' : '0.45'};"></span>
                 <span>${escapeHtml(formatLocationDisplay(item.location))}</span>
