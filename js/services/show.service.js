@@ -6,6 +6,15 @@ import { syncSharedExpenseListenersForActiveShows } from './finance.service.js';
 
 let unsubs = [];
 
+// Nạp sẵn cache hero_social từ localStorage để Trang chủ hiển thị tức thì
+try {
+  if (!state.heroSocial || typeof state.heroSocial !== 'object') {
+    state.heroSocial = JSON.parse(localStorage.getItem('as_hero_social_2026') || '{}') || {};
+  }
+} catch {
+  state.heroSocial = {};
+}
+
 function normalizeExternalCrewList(list) {
   if (!Array.isArray(list)) return [];
   return list
@@ -91,7 +100,7 @@ export function attachShowListeners() {
     triggerRender();
   }));
 
-  // 3. Lắng nghe Cấu hình Branding & Họ tên xuất vé
+  // 3. Lắng nghe Cấu hình Branding, Họ tên xuất vé & Hero Social (Notes, Vinyl, Reacts)
   const cfgCol = collection(db, 'artifacts', APP_ID, 'public', 'data', 'studio_config');
   unsubs.push(onSnapshot(cfgCol, (snap) => {
     snap.docs.forEach(d => {
@@ -103,9 +112,31 @@ export function attachShowListeners() {
         state.officialLegalNames = d.data().names;
         localStorage.setItem('as_official_legal_names_2026', JSON.stringify(state.officialLegalNames));
       }
+      if (d.id === 'hero_social') {
+        state.heroSocial = d.data() || {};
+        try { localStorage.setItem('as_hero_social_2026', JSON.stringify(state.heroSocial)); } catch {}
+      }
     });
     triggerRender();
   }));
+}
+
+/**
+ * Lưu dữ liệu tương tác Hero (Crew Notes, Studio Vinyl, Reacts & Lời chúc) lên 1 doc Firestore siêu nhẹ
+ */
+export async function saveHeroSocialToCloud(patchObj) {
+  const cur = (state.heroSocial && typeof state.heroSocial === 'object') ? state.heroSocial : {};
+  const next = { ...cur, ...(patchObj || {}), updatedAt: Date.now() };
+  state.heroSocial = next;
+  try {
+    localStorage.setItem('as_hero_social_2026', JSON.stringify(next));
+  } catch {}
+  try {
+    const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', 'studio_config', 'hero_social');
+    await setDoc(ref, next, { merge: true });
+  } catch (err) {
+    console.warn('SAVE_HERO_SOCIAL_WARN:', err);
+  }
 }
 
 function datesOverlap(aStart, aEnd, bStart, bEnd) {
