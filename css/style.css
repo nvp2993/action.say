@@ -1,5 +1,5 @@
 /* ==========================================================================
-ACTION × SAY — FULL STYLESHEET (LIGHT / DARK + SAFE-AREA + LANDSCAPE V7)
+ACTION × SAY — FULL STYLESHEET (LIGHT / DARK + SAFE-AREA + LANDSCAPE V8)
 ========================================================================== */
 
 :root {
@@ -118,7 +118,6 @@ font-variant-numeric: tabular-nums;
 -moz-osx-font-smoothing: grayscale;
 }
 
-/* Không đặt padding safe-area trên #app để Header & Subbar tràn full 100% mép màn hình */
 #app,
 #root {
 width: 100%;
@@ -164,63 +163,31 @@ box-shadow: var(--shadow-card);
 }
 
 /* ==========================================================================
-HEADER BRAND TITLE & SYNC PILL (ĐỒNG BỘ 1 KIỂU 2 DÒNG CHO MỌI TAB)
+HEADER BRAND BAR & SMOOTH AUTO-HIDE (KHÔNG GIẬT CỨNG)
 ========================================================================== */
-.as-sticky-header {
-padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
-padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+.as-top-brand-bar {
+max-height: 64px;
+opacity: 1;
+transform: translate3d(0, 0, 0);
+transition: max-height 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), padding 0.22s ease;
+will-change: max-height, opacity, transform;
 }
 
-#as-two-line-brand-title {
-display: flex;
-flex-direction: column;
-line-height: 1.05;
-min-width: 0;
+.as-top-brand-bar.as-brand-hidden {
+max-height: 0 !important;
+opacity: 0 !important;
+transform: translate3d(0, -10px, 0) !important;
+padding-top: 0 !important;
+padding-bottom: 0 !important;
+overflow: hidden !important;
+pointer-events: none !important;
 }
 
-#as-two-line-brand-title .as-title-top {
-font-size: 9px;
-font-weight: 800;
-letter-spacing: 0.08em;
-text-transform: uppercase;
-}
-
-#as-two-line-brand-title .as-title-bottom-row {
-display: flex;
-align-items: center;
-gap: 5px;
-margin-top: 1px;
-}
-
-#as-two-line-brand-title .as-title-year {
-font-size: 13.5px;
-font-weight: 900;
-letter-spacing: -0.02em;
-}
-
-#as-compact-sync-pill {
-display: inline-flex;
-align-items: center;
-gap: 4px;
-font-size: 9.5px;
-font-weight: 700;
-color: var(--text-secondary);
-}
-
-#as-compact-sync-pill .as-sync-dot {
-width: 6px;
-height: 6px;
-border-radius: 9999px;
-display: inline-block;
-background-color: var(--warning);
-}
-
-#as-compact-sync-pill.is-cloud .as-sync-dot {
-background-color: var(--ok);
-}
-
-#as-compact-sync-pill.is-cloud {
-color: var(--ok);
+/* Khi brand bar ẩn ở chế độ xoay ngang, thanh chọn Năm/Tháng vẫn giữ khoảng thở trên và vùng chạm rộng */
+body.as-phone-landscape.as-nav-hidden-landscape .as-top-date-bar {
+padding-top: max(6px, env(safe-area-inset-top, 0px)) !important;
+padding-bottom: 6px !important;
+border-top-width: 0 !important;
 }
 
 /* ==========================================================================
@@ -259,7 +226,7 @@ box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 /* ==========================================================================
-CREW PILLS (CHẤM MÀU TRUNG TÍNH — ĐỒNG BỘ SHOWS & DISPATCH)
+CREW PILLS
 ========================================================================== */
 .as-crew-pill-neutral {
 background-color: var(--bg-subtle);
@@ -329,21 +296,6 @@ border-color: rgba(249, 115, 22, 0.24);
 }
 
 /* ==========================================================================
-MATRIX (BẢNG CT) DARK MODE — GIỮ CHỮ ĐEN SẮC NÉT TRÊN Ô MÀU PASTEL
-========================================================================== /
-html[data-theme="dark"] .as-matrix-cell-pastel,
-html[data-theme="dark"] table td[style="background-color: #"],
-html[data-theme="dark"] table td[style*="background:#"],
-html[data-theme="dark"] table td[style*="background: rgb"],
-html[data-theme="dark"] table td[style*="background-color: rgb"] {
-color: #141416 !important;
-}
-
-html[data-theme="dark"] table td[style*="background:#"] * {
-color: #141416 !important;
-}
-
-/* ==========================================================================
 PULL TO REFRESH INDICATOR
 ========================================================================== */
 #as-fb-ptr-indicator {
@@ -376,25 +328,13 @@ opacity: 1;
 CHUYỂN ĐỘNG TAB & MODAL
 ========================================================================== */
 @keyframes asTabSlideFromRight {
-from {
-opacity: 0.65;
-transform: translate3d(20px, 0, 0);
-}
-to {
-opacity: 1;
-transform: translate3d(0, 0, 0);
-}
+from { opacity: 0.65; transform: translate3d(20px, 0, 0); }
+to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes asTabSlideFromLeft {
-from {
-opacity: 0.65;
-transform: translate3d(-20px, 0, 0);
-}
-to {
-opacity: 1;
-transform: translate3d(0, 0, 0);
-}
+from { opacity: 0.65; transform: translate3d(-20px, 0, 0); }
+to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .as-tab-slide-right {
@@ -411,14 +351,8 @@ to { opacity: 1; }
 }
 
 @keyframes asSheetSlideUp {
-from {
-opacity: 0;
-transform: translate3d(0, 28px, 0) scale(0.985);
-}
-to {
-opacity: 1;
-transform: translate3d(0, 0, 0) scale(1);
-}
+from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.985); }
+to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .as-backdrop-anim {
@@ -438,23 +372,18 @@ left: 0;
 right: 0;
 bottom: 0;
 z-index: 40;
-padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
 background-color: var(--dock-bg);
 border-top: 1px solid var(--border-subtle);
 backdrop-filter: blur(14px);
 -webkit-backdrop-filter: blur(14px);
 transform: translate3d(0, 0, 0);
-transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-will-change: transform;
+transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+will-change: transform, opacity;
 }
 
-.as-bottom-nav-wrap nav {
-max-width: 640px;
-margin: 0 auto;
-}
-
-body.as-ctp-nav-hidden .as-bottom-nav-wrap,
-body.as-phone-landscape.as-nav-hidden-landscape .as-bottom-nav-wrap {
+#as-bottom-nav.as-nav-hidden,
+#as-bottom-nav.as-nav-hidden-landscape,
+body.as-ctp-nav-hidden .as-bottom-nav-wrap {
 transform: translate3d(0, 120%, 0) !important;
 opacity: 0 !important;
 pointer-events: none !important;
@@ -469,7 +398,7 @@ padding: 14px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-
 background: linear-gradient(to top, var(--bg-canvas) 72%, rgba(0, 0, 0, 0) 100%);
 z-index: 35;
 transform: translate3d(0, 0, 0);
-transition: bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+transition: bottom 0.24s cubic-bezier(0.16, 1, 0.3, 1), transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 will-change: bottom, transform;
 }
 
@@ -479,7 +408,7 @@ padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
 }
 
 .as-home-main {
-padding-top: max(10px, env(safe-area-inset-top, 0px));
+padding-top: max(6px, env(safe-area-inset-top, 0px));
 padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -518,11 +447,9 @@ display: none;
 
 /* ==========================================================================
 CHỈ KÍCH HOẠT KHI ĐÚNG ĐIỆN THOẠI CẢM ỨNG XOAY NGANG (body.as-phone-landscape)
-TUYỆT ĐỐI KHÔNG BAO GIỜ ẢNH HƯỞNG TỚI DESKTOP HOẶC MOBILE DỌC
 ========================================================================== */
-
-/* 1. Safe-area trái/phải dùng !important để KHÔNG BAO GIỜ bị Tailwind px-* ghi đè (hết bị tai thỏ che) */
-body.as-phone-landscape header.as-sticky-header,
+body.as-phone-landscape .as-top-brand-bar,
+body.as-phone-landscape .as-top-date-bar,
 body.as-phone-landscape .as-work-subbar,
 body.as-phone-landscape .as-shows-filter-bar,
 body.as-phone-landscape .as-ctp-header-shell,
@@ -536,88 +463,43 @@ padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
 padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
 }
 
-body.as-phone-landscape header.as-sticky-header {
-padding-top: 5px !important;
-padding-bottom: 4px !important;
-gap: 3px !important;
-transition: padding 0.2s ease;
-}
-
-body.as-phone-landscape header.as-sticky-header > * {
-margin-top: 0 !important;
-}
-
-/* Giữ overflow: visible lúc bình thường để chấm đỏ badge trên chuông KHÔNG bị cắt */
-body.as-phone-landscape header.as-sticky-header .as-header-top-row {
-max-height: 44px;
-opacity: 1;
-overflow: visible;
-transition: max-height 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, margin 0.18s ease;
-}
-
-/* Giữ đồng bộ 2 dòng thương hiệu giống trang Home, thu gọn nhẹ */
-body.as-phone-landscape header.as-sticky-header .as-header-logo-box {
-width: 30px !important;
-height: 30px !important;
-border-radius: 8px !important;
-}
-
-body.as-phone-landscape header.as-sticky-header .as-header-brand-name {
-font-size: 12.5px !important;
-line-height: 1.15 !important;
-}
-
-body.as-phone-landscape header.as-sticky-header .as-header-brand-meta {
-font-size: 9.5px !important;
-line-height: 1.1 !important;
-}
-
-body.as-phone-landscape header.as-sticky-header .as-header-icon-btn {
-width: 28px !important;
+/* Giữ nút chọn Năm & Tháng đủ lớn (28px) để dễ thao tác bằng ngón tay khi xoay ngang */
+body.as-phone-landscape .as-unified-year-pill,
+body.as-phone-landscape .as-unified-month-btn {
 height: 28px !important;
+min-height: 28px !important;
+font-size: 11px !important;
 }
 
-body.as-phone-landscape header.as-sticky-header .as-datebar-fix {
-padding: 2px 5px !important;
+/* Quick Action Grid 'Thêm' xoay ngang: 3 cột × 2 hàng thấp gọn không chạm nóc */
+body.as-phone-landscape .as-more-grid-sheet {
+width: min(92vw, 520px) !important;
+padding: 10px 12px !important;
+bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.as-phone-landscape .as-more-grid-cols {
+grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+gap: 6px !important;
 }
 
-body.as-phone-landscape header.as-sticky-header .as-datebar-fix button {
-height: 20px !important;
-font-size: 9.5px !important;
-}
-
-/* Chỉ bật overflow: hidden khi đang cuộn xuống để trượt ẩn gọn hàng trên cùng */
-body.as-phone-landscape.as-nav-hidden-landscape header.as-sticky-header {
-padding-top: 2px !important;
-padding-bottom: 2px !important;
-}
-
-body.as-phone-landscape.as-nav-hidden-landscape header.as-sticky-header .as-header-top-row {
-max-height: 0 !important;
-opacity: 0 !important;
-margin: 0 !important;
-overflow: hidden !important;
-pointer-events: none !important;
-}
-
-/* Bottom Nav giữ nguyên giao diện chuẩn cũ, chỉ thu nhẹ padding và tự ẩn khi cuộn */
+/* Bottom Nav xoay ngang */
 body.as-phone-landscape .as-bottom-nav-wrap {
 padding: 4px max(12px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) !important;
 }
 
-/* Tab Home */
+/* Tab Home xoay ngang */
 body.as-phone-landscape .as-home-main {
 padding-top: 6px !important;
 padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-/* Tab Lịch: nén bộ lọc & tự ẩn mượt khi cuộn xuống */
+/* Tab Lịch xoay ngang: tự ẩn bộ lọc mượt khi cuộn xuống */
 body.as-phone-landscape .as-shows-filter-bar {
 max-height: 76px;
 padding-top: 3px !important;
 padding-bottom: 3px !important;
 overflow: hidden;
-transition: max-height 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, padding 0.18s ease;
+transition: max-height 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease, padding 0.18s ease;
 }
 
 body.as-phone-landscape .as-shows-filter-bar > * + * {
@@ -647,47 +529,7 @@ body.as-phone-landscape #as-shows-table-region {
 padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-/* Gộp Header CTP về đúng 1 hàng duy nhất */
-body.as-phone-landscape .as-ctp-header-shell {
-display: flex !important;
-flex-direction: row !important;
-align-items: center !important;
-gap: 6px !important;
-padding-top: 3px !important;
-padding-bottom: 3px !important;
-}
-
-body.as-phone-landscape .as-ctp-header-shell > * {
-margin-top: 0 !important;
-}
-
-body.as-phone-landscape .as-ctp-top-bar {
-display: contents !important;
-}
-
-body.as-phone-landscape .as-ctp-brand {
-order: 1 !important;
-flex-shrink: 0 !important;
-}
-
-body.as-phone-landscape .as-ctp-datebar-wrap {
-order: 2 !important;
-flex: 1 1 auto !important;
-min-width: 0 !important;
-}
-
-body.as-phone-landscape .as-ctp-inline-controls {
-order: 3 !important;
-flex-shrink: 0 !important;
-}
-
-body.as-phone-landscape .as-hide-money-label {
-display: none !important;
-}
-
-/* ==========================================================================
-SIDEBAR TRÁI LIỀN KHỐI ĐẸP GỌN CHO CẢ CTP & CÔNG NỢ KHI XOAY NGANG
-========================================================================== */
+/* SIDEBAR TRÁI LIỀN KHỐI CHO CTP & CÔNG NỢ KHI XOAY NGANG */
 body.as-phone-landscape .as-ctp-content-inner,
 body.as-phone-landscape .as-debt-content-inner {
 display: grid !important;
@@ -706,7 +548,6 @@ flex-direction: column !important;
 gap: 6px !important;
 }
 
-/* Gom 4 ô KPI vào 1 thẻ trắng/tối liền mạch có đường kẻ mảnh — nhìn tinh tế, hết rời rạc */
 body.as-phone-landscape .as-ctp-stats-strip,
 body.as-phone-landscape .as-debt-stats-strip {
 position: static !important;
@@ -756,7 +597,6 @@ line-height: 1.25 !important;
 letter-spacing: -0.02em !important;
 }
 
-/* Cụm nút hành động bên dưới thẻ KPI: nút chính nổi bật + cặp nút phụ sắc nét 1 dòng */
 body.as-phone-landscape .as-ctp-side-actions,
 body.as-phone-landscape .as-debt-side-actions {
 display: flex !important;
@@ -858,6 +698,7 @@ GIẢM CHUYỂN ĐỘNG THEO CÀI ĐẶT HỆ THỐNG
 .as-tab-slide-left,
 .as-backdrop-anim,
 .as-sheet-slide-up,
+.as-top-brand-bar,
 .as-bottom-nav-wrap,
 .as-ctp-lum-dock,
 .as-crown-float,
