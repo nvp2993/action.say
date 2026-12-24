@@ -122,11 +122,12 @@ function renderTableHtml(filtered) {
         .as-col-partner { width: 140px; }
         .as-col-date { width: 108px; }
         .as-col-crew { min-width: 220px; }
-        .as-col-owner { width: 88px; }
-        .as-col-creator { width: 88px; }
+        .as-col-owner { width: 92px; }
+        .as-col-creator { width: 92px; }
         .as-col-status { width: 84px; }
 
-        @media (orientation: landscape) and (min-width: 568px) and (max-width: 960px) and (max-height: 500px) {
+        /* Tối ưu riêng cho điện thoại xoay ngang: tách bạch rõ Chủ show / Người tạo, không cắt cột Trạng thái */
+        @media (orientation: landscape) and (min-width: 568px) and (max-width: 960px) and (max-height: 520px) {
           #as-shows-table-region {
             overflow-x: hidden !important;
             padding: 0 !important;
@@ -142,9 +143,14 @@ function renderTableHtml(filtered) {
             table-layout: fixed !important;
             font-size: 9.5px !important;
           }
-          .as-ledger-table th,
+          .as-ledger-table th {
+            padding: 4px 5px !important;
+            font-size: 9.5px !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+          }
           .as-ledger-table td {
-            padding: 3.5px 4px !important;
+            padding: 3.5px 5px !important;
           }
           .as-shows-sticky-stt {
             position: static !important;
@@ -154,17 +160,17 @@ function renderTableHtml(filtered) {
           }
           .as-shows-sticky-loc {
             position: static !important;
-            width: 104px !important;
+            width: 94px !important;
             min-width: 0 !important;
             max-width: none !important;
             box-shadow: none !important;
           }
-          .as-col-partner { width: 92px !important; }
-          .as-col-date { width: 76px !important; }
+          .as-col-partner { width: 84px !important; }
+          .as-col-date { width: 72px !important; }
           .as-col-crew { min-width: 0 !important; width: auto !important; }
-          .as-col-owner { width: 60px !important; }
-          .as-col-creator { width: 60px !important; }
-          .as-col-status { width: 76px !important; }
+          .as-col-owner { width: 68px !important; }
+          .as-col-creator { width: 68px !important; }
+          .as-col-status { width: 72px !important; }
           .as-crew-row-pill {
             height: 17px !important;
             padding: 0 5px !important;
@@ -366,11 +372,11 @@ export function renderDetailModalHtml() {
       : '#10b981';
 
   return `
-    <div onclick="appActions.closeShowDetail()" style="font-family: var(--app-font);" class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
+    <div onclick="appActions.closeShowDetail()" style="font-family: var(--app-font);" class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
       <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.55);" class="as-sheet-slide-up ios-sheet w-full max-w-[440px] rounded-t-[26px] sm:rounded-[24px] flex flex-col max-h-[88dvh] overflow-hidden text-[12px]">
 
         <!-- 1. HEADER -->
-        <div style="border-color: var(--border-subtle);" class="px-5 pt-5 pb-3.5 border-b flex items-start justify-between gap-3 shrink-0">
+        <div style="border-color: var(--border-subtle);" class="as-modal-header-bar px-5 pt-5 pb-3.5 border-b flex items-start justify-between gap-3 shrink-0">
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               ${sh.stt ? `
@@ -514,7 +520,7 @@ export function renderDetailModalHtml() {
         </div>
 
         <!-- 7. FOOTER ACTIONS -->
-        <div style="padding-bottom: max(14px, env(safe-area-inset-bottom)); background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="px-5 pt-3.5 border-t shrink-0">
+        <div style="padding-bottom: max(14px, env(safe-area-inset-bottom)); background-color: var(--bg-elevated); border-color: var(--border-subtle);" class="as-modal-footer-bar px-5 pt-3.5 border-t shrink-0">
           ${editable ? `
             <div class="flex items-center gap-2">
               <button type="button" onclick="appActions.openEditModal('${sh.id}')" style="background: var(--accent-grad);" class="flex-1 h-11 text-white font-extrabold rounded-[14px] border-0 text-[12.5px] cursor-pointer transition active:scale-[0.98]">Chỉnh sửa</button>
