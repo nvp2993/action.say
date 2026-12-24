@@ -1295,20 +1295,12 @@ function renderPricingAndColorsTabHtml() {
   `;
 }
 
+/**
+ * Dùng chung 1 hàm chuẩn từ show.service.js (ignoreAdmin = true) để trạng thái Khóa/Mở sổ
+ * trong Admin UI khớp 100% với Firestore và app.js (không còn lỗi mở khóa vẫn hiện đỏ).
+ */
 function isAdminMonthLockedDirect(year, month) {
-  const lm = state.lockedMonths;
-  const key = `${year}-${Number(month)}`;
-  const paddedKey = `${year}-${String(Number(month)).padStart(2, '0')}`;
-  if (Array.isArray(lm)) {
-    return lm.includes(key) || lm.includes(paddedKey);
-  }
-  if (lm && typeof lm === 'object') {
-    const v1 = lm[key];
-    const v2 = lm[paddedKey];
-    const isTruthyLock = (v) => v === true || v === 1 || v === '1' || v === 'true';
-    return isTruthyLock(v1) || isTruthyLock(v2);
-  }
-  return Boolean(isYearMonthLocked(year, month));
+  return Boolean(isYearMonthLocked(year, month, true));
 }
 
 function renderSystemTabHtml() {
@@ -1389,7 +1381,7 @@ function renderSystemTabHtml() {
         <div style="background-color: var(--bg-surface); border-color: var(--border-subtle); box-shadow: var(--shadow-card);" class="rounded-[20px] p-4 sm:p-5 border space-y-3">
           ${renderSectionHeadingHtml(`Khóa sổ tháng (${lockYear})`, `
             <div class="flex items-center gap-1.5">
-              ${lockedCountInYear > 0 ? `<span style="background-color: var(--danger-soft); color: var(--danger);" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold">Đã khóa ${lockedCountInYear}/12</span>` : ''}
+              ${lockedCountInYear > 0 ? `<span style="background-color: var(--danger-soft); color: var(--danger);" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold">Đã khóa ${lockedCountInYear}/12</span>` : `<span style="background-color: var(--ok-soft); color: var(--ok);" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold">Đang mở tất cả</span>`}
               <div style="background-color: var(--bg-subtle);" class="flex gap-1 p-0.5 rounded-[9px]">
                 ${ALL_YEARS.map(yr => `<button type="button" onclick="adminProActions.setLockViewYear(${yr})" style="${lockYear === yr ? 'background-color: var(--bg-surface); color: var(--text-primary);' : 'background: transparent; color: var(--text-muted);'}" class="px-2 py-0.5 rounded-[7px] border-0 text-[10.5px] font-bold cursor-pointer">${yr}</button>`).join('')}
               </div>
@@ -1398,7 +1390,7 @@ function renderSystemTabHtml() {
           <div class="grid grid-cols-6 gap-1.5">
             ${[1,2,3,4,5,6,7,8,9,10,11,12].map(m => {
               const locked = isAdminMonthLockedDirect(lockYear, m);
-              return `<button type="button" onclick="adminProActions.toggleLockMonthAdmin(${m})" title="${locked ? `Tháng ${m}/${lockYear} đang khóa — bấm để mở` : `Bấm để khóa sổ Tháng ${m}/${lockYear}`}" style="${locked ? 'background-color: var(--danger); color: #ffffff;' : 'background-color: var(--bg-subtle); color: var(--text-primary);'}" class="h-8 rounded-[10px] border-0 font-bold text-[10.5px] inline-flex items-center justify-center gap-1 cursor-pointer transition">${locked ? ICONS.lock : ICONS.unlock}<span>T${m}</span></button>`;
+              return `<button type="button" onclick="adminProActions.toggleLockMonthAdmin(${m})" title="${locked ? `Tháng ${m}/${lockYear} đang khóa — bấm để mở` : `Tháng ${m}/${lockYear} đang mở — bấm để khóa sổ`}" style="${locked ? 'background-color: var(--danger); color: #ffffff;' : 'background-color: var(--bg-subtle); color: var(--text-primary);'}" class="h-8 rounded-[10px] border-0 font-bold text-[10.5px] inline-flex items-center justify-center gap-1 cursor-pointer transition active:scale-95">${locked ? ICONS.lock : ICONS.unlock}<span>T${m}</span></button>`;
             }).join('')}
           </div>
         </div>
