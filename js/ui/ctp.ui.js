@@ -5,7 +5,6 @@ import { getCombinedCtpShows, getDefaultRateForTask, ensureOwnerFinRecord, getMe
 import { renderUnifiedDateBarHtml } from './header.ui.js';
 
 const CTP_SVG = {
-  briefcase: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
   receipt: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>`,
   save: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`,
   bolt: `<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
@@ -52,7 +51,6 @@ function formatShowDateRange(sh, days) {
 
 export function renderCtpTabHtml() {
   const uid = state.currentUserId;
-  const curMem = getMember(uid);
   const shows = getCombinedCtpShows();
   const hide = Boolean(state.hideMoneyMode);
   const fmtMoney = (n) => (hide ? '••••••đ' : `${Number(n || 0).toLocaleString('vi-VN')}đ`);
@@ -97,43 +95,38 @@ export function renderCtpTabHtml() {
 
   return `
     <div style="font-family: var(--app-font); background-color: var(--bg-canvas); color: var(--text-primary);" class="flex-1 flex flex-col min-h-0 min-w-0 text-xs tabular-nums">
-      <div style="background-color: var(--bg-surface);" class="as-ctp-header-shell px-2.5 sm:px-3 py-1.5 sm:py-2 shrink-0 space-y-1.5">
-        <div class="as-ctp-top-bar flex items-center justify-between gap-2">
-          <div class="as-ctp-brand flex items-center gap-1.5 min-w-0 shrink-0">
-            <span class="w-[3px] h-3.5 rounded-full shrink-0" style="background: var(--accent-grad);"></span>
-            ${CTP_SVG.briefcase}
-            <span class="as-ctp-title font-bold text-xs uppercase tracking-tight truncate">CTP (${escapeHtml(curMem.name)})</span>
-          </div>
+      <!-- Thanh lọc CTP gom 1 hàng duy nhất, bỏ chữ CTP, đồng bộ 100% style Công nợ -->
+      <div style="background-color: var(--bg-surface); border-color: var(--border-subtle);" class="as-ctp-header-shell as-top-date-bar border-b px-3 sm:px-5 py-1.5 shrink-0 flex items-center gap-2 min-h-[38px]">
+        <div class="as-ctp-datebar-wrap flex-1 min-w-0">${renderUnifiedDateBarHtml('ctp')}</div>
 
-          <div class="as-ctp-inline-controls flex items-center gap-1.5 min-w-0 justify-end">
-            <select
-              onchange="ctpActions.setOwner(this.value)"
-              style="background-color: var(--bg-subtle); color: var(--text-primary);"
-              class="h-6 px-2 rounded-[8px] border-0 text-[10.5px] font-bold focus:outline-none max-w-[138px] cursor-pointer"
-            >
-              <option value="all" ${state.ctpOwnerId === 'all' ? 'selected' : ''}>Tất cả Chủ show</option>
-              ${ownerOptions.map(om => `<option value="${escapeHtml(om.id)}" ${state.ctpOwnerId === om.id ? 'selected' : ''}>Sếp ${escapeHtml(om.name)}</option>`).join('')}
-            </select>
+        <span class="h-4 w-[1px] shrink-0" style="background-color: var(--border-default);"></span>
 
-            <button
-              type="button"
-              onclick="appActions.toggleHideMoneyMode()"
-              title="${hide ? 'Hiện tiền' : 'Ẩn tiền'}"
-              aria-label="${hide ? 'Hiện tiền' : 'Ẩn tiền'}"
-              style="background-color: var(--bg-subtle); color: var(--text-primary);"
-              class="as-hide-money-btn h-6 px-2 rounded-[8px] text-[10.5px] font-semibold transition inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer border-0"
-            >
-              ${getEyeIconSvg(hide)}
-              <span class="as-hide-money-label hidden sm:inline">${hide ? 'Hiện tiền' : 'Ẩn tiền'}</span>
-            </button>
-          </div>
+        <div class="as-ctp-inline-controls flex items-center gap-1.5 shrink-0">
+          <select
+            onchange="ctpActions.setOwner(this.value)"
+            style="background-color: var(--bg-subtle); color: var(--text-primary);"
+            class="h-7 px-2.5 rounded-[8px] border-0 text-[10.5px] font-bold focus:outline-none max-w-[132px] cursor-pointer"
+          >
+            <option value="all" ${state.ctpOwnerId === 'all' ? 'selected' : ''}>Tất cả Chủ show</option>
+            ${ownerOptions.map(om => `<option value="${escapeHtml(om.id)}" ${state.ctpOwnerId === om.id ? 'selected' : ''}>Sếp ${escapeHtml(om.name)}</option>`).join('')}
+          </select>
+
+          <button
+            type="button"
+            onclick="appActions.toggleHideMoneyMode()"
+            title="${hide ? 'Hiện tiền' : 'Ẩn tiền'}"
+            aria-label="${hide ? 'Hiện tiền' : 'Ẩn tiền'}"
+            style="background-color: var(--bg-subtle); color: ${hide ? 'var(--accent)' : 'var(--text-primary)'};"
+            class="as-hide-money-btn w-7 h-7 rounded-[8px] transition inline-flex items-center justify-center shrink-0 cursor-pointer border-0"
+          >
+            ${getEyeIconSvg(hide)}
+          </button>
         </div>
-
-        <div class="as-ctp-datebar-wrap">${renderUnifiedDateBarHtml('ctp')}</div>
       </div>
 
       <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside style="background-color: var(--bg-subtle);" class="hidden lg:flex flex-col gap-3 p-3.5 overflow-y-auto custom-scroll">
+        <!-- Sidebar Desktop có đệm đáy pb-[84px] để nút LỤM CTP không bao giờ bị Bottom Nav che -->
+        <aside style="background-color: var(--bg-subtle);" class="hidden lg:flex flex-col gap-3 p-3.5 pb-[84px] overflow-y-auto custom-scroll">
           <div class="as-humind-card p-3.5 rounded-[16px] space-y-2.5">
             <div style="border-color: var(--border-subtle);" class="flex items-center justify-between pb-2 border-b">
               <span class="font-bold text-[11px]">Tổng hợp Tháng ${state.ctpMonth}/${state.selectedYear}</span>
@@ -160,7 +153,7 @@ export function renderCtpTabHtml() {
             type="button"
             onclick="ctpActions.generateBill()"
             style="background: var(--accent-grad);"
-            class="mt-auto w-full h-11 px-3 rounded-[13px] text-white font-extrabold text-[12px] uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer border-0"
+            class="mt-auto w-full h-11 px-3 rounded-[13px] text-white font-extrabold text-[12px] uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer border-0 shrink-0"
           >
             ${CTP_SVG.receipt}<span>LỤM CTP</span>
           </button>
