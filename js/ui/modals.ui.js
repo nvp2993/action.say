@@ -79,7 +79,7 @@ function renderModalHeaderHtml({ badge = '', title = '', subtitle = '', onClose 
     : 'background: var(--accent-grad, linear-gradient(135deg, #f97316 0%, #dc2626 100%)); color: #ffffff;';
 
   return `
-    <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="flex items-center justify-between gap-2.5 px-5 py-3.5 border-b shrink-0">
+    <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="as-modal-header-bar flex items-center justify-between gap-2.5 px-5 py-3.5 border-b shrink-0">
       <div class="flex items-center gap-3 min-w-0">
         ${badge ? `<span style="${badgeStyle}" class="px-2.5 py-1 rounded-full text-[9.5px] font-extrabold uppercase tracking-wide shrink-0">${escapeHtml(badge)}</span>` : ''}
         <div class="min-w-0">
@@ -107,7 +107,8 @@ function renderModalShellHtml({
   bodyNoPadding = false,
   alwaysCenter = false,
   noAnim = false,
-  fixedMobileHeight = false
+  fixedMobileHeight = false,
+  isFormModal = false
 }) {
   const bodyWrapCls = bodyNoPadding
     ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
@@ -122,7 +123,7 @@ function renderModalShellHtml({
     : 'rounded-t-[26px] sm:rounded-[22px] max-h-[92dvh]';
 
   const mobileHeightStyle = fixedMobileHeight
-    ? 'height: min(74dvh, 580px); min-height: 440px;'
+    ? 'height: min(74dvh, 580px); min-height: 420px;'
     : '';
 
   return `
@@ -148,12 +149,51 @@ function renderModalShellHtml({
       .as-sheet-slide-up { animation: asSheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
       .as-spin-ring { animation: asSpinRing 0.75s linear infinite; }
       .as-success-pop { animation: asSuccessPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
-      @media (min-width: 768px) {
+
+      /* Chỉ áp dụng chiều cao cố định lớn cho Modal Nổ Show trên màn hình đủ rộng VÀ đủ cao (Desktop / Tablet dọc) */
+      @media (min-width: 768px) and (min-height: 560px) {
         .as-form-modal-sheet {
           height: min(82dvh, 650px);
           min-height: 500px;
         }
       }
+
+      /* Điện thoại xoay ngang (chiều cao thấp <= 540px): mọi modal luôn nằm gọn trong 94dvh, không bao giờ mất Header/Footer */
+      @media (max-height: 540px) {
+        .as-modal-backdrop-wrap {
+          align-items: center !important;
+          padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)) !important;
+        }
+        .ios-sheet {
+          height: auto !important;
+          min-height: 0 !important;
+          max-height: 94dvh !important;
+          border-radius: 18px !important;
+        }
+        .as-form-modal-sheet {
+          height: 94dvh !important;
+          min-height: 0 !important;
+          max-height: 94dvh !important;
+        }
+        .as-form-split-grid {
+          grid-template-columns: minmax(0, 1fr) !important;
+        }
+        .as-form-sidebar-desktop {
+          display: none !important;
+        }
+        .as-form-mobile-stepper {
+          display: grid !important;
+        }
+        .as-modal-header-bar {
+          padding-top: 8px !important;
+          padding-bottom: 8px !important;
+        }
+        .as-modal-footer-bar {
+          padding-top: 8px !important;
+          padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .as-backdrop-anim, .as-sheet-slide-up, .as-spin-ring, .as-success-pop { animation: none !important; }
       }
@@ -161,12 +201,12 @@ function renderModalShellHtml({
     <div
       ${onBackdropClick ? `onclick="${onBackdropClick}"` : ''}
       style="font-family: var(--app-font);${noAnim ? ' animation: none !important;' : ''}"
-      class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex justify-center ${backdropAlignCls} tabular-nums"
+      class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex justify-center ${backdropAlignCls} tabular-nums"
     >
       <div
         onclick="event.stopPropagation()"
         style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.45);${mobileHeightStyle}${noAnim ? ' animation: none !important;' : ''}"
-        class="as-sheet-slide-up as-form-modal-sheet ios-sheet w-full ${maxWidthCls} ${sheetRadiusCls} flex flex-col overflow-hidden text-[12px]"
+        class="as-sheet-slide-up ${isFormModal ? 'as-form-modal-sheet' : ''} ios-sheet w-full ${maxWidthCls} ${sheetRadiusCls} flex flex-col overflow-hidden text-[12px]"
       >
         ${headerHtml}
         <div style="-webkit-overflow-scrolling: touch; background-color: var(--bg-elevated);" class="${bodyWrapCls}">
@@ -411,18 +451,14 @@ export function renderPinModalHtml() {
         transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
       }
       @media (min-width: 640px) {
-        .as-pin-crew-tile {
-          border-radius: 14px;
-        }
+        .as-pin-crew-tile { border-radius: 14px; }
       }
       .as-pin-crew-tile:hover {
         transform: translateY(-2px);
         border-color: rgba(249, 115, 22, 0.55);
         box-shadow: 0 14px 26px -12px rgba(234, 88, 12, 0.38), 0 0 0 2px rgba(249, 115, 22, 0.25);
       }
-      .as-pin-crew-tile:active {
-        transform: scale(0.96);
-      }
+      .as-pin-crew-tile:active { transform: scale(0.96); }
       .as-pin-slot {
         width: 48px;
         height: 52px;
@@ -557,9 +593,9 @@ export function renderPinModalHtml() {
 }
 
 /**
- * Modal Nổ Show Mới / Sửa Show — 3 Bước tinh gọn:
+ * Modal Nổ Show Mới / Sửa Show — 3 Bước tinh gọn (An toàn 100% trên Desktop, Mobile Dọc & Mobile Xoay Ngang):
  * 1. Thông tin & Thời gian (1 ngày / Nhiều ngày / Cách ngày + cảnh báo tháng khóa sổ ngay lập tức)
- * 2. Nhân sự (lưới 2 hàng gọn + vai trò + CTV)
+ * 2. Nhân sự (lưới 2 hàng gọn + vai trò + đổi ngày từng người + CTV)
  * 3. Xác nhận (spinner loading + màn hình Thành công đẹp mắt ngay trong modal)
  */
 export function renderFormModalHtml() {
@@ -1067,11 +1103,12 @@ export function renderFormModalHtml() {
     maxWidthCls: 'max-w-[920px]',
     bodyNoPadding: true,
     fixedMobileHeight: true,
+    isFormModal: true,
     noAnim,
     headerHtml: '',
     bodyHtml: `
-      <div class="grid grid-cols-1 md:grid-cols-[248px_minmax(0,1fr)] flex-1 min-h-0 overflow-hidden">
-        <aside class="hidden md:flex flex-col justify-between p-5 border-r overflow-y-auto custom-scroll" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
+      <div class="as-form-split-grid grid grid-cols-1 md:grid-cols-[248px_minmax(0,1fr)] flex-1 min-h-0 overflow-hidden">
+        <aside class="as-form-sidebar-desktop hidden md:flex flex-col justify-between p-5 border-r overflow-y-auto custom-scroll" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
           <div class="space-y-5">
             <div class="flex items-center gap-2.5 px-1">
               <div class="w-9 h-9 rounded-[11px] font-extrabold text-[11px] flex items-center justify-center text-white shrink-0" style="background: var(--accent-grad, linear-gradient(135deg, #f97316 0%, #dc2626 100%));">A×S</div>
@@ -1094,15 +1131,15 @@ export function renderFormModalHtml() {
         </aside>
 
         <div class="flex flex-col min-h-0 overflow-hidden">
-          <div class="px-5 sm:px-6 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b shrink-0" style="border-color: var(--border-subtle);">
+          <div class="as-modal-header-bar px-5 sm:px-6 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b shrink-0" style="border-color: var(--border-subtle);">
             <span class="text-[10.5px] font-bold uppercase tracking-[0.14em]" style="color: var(--text-muted);">${isEdit ? 'CHỈNH SỬA SHOW' : 'TẠO LỊCH SHOW'}</span>
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold" style="background-color: var(--bg-subtle); color: var(--text-secondary);">0${step} / 03</span>
               <button type="button" ${isSaving ? 'disabled' : ''} onclick="appActions.closeFormModal()" aria-label="Đóng" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 inline-flex items-center justify-center cursor-pointer disabled:opacity-40">${M_SVG.close}</button>
             </div>
           </div>
-          <div class="md:hidden px-5 pt-2.5 grid grid-cols-3 gap-2 shrink-0">${mobileStepperHtml}</div>
-          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll px-5 sm:px-6 py-3.5">${activeBodyHtml}</div>
+          <div class="as-form-mobile-stepper md:hidden px-5 pt-2 grid grid-cols-3 gap-2 shrink-0">${mobileStepperHtml}</div>
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll px-5 sm:px-6 py-3">${activeBodyHtml}</div>
         </div>
       </div>
     `,
@@ -1165,8 +1202,8 @@ export function renderCrewPassModalHtml() {
   const editFormModalHtml = `
     <div
       onclick="event.stopPropagation()"
-      style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: 0 28px 70px -20px rgba(0, 0, 0, 0.55);"
-      class="as-sheet-slide-up ios-sheet w-full max-w-[400px] max-h-[90dvh] rounded-[22px] overflow-hidden flex flex-col text-[11.5px]"
+      style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: 0 28px 70px -20px rgba(0, 0, 0, 0.55); max-height: 92dvh;"
+      class="as-sheet-slide-up ios-sheet w-full max-w-[400px] rounded-[22px] overflow-hidden flex flex-col text-[11.5px]"
     >
       <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="flex items-center justify-between gap-2 px-4 py-3 border-b shrink-0">
         <div class="flex items-center gap-2 min-w-0">
@@ -1990,6 +2027,7 @@ export function renderQuickExpenseModalHtml() {
       (sh.ownerId === uid || (Array.isArray(sh.memberIds) && sh.memberIds.includes(uid)));
   });
 
+  const hasActiveShows = activeShows.length > 0;
   const drafts = Array.isArray(q.drafts) && q.drafts.length ? q.drafts : [{ id: '', title: '', amountRaw: '' }];
   const selectedShow = activeShows.find(s => s.id === q.showId) || activeShows[0] || null;
   const participantIds = Array.from(new Set([
@@ -2001,7 +2039,7 @@ export function renderQuickExpenseModalHtml() {
     ? q.payerId
     : (participantIds.includes(uid) ? uid : (participantIds[0] || uid));
 
-  const bodyHtml = activeShows.length === 0 ? `
+  const bodyHtml = !hasActiveShows ? `
     <div style="background-color: var(--bg-subtle); color: var(--text-muted);" class="py-8 px-4 text-center text-[12px] rounded-[16px]">
       Hiện không có show nào đang chạy trong hôm nay/quá hạn 1 ngày để ghi phát sinh nhanh.
     </div>
@@ -2074,13 +2112,15 @@ export function renderQuickExpenseModalHtml() {
       onClose: 'appActions.closeQuickExpenseModal()'
     }),
     bodyHtml,
-    footerHtml: `
+    footerHtml: hasActiveShows ? `
       <div class="flex items-center gap-2">
         <button type="button" onclick="appActions.closeQuickExpenseModal()" style="background-color: var(--bg-surface); color: var(--text-primary);" class="h-10 px-4 rounded-[12px] text-[12px] font-bold cursor-pointer border-0">Đóng</button>
         <button type="button" ${q.isSubmitting ? 'disabled' : ''} onclick="appActions.submitQuickExpense()" style="background: var(--accent-grad, linear-gradient(135deg, #f97316 0%, #dc2626 100%));" class="flex-1 h-10 rounded-[12px] text-white font-extrabold text-[12px] cursor-pointer border-0 disabled:opacity-60">
           ${q.isSubmitting ? 'Đang lưu...' : 'Lưu Phát Sinh'}
         </button>
       </div>
+    ` : `
+      <button type="button" onclick="appActions.closeQuickExpenseModal()" style="background-color: var(--bg-surface); color: var(--text-primary);" class="w-full h-10 rounded-[12px] text-[12px] font-bold cursor-pointer border-0">Đóng</button>
     `
   });
 }
