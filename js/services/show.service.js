@@ -27,6 +27,10 @@ function normalizeShowsList(shows) {
   });
 }
 
+function isTruthyLockValue(v) {
+  return v === true || v === 1 || v === '1' || v === 'true';
+}
+
 export function detachShowListeners() {
   unsubs.forEach(fn => { try { fn(); } catch {} });
   unsubs = [];
@@ -46,7 +50,10 @@ export function attachShowListeners() {
         localStorage.setItem('as_shows_backup_2026', JSON.stringify(state.shows));
       }
       if (Array.isArray(d.visibleYears) && d.visibleYears.length) state.visibleYears = d.visibleYears;
-      if (d.lockedMonths) state.lockedMonths = d.lockedMonths;
+      if (d.lockedMonths !== undefined) {
+        state.lockedMonths = d.lockedMonths || {};
+        try { localStorage.setItem('as_locked_months_2026', JSON.stringify(state.lockedMonths)); } catch {}
+      }
       if (d.ctpRatesConfig) state.ctpRatesConfig = { ...state.ctpRatesConfig, ...d.ctpRatesConfig };
       if (Array.isArray(d.customColorRules)) state.customColorRules = d.customColorRules;
       if (d.themeConfig && typeof d.themeConfig === 'object') {
@@ -160,10 +167,28 @@ export function getVisiblePartnerText(show) {
   return (show && show.partner && canSeeShowPartner(show)) ? show.partner : '';
 }
 
-export function isYearMonthLocked(yearNum, monthNum) {
-  if (state.isAdminMode) return false;
-  const lm = state.lockedMonths || {};
-  return Boolean(lm[`${yearNum}-${monthNum}`] ?? (Number(yearNum) === 2026 ? lm[monthNum] : false));
+/**
+ * Kiểm tra tháng/năm có đang bị khóa sổ hay không.
+ * Hỗ trợ kiểm tra cả key chuẩn '2026-1', key đệm '2026-01', legacy key '1' (cho năm 2026) và dạng Array.
+ * Tham số ignoreAdmin = true dùng khi cần kiểm tra trạng thái thật sự trong Admin UI.
+ */
+export function isYearMonthLocked(yearNum, monthNum, ignoreAdmin = false) {
+  if (!ignoreAdmin && state.isAdminMode) return false;
+  const y = Number(yearNum);
+  const m = Number(monthNum);
+  if (!y || !m) return false;
+  const lm = state.lockedMonths;
+  const key = `${y}-${m}`;
+  const paddedKey = `${y}-${String(m).padStart(2, '0')}`;
+
+  if (Array.isArray(lm)) {
+    return lm.includes(key) || lm.includes(paddedKey) || (y === 2026 && (lm.includes(m) || lm.includes(String(m))));
+  }
+  if (lm && typeof lm === 'object') {
+    if (isTruthyLockValue(lm[key]) || isTruthyLockValue(lm[paddedKey])) return true;
+    if (y === 2026 && (isTruthyLockValue(lm[m]) || isTruthyLockValue(lm[String(m)]))) return true;
+  }
+  return false;
 }
 
 export function getActiveNonCancelledShows() {
