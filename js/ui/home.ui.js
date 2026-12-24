@@ -295,8 +295,18 @@ function burstHomeConfetti(ev) {
 if (typeof window !== 'undefined' && !window.__asHomeHeroActionsBound) {
   window.__asHomeHeroActionsBound = true;
 
+  const HERO_MODE_ORDER = ['birthday', 'boom', 'notes', 'passport', 'vinyl', 'chill', 'show'];
+
   window.asHomeHeroActions = {
     setMode(mode) {
+      const prevMode = state.homeHeroMode || state._homeHeroResolvedMode || 'notes';
+      const prevIdx = HERO_MODE_ORDER.indexOf(prevMode);
+      const nextIdx = HERO_MODE_ORDER.indexOf(mode);
+      if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+        state._homeHeroSlideDir = nextIdx > prevIdx ? 'right' : 'left';
+      } else {
+        state._homeHeroSlideDir = '';
+      }
       if (mode !== 'show') state.homeHeroLastFunMode = mode;
       state.homeHeroMode = mode;
       triggerHomeRerender();
@@ -486,7 +496,27 @@ const HERO_STYLES_HTML = `
       overflow: hidden;
       border: 1px solid var(--border-subtle);
       box-shadow: var(--shadow-card);
+      min-height: 248px;
       transition: background 0.28s ease, border-color 0.28s ease;
+    }
+    @media (min-width: 640px) {
+      .as-hero-v2 {
+        min-height: 256px;
+      }
+    }
+    @keyframes asHeroSlideFromRight {
+      from { opacity: 0; transform: translate3d(26px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes asHeroSlideFromLeft {
+      from { opacity: 0; transform: translate3d(-26px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .as-hero-slide-right {
+      animation: asHeroSlideFromRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .as-hero-slide-left {
+      animation: asHeroSlideFromLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .as-hero-surface-birthday {
       background:
@@ -603,18 +633,24 @@ const HERO_STYLES_HTML = `
     }
 
     .as-vinyl-disc {
-      width: 118px;
-      height: 118px;
+      width: 78px;
+      height: 78px;
       border-radius: 9999px;
       background:
         radial-gradient(circle at center, #141418 0 18%, transparent 18.5%),
         repeating-radial-gradient(circle at center, #19191f 0 2px, #111115 2px 4.5px);
-      box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       animation: asVinylSpin 10s linear infinite;
+    }
+    @media (min-width: 640px) {
+      .as-vinyl-disc {
+        width: 112px;
+        height: 112px;
+      }
     }
     .as-vinyl-disc.is-paused { animation-play-state: paused; }
     .as-vinyl-disc::before {
@@ -626,8 +662,8 @@ const HERO_STYLES_HTML = `
       pointer-events: none;
     }
     .as-vinyl-label {
-      width: 44px;
-      height: 44px;
+      width: 30px;
+      height: 30px;
       border-radius: 9999px;
       background: var(--accent-grad);
       display: flex;
@@ -635,16 +671,29 @@ const HERO_STYLES_HTML = `
       justify-content: center;
       box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
     }
+    @media (min-width: 640px) {
+      .as-vinyl-label {
+        width: 42px;
+        height: 42px;
+      }
+    }
     .as-vinyl-label::after {
       content: "";
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       border-radius: 9999px;
       background: #141418;
     }
+    @media (min-width: 640px) {
+      .as-vinyl-label::after {
+        width: 8px;
+        height: 8px;
+      }
+    }
 
     @media (prefers-reduced-motion: reduce) {
-      .as-vinyl-disc, .as-bday-flame, .as-bday-smoke, .as-show-dot-pulse { animation: none !important; }
+      .as-vinyl-disc, .as-bday-flame, .as-bday-smoke, .as-show-dot-pulse,
+      .as-hero-slide-right, .as-hero-slide-left { animation: none !important; }
     }
   </style>
 `;
@@ -678,10 +727,18 @@ function renderHero7ModesHtml({
   let mode = state.homeHeroMode || autoMode;
   if (mode === 'birthday' && bdayMembers.length === 0) mode = autoMode;
   if (mode === 'boom' && boomShows.length === 0) mode = autoMode;
+  state._homeHeroResolvedMode = mode;
   if (mode !== 'show') state.homeHeroLastFunMode = mode;
   const lastFunMode = (state.homeHeroLastFunMode && state.homeHeroLastFunMode !== 'show')
     ? state.homeHeroLastFunMode
     : autoMode;
+
+  const slideAnimCls = state._homeHeroSlideDir === 'right'
+    ? 'as-hero-slide-right'
+    : state._homeHeroSlideDir === 'left'
+      ? 'as-hero-slide-left'
+      : '';
+  state._homeHeroSlideDir = '';
 
   const isDarkSurface = mode === 'vinyl';
 
@@ -754,107 +811,109 @@ function renderHero7ModesHtml({
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-birthday h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="flex items-center justify-between gap-2 flex-nowrap">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: var(--accent-soft); color: var(--accent);">
-              🎂 ${isSelf ? 'Sinh nhật của bạn' : 'Sinh nhật hôm nay'} · ${escapeHtml(formatDayMonth(todayIso))}
-            </span>
-            ${bdayMembers.length > 1 ? bdayMembers.map((bm, i) => `
-              <button type="button" onclick="window.asHomeHeroActions?.pickBirthdayPerson(${i})" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border-0 cursor-pointer shrink-0" style="background:${i === activeIdx ? 'var(--accent)' : 'var(--bg-subtle)'}; color:${i === activeIdx ? '#fff' : 'var(--text-secondary)'};">${escapeHtml(bm.name)}</button>
-            `).join('') : ''}
-          </div>
-          ${switchToShowBtn}
-        </div>
-
-        <div class="grid grid-cols-[minmax(0,1fr)_98px] sm:grid-cols-[minmax(0,1.25fr)_154px] gap-3 sm:gap-5 my-3 items-center">
-          <div class="space-y-2 min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full overflow-hidden text-white text-[9.5px] font-black flex items-center justify-center shrink-0" style="background: var(--accent-grad);">
-                ${av ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(person.name)}" class="w-full h-full object-cover block" />` : escapeHtml(getMemberInitials(person))}
+        <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between gap-2 flex-nowrap">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: var(--accent-soft); color: var(--accent);">
+                🎂 ${isSelf ? 'Sinh nhật của bạn' : 'Sinh nhật hôm nay'} · ${escapeHtml(formatDayMonth(todayIso))}
               </span>
-              <span class="text-[11px] font-bold truncate" style="color: var(--text-secondary);">${escapeHtml(person.name)} · ${escapeHtml(prof.title || 'Media Crew')}</span>
+              ${bdayMembers.length > 1 ? bdayMembers.map((bm, i) => `
+                <button type="button" onclick="window.asHomeHeroActions?.pickBirthdayPerson(${i})" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border-0 cursor-pointer shrink-0" style="background:${i === activeIdx ? 'var(--accent)' : 'var(--bg-subtle)'}; color:${i === activeIdx ? '#fff' : 'var(--text-secondary)'};">${escapeHtml(bm.name)}</button>
+              `).join('') : ''}
             </div>
-            <h2 class="text-[20px] sm:text-[25px] font-black tracking-tight leading-[1.16]" style="color: var(--text-primary);">
-              Chúc mừng sinh nhật <span style="color: var(--accent);">${escapeHtml(person.name)}</span>!
-            </h2>
-            <p class="text-[11.5px] sm:text-[12px] leading-relaxed" style="color: var(--text-secondary);">
-              ${isSelf ? 'Tuổi mới sức khỏe dồi dào, kèo show nổ rần rần và mọi thước phim đều đỉnh cao!' : `Chúc ${escapeHtml(person.name)} tuổi mới tay máy vững vàng, flycam bay êm, show kín lịch nha!`}
-            </p>
-            <div class="pt-0.5 flex items-center gap-1.5 flex-wrap">
-              ${['🎂', '🍻', '🔥', '💸'].map(em => {
-                const arr = Array.isArray(reactMap[em]) ? reactMap[em] : [];
-                const act = arr.includes(uid);
-                return `
-                  <button
-                    type="button"
-                    onclick="window.asHomeHeroActions?.toggleReact('bdayReacts', '${escapeHtml(dayKey)}', '${em}', event)"
-                    class="h-7 px-2.5 rounded-[9px] text-[11px] font-extrabold cursor-pointer transition active:scale-95"
-                    style="background:${act ? 'var(--accent-soft)' : 'var(--bg-surface)'}; border:1px solid ${act ? 'var(--accent)' : 'var(--border-subtle)'}; color:${act ? 'var(--accent)' : 'var(--text-primary)'};"
-                  >${em} ${arr.length}</button>
-                `;
-              }).join('')}
+            ${switchToShowBtn}
+          </div>
+
+          <div class="grid grid-cols-[minmax(0,1fr)_92px] sm:grid-cols-[minmax(0,1.25fr)_148px] gap-3 sm:gap-5 my-2.5 items-center">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full overflow-hidden text-white text-[9.5px] font-black flex items-center justify-center shrink-0" style="background: var(--accent-grad);">
+                  ${av ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(person.name)}" class="w-full h-full object-cover block" />` : escapeHtml(getMemberInitials(person))}
+                </span>
+                <span class="text-[11px] font-bold truncate" style="color: var(--text-secondary);">${escapeHtml(person.name)} · ${escapeHtml(prof.title || 'Media Crew')}</span>
+              </div>
+              <h2 class="text-[19px] sm:text-[24px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
+                Chúc mừng sinh nhật <span style="color: var(--accent);">${escapeHtml(person.name)}</span>!
+              </h2>
+              <p class="text-[11.5px] leading-snug line-clamp-2" style="color: var(--text-secondary);">
+                ${isSelf ? 'Tuổi mới sức khỏe dồi dào, kèo show nổ rần rần và mọi thước phim đều đỉnh cao!' : `Chúc ${escapeHtml(person.name)} tuổi mới tay máy vững vàng, flycam bay êm, show kín lịch nha!`}
+              </p>
+              <div class="pt-0.5 flex items-center gap-1.5 flex-wrap">
+                ${['🎂', '🍻', '🔥', '💸'].map(em => {
+                  const arr = Array.isArray(reactMap[em]) ? reactMap[em] : [];
+                  const act = arr.includes(uid);
+                  return `
+                    <button
+                      type="button"
+                      onclick="window.asHomeHeroActions?.toggleReact('bdayReacts', '${escapeHtml(dayKey)}', '${em}', event)"
+                      class="h-7 px-2.5 rounded-[9px] text-[11px] font-extrabold cursor-pointer transition active:scale-95"
+                      style="background:${act ? 'var(--accent-soft)' : 'var(--bg-surface)'}; border:1px solid ${act ? 'var(--accent)' : 'var(--border-subtle)'}; color:${act ? 'var(--accent)' : 'var(--text-primary)'};"
+                    >${em} ${arr.length}</button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div onclick="window.asHomeHeroActions?.toggleCandles('${escapeHtml(dayKey)}', event)" title="Chạm bánh để thổi nến" class="flex flex-col items-center justify-center cursor-pointer select-none">
+              <svg viewBox="0 0 200 132" fill="none" class="w-[90px] sm:w-[140px] h-auto drop-shadow-[0_10px_20px_rgba(234,88,12,0.22)]">
+                <defs>
+                  <radialGradient id="asHomeCakeGlow" cx="50%" cy="38%" r="50%">
+                    <stop offset="0%" stop-color="#fbbf24" stop-opacity="${candlesLit ? '0.45' : '0.10'}"/>
+                    <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <ellipse cx="100" cy="54" rx="76" ry="50" fill="url(#asHomeCakeGlow)"/>
+                <ellipse cx="100" cy="118" rx="66" ry="8.5" fill="rgba(120,53,15,0.14)"/>
+                <rect x="46" y="76" width="108" height="40" rx="11" fill="#ea580c"/>
+                <path d="M46 86 Q59 96 73 86 T100 86 T127 86 T154 86 V76 H46 Z" fill="#fff7ed"/>
+                <rect x="62" y="49" width="76" height="29" rx="9" fill="#f97316"/>
+                <path d="M62 58 Q75 67 88 58 T113 58 T138 58 V49 H62 Z" fill="#fef3c7"/>
+                <circle cx="74" cy="98" r="2.2" fill="#fde047"/>
+                <circle cx="96" cy="103" r="2.2" fill="#38bdf8"/>
+                <circle cx="122" cy="97" r="2.2" fill="#f472b6"/>
+                <rect x="79" y="28" width="6" height="21" rx="2" fill="#38bdf8"/>
+                <rect x="97" y="23" width="6" height="26" rx="2" fill="#f43f5e"/>
+                <rect x="115" y="28" width="6" height="21" rx="2" fill="#a855f7"/>
+                ${candlesLit ? `
+                  <g class="as-bday-flame"><ellipse cx="82" cy="21" rx="4.5" ry="7" fill="#f97316"/><ellipse cx="82" cy="23" rx="2.2" ry="4" fill="#fef08a"/></g>
+                  <g class="as-bday-flame" style="animation-delay:-0.3s"><ellipse cx="100" cy="15" rx="5" ry="8" fill="#f97316"/><ellipse cx="100" cy="17.5" rx="2.5" ry="4.5" fill="#fef08a"/></g>
+                  <g class="as-bday-flame" style="animation-delay:-0.6s"><ellipse cx="118" cy="21" rx="4.5" ry="7" fill="#f97316"/><ellipse cx="118" cy="23" rx="2.2" ry="4" fill="#fef08a"/></g>
+                ` : `
+                  <circle class="as-bday-smoke" cx="82" cy="22" r="3.5" fill="#94a3b8"/>
+                  <circle class="as-bday-smoke" cx="100" cy="16" r="4" fill="#94a3b8" style="animation-delay:-0.4s"/>
+                  <circle class="as-bday-smoke" cx="118" cy="22" r="3.5" fill="#94a3b8" style="animation-delay:-0.8s"/>
+                `}
+              </svg>
+              <span class="text-[9.5px] font-bold mt-0.5 text-center" style="color: var(--text-muted);">${candlesLit ? 'Chạm thổi nến' : 'Đã ước ✨'}</span>
             </div>
           </div>
 
-          <div onclick="window.asHomeHeroActions?.toggleCandles('${escapeHtml(dayKey)}', event)" title="Chạm bánh để thổi nến" class="flex flex-col items-center justify-center cursor-pointer select-none">
-            <svg viewBox="0 0 200 132" fill="none" class="w-[96px] sm:w-[148px] h-auto drop-shadow-[0_10px_20px_rgba(234,88,12,0.22)]">
-              <defs>
-                <radialGradient id="asHomeCakeGlow" cx="50%" cy="38%" r="50%">
-                  <stop offset="0%" stop-color="#fbbf24" stop-opacity="${candlesLit ? '0.45' : '0.10'}"/>
-                  <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
-                </radialGradient>
-              </defs>
-              <ellipse cx="100" cy="54" rx="76" ry="50" fill="url(#asHomeCakeGlow)"/>
-              <ellipse cx="100" cy="118" rx="66" ry="8.5" fill="rgba(120,53,15,0.14)"/>
-              <rect x="46" y="76" width="108" height="40" rx="11" fill="#ea580c"/>
-              <path d="M46 86 Q59 96 73 86 T100 86 T127 86 T154 86 V76 H46 Z" fill="#fff7ed"/>
-              <rect x="62" y="49" width="76" height="29" rx="9" fill="#f97316"/>
-              <path d="M62 58 Q75 67 88 58 T113 58 T138 58 V49 H62 Z" fill="#fef3c7"/>
-              <circle cx="74" cy="98" r="2.2" fill="#fde047"/>
-              <circle cx="96" cy="103" r="2.2" fill="#38bdf8"/>
-              <circle cx="122" cy="97" r="2.2" fill="#f472b6"/>
-              <rect x="79" y="28" width="6" height="21" rx="2" fill="#38bdf8"/>
-              <rect x="97" y="23" width="6" height="26" rx="2" fill="#f43f5e"/>
-              <rect x="115" y="28" width="6" height="21" rx="2" fill="#a855f7"/>
-              ${candlesLit ? `
-                <g class="as-bday-flame"><ellipse cx="82" cy="21" rx="4.5" ry="7" fill="#f97316"/><ellipse cx="82" cy="23" rx="2.2" ry="4" fill="#fef08a"/></g>
-                <g class="as-bday-flame" style="animation-delay:-0.3s"><ellipse cx="100" cy="15" rx="5" ry="8" fill="#f97316"/><ellipse cx="100" cy="17.5" rx="2.5" ry="4.5" fill="#fef08a"/></g>
-                <g class="as-bday-flame" style="animation-delay:-0.6s"><ellipse cx="118" cy="21" rx="4.5" ry="7" fill="#f97316"/><ellipse cx="118" cy="23" rx="2.2" ry="4" fill="#fef08a"/></g>
-              ` : `
-                <circle class="as-bday-smoke" cx="82" cy="22" r="3.5" fill="#94a3b8"/>
-                <circle class="as-bday-smoke" cx="100" cy="16" r="4" fill="#94a3b8" style="animation-delay:-0.4s"/>
-                <circle class="as-bday-smoke" cx="118" cy="22" r="3.5" fill="#94a3b8" style="animation-delay:-0.8s"/>
-              `}
-            </svg>
-            <span class="text-[9.5px] font-bold mt-0.5 text-center" style="color: var(--text-muted);">${candlesLit ? 'Chạm thổi nến' : 'Đã ước ✨'}</span>
-          </div>
-        </div>
+          ${(!isSelf || wishes.length > 0) ? `
+            <div class="mb-2 space-y-1">
+              ${!isSelf ? `
+                <div class="flex items-center gap-1.5">
+                  <input id="as-home-bday-wish-input" type="text" placeholder="Gửi lời chúc ngắn cho ${escapeHtml(person.name)}..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.asHomeHeroActions?.sendBirthdayWish('${escapeHtml(dayKey)}');}" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="flex-1 min-w-0 h-8 px-3 rounded-[10px] text-[11.5px] focus:outline-none" />
+                  <button type="button" onclick="window.asHomeHeroActions?.sendBirthdayWish('${escapeHtml(dayKey)}')" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-white font-extrabold text-[11px] cursor-pointer shrink-0">Gửi 🎉</button>
+                </div>
+              ` : ''}
+              ${wishes.length > 0 ? `
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  ${wishes.slice(0, 4).map(w => `
+                    <span style="background-color: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border-subtle);" class="px-2.5 py-0.5 rounded-full text-[10px] whitespace-nowrap shrink-0">
+                      <b style="color: var(--accent);">${escapeHtml(w.actor)}:</b> ${escapeHtml(w.text)}
+                    </span>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
 
-        ${(!isSelf || wishes.length > 0) ? `
-          <div class="mb-2.5 space-y-1.5">
-            ${!isSelf ? `
-              <div class="flex items-center gap-1.5">
-                <input id="as-home-bday-wish-input" type="text" placeholder="Gửi lời chúc ngắn cho ${escapeHtml(person.name)}..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.asHomeHeroActions?.sendBirthdayWish('${escapeHtml(dayKey)}');}" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="flex-1 min-w-0 h-8 px-3 rounded-[10px] text-[11.5px] focus:outline-none" />
-                <button type="button" onclick="window.asHomeHeroActions?.sendBirthdayWish('${escapeHtml(dayKey)}')" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-white font-extrabold text-[11px] cursor-pointer shrink-0">Gửi 🎉</button>
-              </div>
-            ` : ''}
-            ${wishes.length > 0 ? `
-              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                ${wishes.slice(0, 4).map(w => `
-                  <span style="background-color: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border-subtle);" class="px-2.5 py-0.5 rounded-full text-[10px] whitespace-nowrap shrink-0">
-                    <b style="color: var(--accent);">${escapeHtml(w.actor)}:</b> ${escapeHtml(w.text)}
-                  </span>
-                `).join('')}
-              </div>
-            ` : ''}
+          <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+            ${miniSwitcherHtml}
+            <button type="button" onclick="window.asHomeHeroActions?.toggleCandles('${escapeHtml(dayKey)}', event)" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0" style="color: var(--accent);">
+              ${candlesLit ? '💨 Thổi nến' : '🔥 Thắp lại'}
+            </button>
           </div>
-        ` : ''}
-
-        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
-          ${miniSwitcherHtml}
-          <button type="button" onclick="window.asHomeHeroActions?.toggleCandles('${escapeHtml(dayKey)}', event)" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0" style="color: var(--accent);">
-            ${candlesLit ? '💨 Thổi nến' : '🔥 Thắp lại'}
-          </button>
         </div>
       </section>
     `;
@@ -870,75 +929,76 @@ function renderHero7ModesHtml({
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-boom h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="flex items-center justify-between gap-2 flex-nowrap">
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 truncate" style="background-color: var(--accent-soft); color: var(--accent);">
-            <i class="fa-solid fa-bolt text-[9px]"></i>
-            ${isMulti ? 'Hôm nay team nổ lớn' : `Vừa nổ · ${escapeHtml(formatRelativeAgo(topShow.createdAt))}`}
-          </span>
-          ${switchToShowBtn}
-        </div>
-
-        <div class="my-3.5 space-y-3">
-          <div class="flex items-end justify-between gap-4">
-            <div class="space-y-1 min-w-0">
-              ${isMulti ? `
-                <h2 class="text-[21px] sm:text-[27px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
-                  Cả team nổ <span style="color: var(--accent);">${boomShows.length} show</span> hôm nay!
-                </h2>
-                <p class="text-[12px]" style="color: var(--text-secondary);">
-                  Quá cháy luôn anh em ơi — vừa chốt thêm <b style="color: var(--text-primary);">${totalDays} ngày set</b> trong ngày ${escapeHtml(formatDayMonth(todayIso))}.
-                </p>
-              ` : `
-                <h2 class="text-[21px] sm:text-[27px] font-black tracking-tight leading-[1.15] truncate" style="color: var(--text-primary);">
-                  Kèo mới vừa nổ: <span style="color: var(--accent);">${escapeHtml(topShow.location)}</span>!
-                </h2>
-                <p class="text-[12px]" style="color: var(--text-secondary);">
-                  ${escapeHtml(formatDateRangeShort(topShow))} (${Math.max(1, getShowActiveDates(topShow).length)}n) · ${(topShow.memberIds || []).length} nhân sự cùng chiến.
-                </p>
-              `}
-            </div>
-
-            <div class="hidden sm:block shrink-0 text-right leading-none">
-              <div class="text-[40px] font-black tracking-tighter" style="color: var(--accent);">+${boomShows.length}</div>
-              <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5" style="color: var(--text-muted);">show hôm nay</div>
-            </div>
+        <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between gap-2 flex-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 truncate" style="background-color: var(--accent-soft); color: var(--accent);">
+              <i class="fa-solid fa-bolt text-[9px]"></i>
+              ${isMulti ? 'Hôm nay team nổ lớn' : `Vừa nổ · ${escapeHtml(formatRelativeAgo(topShow.createdAt))}`}
+            </span>
+            ${switchToShowBtn}
           </div>
 
-          <!-- Dải chip địa điểm 1 dòng gọn gàng (không hiện chủ show) -->
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            ${boomShows.map(s => `
-              <button
-                type="button"
-                onclick="appActions.openShowDetail('${escapeHtml(s.id)}')"
-                style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);"
-                class="h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition hover:opacity-90"
-              >
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent);"></span>
-                <span>${escapeHtml(s.location)}</span>
-                <span style="color: var(--text-muted); font-weight: 600;">· ${escapeHtml(formatDateRangeShort(s))}</span>
-              </button>
-            `).join('')}
-          </div>
+          <div class="my-2.5 space-y-2.5">
+            <div class="flex items-end justify-between gap-4">
+              <div class="space-y-1 min-w-0">
+                ${isMulti ? `
+                  <h2 class="text-[20px] sm:text-[26px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
+                    Cả team nổ <span style="color: var(--accent);">${boomShows.length} show</span> hôm nay!
+                  </h2>
+                  <p class="text-[11.5px] sm:text-[12px]" style="color: var(--text-secondary);">
+                    Quá cháy luôn anh em ơi — vừa chốt thêm <b style="color: var(--text-primary);">${totalDays} ngày set</b> trong ngày ${escapeHtml(formatDayMonth(todayIso))}.
+                  </p>
+                ` : `
+                  <h2 class="text-[20px] sm:text-[26px] font-black tracking-tight leading-[1.15] truncate" style="color: var(--text-primary);">
+                    Kèo mới vừa nổ: <span style="color: var(--accent);">${escapeHtml(topShow.location)}</span>!
+                  </h2>
+                  <p class="text-[11.5px] sm:text-[12px]" style="color: var(--text-secondary);">
+                    ${escapeHtml(formatDateRangeShort(topShow))} (${Math.max(1, getShowActiveDates(topShow).length)}n) · ${(topShow.memberIds || []).length} nhân sự cùng chiến.
+                  </p>
+                `}
+              </div>
 
-          <div class="flex items-center gap-1.5 flex-wrap">
-            ${['🔥', '💸', '🍻', '👏'].map(em => {
-              const arr = Array.isArray(reactMap[em]) ? reactMap[em] : [];
-              const act = arr.includes(uid);
-              return `
+              <div class="hidden sm:block shrink-0 text-right leading-none">
+                <div class="text-[38px] font-black tracking-tighter" style="color: var(--accent);">+${boomShows.length}</div>
+                <div class="text-[9.5px] font-extrabold uppercase tracking-wider mt-0.5" style="color: var(--text-muted);">show hôm nay</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${boomShows.map(s => `
                 <button
                   type="button"
-                  onclick="window.asHomeHeroActions?.toggleReact('boomReacts', '${escapeHtml(todayIso)}', '${em}', event)"
-                  class="h-7 px-2.5 rounded-[9px] text-[11px] font-extrabold cursor-pointer transition active:scale-95"
-                  style="background:${act ? 'var(--accent-soft)' : 'var(--bg-surface)'}; border:1px solid ${act ? 'var(--accent)' : 'var(--border-subtle)'}; color:${act ? 'var(--accent)' : 'var(--text-primary)'};"
-                >${em} ${arr.length}</button>
-              `;
-            }).join('')}
-          </div>
-        </div>
+                  onclick="appActions.openShowDetail('${escapeHtml(s.id)}')"
+                  style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary);"
+                  class="h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition hover:opacity-90"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--accent);"></span>
+                  <span>${escapeHtml(s.location)}</span>
+                  <span style="color: var(--text-muted); font-weight: 600;">· ${escapeHtml(formatDateRangeShort(s))}</span>
+                </button>
+              `).join('')}
+            </div>
 
-        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
-          ${miniSwitcherHtml}
-          <button type="button" onclick="window.asHomeHeroActions?.burst(event)" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0" style="color: var(--accent);">Bắn pháo 🎉</button>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${['🔥', '💸', '🍻', '👏'].map(em => {
+                const arr = Array.isArray(reactMap[em]) ? reactMap[em] : [];
+                const act = arr.includes(uid);
+                return `
+                  <button
+                    type="button"
+                    onclick="window.asHomeHeroActions?.toggleReact('boomReacts', '${escapeHtml(todayIso)}', '${em}', event)"
+                    class="h-7 px-2.5 rounded-[9px] text-[11px] font-extrabold cursor-pointer transition active:scale-95"
+                    style="background:${act ? 'var(--accent-soft)' : 'var(--bg-surface)'}; border:1px solid ${act ? 'var(--accent)' : 'var(--border-subtle)'}; color:${act ? 'var(--accent)' : 'var(--text-primary)'};"
+                  >${em} ${arr.length}</button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+            ${miniSwitcherHtml}
+            <button type="button" onclick="window.asHomeHeroActions?.burst(event)" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0" style="color: var(--accent);">Bắn pháo 🎉</button>
+          </div>
         </div>
       </section>
     `;
@@ -963,77 +1023,79 @@ function renderHero7ModesHtml({
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-notes h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="flex items-center justify-between gap-2 flex-nowrap">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--ok);"></span>
-            <span class="text-[13px] font-extrabold truncate" style="color: var(--text-primary);">Crew Notes</span>
-            <span class="hidden sm:inline text-[10.5px] font-semibold" style="color: var(--text-muted);">· 24h tự xóa</span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="window.asHomeHeroActions?.openNoteModal()" style="background: var(--accent-grad);" class="h-7 px-2.5 rounded-full text-[10.5px] font-extrabold text-white border-0 cursor-pointer whitespace-nowrap">+ Note</button>
-            ${switchToShowBtn}
-          </div>
-        </div>
-
-        <div class="relative my-auto">
-          <div
-            id="as-crew-notes-scroller"
-            onmousedown="if(event.button!==0)return;const el=this;el.dataset.drag='1';el.dataset.sx=event.pageX;el.dataset.sl=el.scrollLeft;el.dataset.moved='0';el.style.cursor='grabbing';"
-            onmousemove="const el=this;if(el.dataset.drag!=='1')return;const dx=event.pageX-Number(el.dataset.sx||0);if(Math.abs(dx)>4)el.dataset.moved='1';el.scrollLeft=Number(el.dataset.sl||0)-dx;"
-            onmouseup="const el=this;el.dataset.drag='0';el.style.cursor='grab';setTimeout(()=>{el.dataset.moved='0';},0);"
-            onmouseleave="this.dataset.drag='0';this.style.cursor='grab';"
-            style="-webkit-overflow-scrolling: touch; touch-action: pan-x; cursor: grab;"
-            class="flex items-end gap-3 overflow-x-auto no-scrollbar py-3 pr-7 select-none"
-          >
-            ${orderedNotesList.map(m => {
-              const isMe = m.id === uid;
-              const noteObj = activeNotesMap[m.id];
-              const isBd = bdayIds.has(m.id);
-              const prof = state.memberProfiles?.[m.id] || {};
-              const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
-              const bubbleText = noteObj?.text || (isMe ? 'Chia sẻ mood hôm nay...' : (isBd ? '🎂 Hôm nay sinh nhật!' : ''));
-              return `
-                <button
-                  type="button"
-                  onclick="if(this.parentElement?.dataset?.moved==='1')return; ${isMe ? 'window.asHomeHeroActions?.openNoteModal()' : ''}"
-                  class="flex flex-col items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 cursor-pointer group"
-                  style="width: ${bubbleText ? '104px' : '64px'};"
-                >
-                  ${bubbleText ? `
-                    <div
-                      class="as-note-bubble w-full rounded-[12px] px-2.5 py-1.5 text-[10.5px] font-bold leading-snug text-left line-clamp-2"
-                      style="color: ${noteObj?.text ? 'var(--text-primary)' : 'var(--text-muted)'}; ${isBd ? 'border-color: rgba(234,88,12,0.45);' : ''}"
-                    >${escapeHtml(bubbleText)}</div>
-                  ` : `<div class="h-2"></div>`}
-
-                  <div class="relative mt-0.5">
-                    <span
-                      class="w-10 h-10 rounded-full overflow-hidden text-white text-[11px] font-black flex items-center justify-center transition group-hover:scale-105"
-                      style="background-color: ${escapeHtml(m.bg || '#27272a')}; ${isBd ? 'box-shadow: 0 0 0 2.5px #fb923c;' : isMe ? 'box-shadow: 0 0 0 2px var(--border-default);' : ''}"
-                    >
-                      ${av ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover block" />` : escapeHtml(getMemberInitials(m))}
-                    </span>
-                    ${isMe ? `<span class="w-4 h-4 rounded-full text-white text-[10px] font-black flex items-center justify-center absolute -bottom-0.5 -right-0.5" style="background: var(--accent-grad);">+</span>` : ''}
-                    ${isBd ? `<span class="text-[11px] absolute -top-1.5 -right-1">🎂</span>` : ''}
-                  </div>
-                  <span class="text-[10.5px] font-bold truncate max-w-full" style="color: ${isMe ? 'var(--accent)' : 'var(--text-secondary)'};">${isMe ? 'Bạn' : escapeHtml(m.name)}</span>
-                </button>
-              `;
-            }).join('')}
+        <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between gap-2 flex-nowrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--ok);"></span>
+              <span class="text-[13px] font-extrabold truncate" style="color: var(--text-primary);">Crew Notes</span>
+              <span class="hidden sm:inline text-[10.5px] font-semibold" style="color: var(--text-muted);">· 24h tự xóa</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="window.asHomeHeroActions?.openNoteModal()" style="background: var(--accent-grad);" class="h-7 px-2.5 rounded-full text-[10.5px] font-extrabold text-white border-0 cursor-pointer whitespace-nowrap">+ Note</button>
+              ${switchToShowBtn}
+            </div>
           </div>
 
-          <button
-            type="button"
-            onclick="window.asHomeHeroActions?.scrollNotes(220)"
-            aria-label="Cuộn xem thêm"
-            style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);"
-            class="hidden sm:flex w-7 h-7 rounded-full absolute right-0 top-1/2 -translate-y-1/2 items-center justify-center text-[11px] font-black cursor-pointer shadow-md"
-          >›</button>
-        </div>
+          <div class="relative my-auto">
+            <div
+              id="as-crew-notes-scroller"
+              onmousedown="if(event.button!==0)return;const el=this;el.dataset.drag='1';el.dataset.sx=event.pageX;el.dataset.sl=el.scrollLeft;el.dataset.moved='0';el.style.cursor='grabbing';"
+              onmousemove="const el=this;if(el.dataset.drag!=='1')return;const dx=event.pageX-Number(el.dataset.sx||0);if(Math.abs(dx)>4)el.dataset.moved='1';el.scrollLeft=Number(el.dataset.sl||0)-dx;"
+              onmouseup="const el=this;el.dataset.drag='0';el.style.cursor='grab';setTimeout(()=>{el.dataset.moved='0';},0);"
+              onmouseleave="this.dataset.drag='0';this.style.cursor='grab';"
+              style="-webkit-overflow-scrolling: touch; touch-action: pan-x; cursor: grab;"
+              class="flex items-end gap-3 overflow-x-auto no-scrollbar py-2.5 pr-7 select-none"
+            >
+              ${orderedNotesList.map(m => {
+                const isMe = m.id === uid;
+                const noteObj = activeNotesMap[m.id];
+                const isBd = bdayIds.has(m.id);
+                const prof = state.memberProfiles?.[m.id] || {};
+                const av = prof.avatarUrl || prof.avatar || savedAvatars[m.id] || '';
+                const bubbleText = noteObj?.text || (isMe ? 'Chia sẻ mood hôm nay...' : (isBd ? '🎂 Hôm nay sinh nhật!' : ''));
+                return `
+                  <button
+                    type="button"
+                    onclick="if(this.parentElement?.dataset?.moved==='1')return; ${isMe ? 'window.asHomeHeroActions?.openNoteModal()' : ''}"
+                    class="flex flex-col items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 cursor-pointer group"
+                    style="width: ${bubbleText ? '104px' : '64px'};"
+                  >
+                    ${bubbleText ? `
+                      <div
+                        class="as-note-bubble w-full rounded-[12px] px-2.5 py-1.5 text-[10.5px] font-bold leading-snug text-left line-clamp-2"
+                        style="color: ${noteObj?.text ? 'var(--text-primary)' : 'var(--text-muted)'}; ${isBd ? 'border-color: rgba(234,88,12,0.45);' : ''}"
+                      >${escapeHtml(bubbleText)}</div>
+                    ` : `<div class="h-2"></div>`}
 
-        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
-          ${miniSwitcherHtml}
-          <span class="text-[10.5px] font-bold shrink-0" style="color: var(--ok);">${activeCount}/${members.length} đang chia sẻ</span>
+                    <div class="relative mt-0.5">
+                      <span
+                        class="w-10 h-10 rounded-full overflow-hidden text-white text-[11px] font-black flex items-center justify-center transition group-hover:scale-105"
+                        style="background-color: ${escapeHtml(m.bg || '#27272a')}; ${isBd ? 'box-shadow: 0 0 0 2.5px #fb923c;' : isMe ? 'box-shadow: 0 0 0 2px var(--border-default);' : ''}"
+                      >
+                        ${av ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover block" />` : escapeHtml(getMemberInitials(m))}
+                      </span>
+                      ${isMe ? `<span class="w-4 h-4 rounded-full text-white text-[10px] font-black flex items-center justify-center absolute -bottom-0.5 -right-0.5" style="background: var(--accent-grad);">+</span>` : ''}
+                      ${isBd ? `<span class="text-[11px] absolute -top-1.5 -right-1">🎂</span>` : ''}
+                    </div>
+                    <span class="text-[10.5px] font-bold truncate max-w-full" style="color: ${isMe ? 'var(--accent)' : 'var(--text-secondary)'};">${isMe ? 'Bạn' : escapeHtml(m.name)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <button
+              type="button"
+              onclick="window.asHomeHeroActions?.scrollNotes(220)"
+              aria-label="Cuộn xem thêm"
+              style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);"
+              class="hidden sm:flex w-7 h-7 rounded-full absolute right-0 top-1/2 -translate-y-1/2 items-center justify-center text-[11px] font-black cursor-pointer shadow-md"
+            >›</button>
+          </div>
+
+          <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+            ${miniSwitcherHtml}
+            <span class="text-[10.5px] font-bold shrink-0" style="color: var(--ok);">${activeCount}/${members.length} đang chia sẻ</span>
+          </div>
         </div>
       </section>
     `;
@@ -1049,65 +1111,67 @@ function renderHero7ModesHtml({
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-passport h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="flex items-center justify-between gap-2 flex-nowrap">
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: rgba(99,102,241,0.14); color: #6366f1;">
-            🗺️ Studio Passport · ${targetYear}
-          </span>
-          ${switchToShowBtn}
-        </div>
-
-        <div class="my-3 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-5">
-            <h2 class="text-[20px] sm:text-[24px] font-black tracking-tight leading-[1.18] min-w-0" style="color: var(--text-primary);">
-              Ekip đã đi qua <span style="color: #6366f1;">${pp.cityCount} địa điểm</span> năm ${targetYear}.
-            </h2>
-
-            <div class="inline-grid grid-cols-3 divide-x rounded-[13px] py-2 px-1 shrink-0" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); --tw-divide-color: var(--border-subtle);">
-              <div class="px-3 text-center">
-                <div class="text-[16px] font-black leading-none" style="color: #6366f1;">${pp.cityCount}</div>
-                <div class="text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Điểm đến</div>
-              </div>
-              <div class="px-3 text-center">
-                <div class="text-[16px] font-black leading-none" style="color: var(--accent);">${pp.projectCount}</div>
-                <div class="text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Dự án</div>
-              </div>
-              <div class="px-3 text-center">
-                <div class="text-[16px] font-black leading-none" style="color: var(--ok);">${pp.setDaysCount}</div>
-                <div class="text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Ngày set</div>
-              </div>
-            </div>
+        <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between gap-2 flex-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: rgba(99,102,241,0.14); color: #6366f1;">
+              🗺️ Studio Passport · ${targetYear}
+            </span>
+            ${switchToShowBtn}
           </div>
 
-          ${pp.cities.length > 0 ? `
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              ${pp.cities.map(c => {
-                const act = pickedCity === c.name;
-                return `
-                  <button
-                    type="button"
-                    onclick="window.asHomeHeroActions?.pickPassportCity('${escapeHtml(c.name)}')"
-                    class="h-7 px-2.5 rounded-full text-[10.5px] font-extrabold cursor-pointer transition shrink-0 whitespace-nowrap"
-                    style="background:${act ? '#6366f1' : 'var(--bg-surface)'}; color:${act ? '#fff' : 'var(--text-primary)'}; border:1px solid ${act ? '#6366f1' : 'var(--border-subtle)'};"
-                  >${escapeHtml(c.name)} <span class="opacity-70">×${c.count}</span></button>
-                `;
-              }).join('')}
-            </div>
-          ` : `<div class="text-[11.5px]" style="color: var(--text-muted);">Chưa có dữ liệu địa điểm trong năm ${targetYear}.</div>`}
-        </div>
+          <div class="my-2.5 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-5">
+              <h2 class="text-[19px] sm:text-[24px] font-black tracking-tight leading-[1.18] min-w-0" style="color: var(--text-primary);">
+                Ekip đã đi qua <span style="color: #6366f1;">${pp.cityCount} địa điểm</span> năm ${targetYear}.
+              </h2>
 
-        <div class="pt-2.5 flex items-center justify-between gap-2 flex-nowrap" style="border-top: 1px solid var(--border-subtle);">
-          ${miniSwitcherHtml}
-          ${pickedCity ? `
-            <button type="button" onclick="window.asHomeHeroActions?.filterShowsByCity('${escapeHtml(pickedCity)}')" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0 whitespace-nowrap" style="color: #6366f1;">
-              Lọc ${escapeHtml(pickedCity)} →
-            </button>
-          ` : ''}
+              <div class="inline-grid grid-cols-3 divide-x rounded-[12px] py-1.5 px-1 shrink-0" style="background-color: var(--bg-surface); border: 1px solid var(--border-subtle); --tw-divide-color: var(--border-subtle);">
+                <div class="px-2.5 sm:px-3 text-center">
+                  <div class="text-[15px] sm:text-[16px] font-black leading-none" style="color: #6366f1;">${pp.cityCount}</div>
+                  <div class="text-[9px] sm:text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Điểm đến</div>
+                </div>
+                <div class="px-2.5 sm:px-3 text-center">
+                  <div class="text-[15px] sm:text-[16px] font-black leading-none" style="color: var(--accent);">${pp.projectCount}</div>
+                  <div class="text-[9px] sm:text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Dự án</div>
+                </div>
+                <div class="px-2.5 sm:px-3 text-center">
+                  <div class="text-[15px] sm:text-[16px] font-black leading-none" style="color: var(--ok);">${pp.setDaysCount}</div>
+                  <div class="text-[9px] sm:text-[9.5px] font-bold mt-1" style="color: var(--text-muted);">Ngày set</div>
+                </div>
+              </div>
+            </div>
+
+            ${pp.cities.length > 0 ? `
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                ${pp.cities.map(c => {
+                  const act = pickedCity === c.name;
+                  return `
+                    <button
+                      type="button"
+                      onclick="window.asHomeHeroActions?.pickPassportCity('${escapeHtml(c.name)}')"
+                      class="h-7 px-2.5 rounded-full text-[10.5px] font-extrabold cursor-pointer transition shrink-0 whitespace-nowrap"
+                      style="background:${act ? '#6366f1' : 'var(--bg-surface)'}; color:${act ? '#fff' : 'var(--text-primary)'}; border:1px solid ${act ? '#6366f1' : 'var(--border-subtle)'};"
+                    >${escapeHtml(c.name)} <span class="opacity-70">×${c.count}</span></button>
+                  `;
+                }).join('')}
+              </div>
+            ` : `<div class="text-[11.5px]" style="color: var(--text-muted);">Chưa có dữ liệu địa điểm trong năm ${targetYear}.</div>`}
+          </div>
+
+          <div class="pt-2.5 flex items-center justify-between gap-2 flex-nowrap" style="border-top: 1px solid var(--border-subtle);">
+            ${miniSwitcherHtml}
+            ${pickedCity ? `
+              <button type="button" onclick="window.asHomeHeroActions?.filterShowsByCity('${escapeHtml(pickedCity)}')" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0 whitespace-nowrap" style="color: #6366f1;">
+                Lọc ${escapeHtml(pickedCity)} →
+              </button>
+            ` : ''}
+          </div>
         </div>
       </section>
     `;
   }
 
-  // ==================== 5. STUDIO VINYL ====================
+  // ==================== 5. STUDIO VINYL (BỐ CỤC NGANG 2 CỘT GỌN TRÊN MOBILE) ====================
   if (mode === 'vinyl') {
     const tracks = getAllVinylTracks();
     const tr = tracks[(Number(state.homeVinylIdx) || 0) % tracks.length] || DEFAULT_VINYL_TRACKS[0];
@@ -1116,43 +1180,45 @@ function renderHero7ModesHtml({
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-vinyl h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="flex items-center justify-between gap-2 flex-nowrap">
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/10 text-orange-300 truncate">
-            💿 Studio Vinyl · ${escapeHtml(tr.tag || 'Mix')}
-          </span>
-          ${switchToShowBtn}
-        </div>
+        <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between gap-2 flex-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-white/10 text-orange-300 truncate">
+              💿 Studio Vinyl · ${escapeHtml(tr.tag || 'Mix')}
+            </span>
+            ${switchToShowBtn}
+          </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 my-3">
-          <div class="min-w-0 flex-1 space-y-2">
-            <div class="text-[11px] font-semibold text-zinc-400 truncate">${escapeHtml(tr.artist || 'Action × Say')}</div>
-            <h2 class="text-[20px] sm:text-[25px] font-black tracking-tight leading-tight text-white">
-              ${escapeHtml(tr.title)}
-            </h2>
-            <div class="flex items-center gap-1.5 pt-1 flex-wrap">
-              <button type="button" onclick="window.asHomeHeroActions?.toggleVinylPlay()" style="background: var(--accent-grad);" class="h-8 px-3.5 rounded-[10px] border-0 text-white text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
-                <i class="fa-solid ${playing ? 'fa-pause' : 'fa-play'} text-[10px]"></i>
-                <span>${playing ? 'Tạm dừng' : 'Phát đĩa'}</span>
-              </button>
-              <button type="button" onclick="window.asHomeHeroActions?.nextVinylTrack()" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-8 px-3 rounded-[10px] text-white text-[11px] font-bold cursor-pointer">
-                Đổi bài ⏭
-              </button>
-              <a href="${escapeHtml(tr.url)}" target="_blank" rel="noopener" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-8 px-3 rounded-[10px] text-white text-[11px] font-bold inline-flex items-center no-underline">
-                Mở nghe ↗
-              </a>
+          <div class="flex flex-row items-center justify-between gap-3 sm:gap-5 my-2.5">
+            <div class="min-w-0 flex-1 space-y-2">
+              <div class="text-[10.5px] sm:text-[11px] font-semibold text-zinc-400 truncate">${escapeHtml(tr.artist || 'Action × Say')}</div>
+              <h2 class="text-[17px] sm:text-[24px] font-black tracking-tight leading-[1.18] text-white line-clamp-2">
+                ${escapeHtml(tr.title)}
+              </h2>
+              <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
+                <button type="button" onclick="window.asHomeHeroActions?.toggleVinylPlay()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-2.5 sm:px-3.5 rounded-[9px] sm:rounded-[10px] border-0 text-white text-[10.5px] sm:text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                  <i class="fa-solid ${playing ? 'fa-pause' : 'fa-play'} text-[9.5px]"></i>
+                  <span>${playing ? 'Tạm dừng' : 'Phát đĩa'}</span>
+                </button>
+                <button type="button" onclick="window.asHomeHeroActions?.nextVinylTrack()" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] text-white text-[10.5px] sm:text-[11px] font-bold cursor-pointer">
+                  Đổi bài ⏭
+                </button>
+                <a href="${escapeHtml(tr.url)}" target="_blank" rel="noopener" style="background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] text-white text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">
+                  Nghe ↗
+                </a>
+              </div>
+            </div>
+
+            <div onclick="window.asHomeHeroActions?.toggleVinylPlay()" title="Chạm đĩa để phát / dừng" class="shrink-0 cursor-pointer">
+              <div class="as-vinyl-disc ${playing ? '' : 'is-paused'}">
+                <div class="as-vinyl-label"></div>
+              </div>
             </div>
           </div>
 
-          <div onclick="window.asHomeHeroActions?.toggleVinylPlay()" title="Chạm đĩa để phát / dừng" class="shrink-0 mx-auto sm:mx-0 cursor-pointer">
-            <div class="as-vinyl-disc ${playing ? '' : 'is-paused'}">
-              <div class="as-vinyl-label"></div>
-            </div>
+          <div class="pt-2.5 flex items-center justify-between gap-2 border-t border-white/10">
+            ${miniSwitcherHtml}
+            <button type="button" onclick="window.asHomeHeroActions?.openVinylModal()" class="text-[11px] font-extrabold text-orange-300 bg-transparent border-0 cursor-pointer shrink-0">+ Góp nhạc</button>
           </div>
-        </div>
-
-        <div class="pt-2.5 flex items-center justify-between gap-2 border-t border-white/10">
-          ${miniSwitcherHtml}
-          <button type="button" onclick="window.asHomeHeroActions?.openVinylModal()" class="text-[11px] font-extrabold text-orange-300 bg-transparent border-0 cursor-pointer shrink-0">+ Góp nhạc</button>
         </div>
       </section>
     `;
@@ -1164,33 +1230,35 @@ function renderHero7ModesHtml({
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-chill h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="flex items-center justify-between gap-2 flex-nowrap">
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: var(--ok-soft); color: var(--ok);">
-            ☕ ${myRunningToday ? 'Góc thư giãn' : 'Hôm nay trống lịch'} · ${freeCrewCount} NS rảnh
-          </span>
-          ${switchToShowBtn}
-        </div>
-
-        <div class="my-3.5 space-y-2.5">
-          <h2 class="text-[21px] sm:text-[27px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
-            Thư giãn chút, <span style="color: var(--ok);">${escapeHtml(curMem.name)}</span>.
-          </h2>
-          <p class="text-[12.5px] font-medium leading-relaxed max-w-[460px]" style="color: var(--text-secondary);">
-            ${idea.emoji} ${escapeHtml(idea.text)}
-          </p>
-          <div class="flex items-center gap-2 pt-1 flex-wrap">
-            <button type="button" onclick="window.asHomeHeroActions?.nextChillIdea()" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-3.5 rounded-[10px] text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
-              <i class="fa-solid fa-shuffle text-[10px]" style="color: var(--ok);"></i>Đổi gợi ý khác
-            </button>
-            <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-8 px-3.5 rounded-[10px] border-0 text-white text-[11px] font-extrabold cursor-pointer">
-              + Lên kèo show
-            </button>
+        <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between gap-2 flex-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold truncate" style="background-color: var(--ok-soft); color: var(--ok);">
+              ☕ ${myRunningToday ? 'Góc thư giãn' : 'Hôm nay trống lịch'} · ${freeCrewCount} NS rảnh
+            </span>
+            ${switchToShowBtn}
           </div>
-        </div>
 
-        <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
-          ${miniSwitcherHtml}
-          <span class="text-[10.5px] font-semibold truncate" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))} · Action × Say</span>
+          <div class="my-2.5 space-y-2">
+            <h2 class="text-[20px] sm:text-[26px] font-black tracking-tight leading-[1.15]" style="color: var(--text-primary);">
+              Thư giãn chút, <span style="color: var(--ok);">${escapeHtml(curMem.name)}</span>.
+            </h2>
+            <p class="text-[12px] font-medium leading-relaxed max-w-[460px] line-clamp-2" style="color: var(--text-secondary);">
+              ${idea.emoji} ${escapeHtml(idea.text)}
+            </p>
+            <div class="flex items-center gap-2 pt-0.5 flex-wrap">
+              <button type="button" onclick="window.asHomeHeroActions?.nextChillIdea()" style="background-color: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-3 rounded-[10px] text-[11px] font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-shuffle text-[10px]" style="color: var(--ok);"></i>Đổi gợi ý khác
+              </button>
+              <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-white text-[11px] font-extrabold cursor-pointer">
+                + Lên kèo show
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2.5 flex items-center justify-between gap-2" style="border-top: 1px solid var(--border-subtle);">
+            ${miniSwitcherHtml}
+            <span class="text-[10.5px] font-semibold truncate" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))} · Action × Say</span>
+          </div>
         </div>
       </section>
     `;
@@ -1208,20 +1276,22 @@ function renderHero7ModesHtml({
     return `
       ${HERO_STYLES_HTML}
       <section class="as-hero-v2 as-hero-surface-show h-full flex flex-col justify-between p-4 sm:p-5">
-        <div class="flex items-center justify-between gap-2">
-          ${backBtnHtml}
-          <span class="text-[10.5px] font-bold" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))}</span>
-        </div>
-        <div class="my-5 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[18px] font-black" style="color: var(--text-primary);">Chưa có show sắp tới</div>
-            <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Tranh thủ nghỉ ngơi hoặc lên kèo mới cho ekip.</div>
+        <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+          <div class="flex items-center justify-between gap-2">
+            ${backBtnHtml}
+            <span class="text-[10.5px] font-bold" style="color: var(--text-muted);">${escapeHtml(formatDayMonth(todayIso))}</span>
           </div>
-          <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-9 px-4 rounded-[11px] border-0 text-white text-[11.5px] font-extrabold cursor-pointer shrink-0">+ Nổ show</button>
-        </div>
-        <div class="pt-2.5 flex items-center justify-between" style="border-top: 1px solid var(--border-subtle);">
-          ${miniSwitcherHtml}
-          <span class="text-[10.5px] font-semibold" style="color: var(--text-muted);">${freeCrewCount} NS rảnh hôm nay</span>
+          <div class="my-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[18px] font-black" style="color: var(--text-primary);">Chưa có show sắp tới</div>
+              <div class="text-[12px] mt-0.5" style="color: var(--text-secondary);">Tranh thủ nghỉ ngơi hoặc lên kèo mới cho ekip.</div>
+            </div>
+            <button type="button" onclick="appActions.openAddModal('${escapeHtml(todayIso)}')" style="background: var(--accent-grad);" class="h-9 px-4 rounded-[11px] border-0 text-white text-[11.5px] font-extrabold cursor-pointer shrink-0">+ Nổ show</button>
+          </div>
+          <div class="pt-2.5 flex items-center justify-between" style="border-top: 1px solid var(--border-subtle);">
+            ${miniSwitcherHtml}
+            <span class="text-[10.5px] font-semibold" style="color: var(--text-muted);">${freeCrewCount} NS rảnh hôm nay</span>
+          </div>
         </div>
       </section>
     `;
@@ -1251,80 +1321,80 @@ function renderHero7ModesHtml({
   return `
     ${HERO_STYLES_HTML}
     <section class="as-hero-v2 as-hero-surface-show h-full flex flex-col justify-between p-4 sm:p-5">
-      <div class="flex items-center justify-between gap-2 flex-nowrap">
-        <div class="flex items-center gap-2 min-w-0">
-          ${backBtnHtml}
-          <span class="text-[11px] font-extrabold truncate" style="color: var(--accent);">● ${escapeHtml(statusText)}</span>
-        </div>
-        <button type="button" onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0 whitespace-nowrap" style="color: var(--accent);">
-          Chi tiết ↗
-        </button>
-      </div>
-
-      <div class="my-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
-        <div class="min-w-0 flex-1 space-y-2">
-          <h2 onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[22px] sm:text-[28px] font-black tracking-tight leading-[1.12] truncate cursor-pointer" style="color: var(--text-primary);">
-            ${escapeHtml(sh.location)}${partner ? ` <span style="color: var(--text-muted); font-weight: 500;">· ${escapeHtml(partner)}</span>` : ''}
-          </h2>
-
-          <div class="text-[12px] font-semibold flex items-center gap-2 flex-wrap" style="color: var(--text-secondary);">
-            <span>${escapeHtml(formatDateRangeShort(sh))} (${activeDates.length || 1}n)</span>
-            ${myRoles ? `<span class="opacity-35">·</span><span style="color: var(--text-primary);">${escapeHtml(myRoles)}</span>` : ''}
-            ${weather ? `<span class="opacity-35">·</span><span>${escapeHtml(weather.text.split('·')[0].trim())}${weather.rain ? `, ${escapeHtml(weather.rain.toLowerCase())}` : ''}</span>` : ''}
+      <div class="${slideAnimCls} flex-1 flex flex-col justify-between min-h-0">
+        <div class="flex items-center justify-between gap-2 flex-nowrap">
+          <div class="flex items-center gap-2 min-w-0">
+            ${backBtnHtml}
+            <span class="text-[11px] font-extrabold truncate" style="color: var(--accent);">● ${escapeHtml(statusText)}</span>
           </div>
-
-          <div class="flex items-center gap-2 pt-0.5">
-            ${renderCrewAvatarStack(crewIds, savedAvatars)}
-            <span class="text-[11.5px] truncate" style="color: var(--text-muted);">${crewIds.length} nhân sự · Chủ: ${escapeHtml(ownerObj.name)}</span>
-          </div>
+          <button type="button" onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[11px] font-extrabold bg-transparent border-0 cursor-pointer shrink-0 whitespace-nowrap" style="color: var(--accent);">
+            Chi tiết ↗
+          </button>
         </div>
 
-        <!-- Vế phải: 1 điểm nhấn lớn (Giờ có mặt / Đếm ngược) + 3 nút gọn -->
-        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2.5 shrink-0 pt-1 sm:pt-0">
-          <div class="text-left sm:text-right leading-none">
-            <div class="text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">
-              ${brief.callTime ? 'Giờ có mặt' : (isRunning ? 'Trạng thái' : 'Đếm ngược')}
+        <div class="my-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-5">
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <h2 onclick="appActions.openShowDetail('${escapeHtml(sh.id)}')" class="text-[20px] sm:text-[27px] font-black tracking-tight leading-[1.12] truncate cursor-pointer" style="color: var(--text-primary);">
+              ${escapeHtml(sh.location)}${partner ? ` <span style="color: var(--text-muted); font-weight: 500;">· ${escapeHtml(partner)}</span>` : ''}
+            </h2>
+
+            <div class="text-[11.5px] sm:text-[12px] font-semibold flex items-center gap-2 flex-wrap" style="color: var(--text-secondary);">
+              <span>${escapeHtml(formatDateRangeShort(sh))} (${activeDates.length || 1}n)</span>
+              ${myRoles ? `<span class="opacity-35">·</span><span style="color: var(--text-primary);">${escapeHtml(myRoles)}</span>` : ''}
+              ${weather ? `<span class="opacity-35">·</span><span>${escapeHtml(weather.text.split('·')[0].trim())}${weather.rain ? `, ${escapeHtml(weather.rain.toLowerCase())}` : ''}</span>` : ''}
             </div>
-            <div class="text-[24px] sm:text-[34px] font-black tracking-tight mt-0.5" style="color: var(--text-primary);">
-              ${brief.callTime ? escapeHtml(brief.callTime) : (isRunning ? 'Hôm nay' : `${String(Math.max(0, diffDays)).padStart(2, '0')} ngày`)}
+
+            <div class="flex items-center gap-2 pt-0.5">
+              ${renderCrewAvatarStack(crewIds, savedAvatars)}
+              <span class="text-[11px] sm:text-[11.5px] truncate" style="color: var(--text-muted);">${crewIds.length} nhân sự · Chủ: ${escapeHtml(ownerObj.name)}</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            ${hasCallSheet ? `
-              <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-2.5 rounded-[10px] text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
-              ${telHref ? `<a href="${escapeHtml(telHref)}" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-2.5 rounded-[10px] text-[11px] font-bold inline-flex items-center no-underline">Gọi</a>` : ''}
-              <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
-            ` : `
-              ${isOwnerOfShow ? `
-                <button type="button" onclick="appActions.openCallSheetFromHome('${escapeHtml(sh.id)}')" style="background-color: var(--bg-subtle); color: var(--accent); border: 1px solid var(--border-subtle);" class="h-8 px-3 rounded-[10px] text-[11px] font-extrabold cursor-pointer">+ Call Sheet</button>
+          <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+            <div class="text-left sm:text-right leading-none">
+              <div class="text-[9px] sm:text-[9.5px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">
+                ${brief.callTime ? 'Giờ có mặt' : (isRunning ? 'Trạng thái' : 'Đếm ngược')}
+              </div>
+              <div class="text-[22px] sm:text-[32px] font-black tracking-tight mt-0.5" style="color: var(--text-primary);">
+                ${brief.callTime ? escapeHtml(brief.callTime) : (isRunning ? 'Hôm nay' : `${String(Math.max(0, diffDays)).padStart(2, '0')} ngày`)}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              ${hasCallSheet ? `
+                <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
+                ${telHref ? `<a href="${escapeHtml(telHref)}" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Gọi</a>` : ''}
+                <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] border-0 text-[10.5px] sm:text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
               ` : `
-                <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-8 px-2.5 rounded-[10px] text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
+                ${isOwnerOfShow ? `
+                  <button type="button" onclick="appActions.openCallSheetFromHome('${escapeHtml(sh.id)}')" style="background-color: var(--bg-subtle); color: var(--accent); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-extrabold cursor-pointer">+ Call Sheet</button>
+                ` : `
+                  <a href="${escapeHtml(mapsHref)}" target="_blank" rel="noopener" style="background-color: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-subtle);" class="h-7 sm:h-8 px-2.5 rounded-[9px] sm:rounded-[10px] text-[10.5px] sm:text-[11px] font-bold inline-flex items-center no-underline">Maps</a>
+                `}
+                <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-7 sm:h-8 px-2.5 sm:px-3 rounded-[9px] sm:rounded-[10px] border-0 text-[10.5px] sm:text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
               `}
-              <button type="button" onclick="appActions.openQuickExpenseModal()" style="background: var(--accent-grad);" class="h-8 px-3 rounded-[10px] border-0 text-[11px] font-extrabold text-white cursor-pointer">+ Chi phí</button>
-            `}
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Đáy: Chuyển nhanh giữa các show sắp tới dạng text 1 dòng gọn -->
-      <div class="pt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" style="border-top: 1px solid var(--border-subtle);">
-        ${myUpcomingShows.slice(0, 6).map((item, idx) => {
-          const act = idx === safeShowIdx;
-          const mineOwner = item.ownerId === uid;
-          return `
-            <button
-              type="button"
-              onclick="window.asHomeHeroActions?.pickHeroShow(${idx})"
-              class="h-7 px-2.5 rounded-full text-[11px] border-0 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition"
-              style="background:${act ? 'var(--accent-soft)' : 'transparent'}; color:${act ? 'var(--accent)' : 'var(--text-muted)'}; font-weight:${act ? '800' : '600'};"
-            >
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${mineOwner ? 'var(--accent)' : '#38bdf8'}; opacity:${act ? '1' : '0.45'};"></span>
-              <span>${escapeHtml(item.location)}</span>
-              <span class="text-[10px] opacity-70">${escapeHtml(formatDateRangeShort(item))}</span>
-            </button>
-          `;
-        }).join('')}
+        <div class="pt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar" style="border-top: 1px solid var(--border-subtle);">
+          ${myUpcomingShows.slice(0, 6).map((item, idx) => {
+            const act = idx === safeShowIdx;
+            const mineOwner = item.ownerId === uid;
+            return `
+              <button
+                type="button"
+                onclick="window.asHomeHeroActions?.pickHeroShow(${idx})"
+                class="h-7 px-2.5 rounded-full text-[11px] border-0 cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition"
+                style="background:${act ? 'var(--accent-soft)' : 'transparent'}; color:${act ? 'var(--accent)' : 'var(--text-muted)'}; font-weight:${act ? '800' : '600'};"
+              >
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${mineOwner ? 'var(--accent)' : '#38bdf8'}; opacity:${act ? '1' : '0.45'};"></span>
+                <span>${escapeHtml(item.location)}</span>
+                <span class="text-[10px] opacity-70">${escapeHtml(formatDateRangeShort(item))}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
       </div>
     </section>
   `;
