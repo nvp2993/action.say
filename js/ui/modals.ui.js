@@ -1,8 +1,16 @@
 import { state } from '../state/store.js';
 import { ROLE_OPTIONS } from '../config/constants.js';
-import { escapeHtml, getMember, formatDayMonth, buildVietQrUrl, getBankName, formatCompactMoneyPlain, expandContiguousDates, formatShowDatesSmart } from '../utils/helpers.js';
-import { getBusyMembersMap, getVisiblePartnerText } from '../services/show.service.js';
-import { getCombinedCtpShows, ensureOwnerFinRecord, calculateOwnerShowMetrics } from '../services/finance.service.js';
+import {
+  escapeHtml,
+  getMember,
+  getTodayISO,
+  formatDayMonth,
+  buildVietQrUrl,
+  getBankName,
+  expandContiguousDates,
+  formatShowDatesSmart
+} from '../utils/helpers.js';
+import { getBusyMembersMap, getVisiblePartnerText, isYearMonthLocked } from '../services/show.service.js';
 
 const M_SVG = {
   warn: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`,
@@ -13,6 +21,7 @@ const M_SVG = {
   camera: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`,
   trash: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
   check: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+  lock: `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
   calendar: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 shrink-0 pointer-events-none"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`
 };
 
@@ -20,6 +29,12 @@ function formatIsoToDmy(isoStr) {
   const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (!m) return '--/--/----';
   return `${String(m[3]).padStart(2, '0')}/${String(m[2]).padStart(2, '0')}/${m[1]}`;
+}
+
+function getTomorrowIsoLocal() {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + 1);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 }
 
 function getShortMemberLabel(name) {
@@ -107,7 +122,7 @@ function renderModalShellHtml({
     : 'rounded-t-[26px] sm:rounded-[22px] max-h-[92dvh]';
 
   const mobileHeightStyle = fixedMobileHeight
-    ? 'height: min(76dvh, 620px); min-height: 460px;'
+    ? 'height: min(74dvh, 580px); min-height: 440px;'
     : '';
 
   return `
@@ -120,16 +135,27 @@ function renderModalShellHtml({
         from { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.98); }
         to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
       }
+      @keyframes asSpinRing {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes asSuccessPop {
+        0% { opacity: 0; transform: scale(0.6); }
+        65% { opacity: 1; transform: scale(1.08); }
+        100% { opacity: 1; transform: scale(1); }
+      }
       .as-backdrop-anim { animation: asBackdropFadeIn 0.2s ease-out both; }
       .as-sheet-slide-up { animation: asSheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+      .as-spin-ring { animation: asSpinRing 0.75s linear infinite; }
+      .as-success-pop { animation: asSuccessPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
       @media (min-width: 768px) {
         .as-form-modal-sheet {
-          height: min(82dvh, 680px);
-          min-height: 520px;
+          height: min(82dvh, 650px);
+          min-height: 500px;
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .as-backdrop-anim, .as-sheet-slide-up { animation: none !important; }
+        .as-backdrop-anim, .as-sheet-slide-up, .as-spin-ring, .as-success-pop { animation: none !important; }
       }
     </style>
     <div
@@ -164,6 +190,7 @@ function renderSplitMiniCalendarHtml(f) {
   const leadingBlanks = firstDow === 0 ? 6 : firstDow - 1;
   const pickedSet = new Set(Array.isArray(f.activeDates) ? f.activeDates : []);
   const sortedDates = Array.from(pickedSet).sort();
+  const monthLocked = isYearMonthLocked(y, m);
 
   const cells = [];
   for (let i = 0; i < leadingBlanks; i++) cells.push(`<span class="h-7"></span>`);
@@ -174,7 +201,7 @@ function renderSplitMiniCalendarHtml(f) {
       <button
         type="button"
         onclick="appActions.toggleSplitDateInForm('${iso}')"
-        style="${isSelected ? 'background: var(--accent-grad); color: #ffffff; font-weight: 800;' : 'background-color: var(--bg-surface); color: var(--text-primary); font-weight: 600;'}"
+        style="${isSelected ? 'background: var(--accent-grad); color: #ffffff; font-weight: 800;' : monthLocked ? 'background-color: var(--danger-soft); color: var(--danger); font-weight: 600;' : 'background-color: var(--bg-surface); color: var(--text-primary); font-weight: 600;'}"
         class="h-7 rounded-[8px] border-0 text-[11px] transition cursor-pointer flex items-center justify-center"
       >${d}</button>
     `);
@@ -184,7 +211,9 @@ function renderSplitMiniCalendarHtml(f) {
     <div style="background-color: var(--bg-subtle);" class="p-3 rounded-[14px] space-y-2">
       <div class="flex items-center justify-between px-0.5">
         <button type="button" onclick="appActions.shiftSplitCalendarMonth(-1)" style="background-color: var(--bg-surface); color: var(--text-primary);" class="w-7 h-7 rounded-[8px] border-0 text-xs font-bold cursor-pointer">‹</button>
-        <span style="color: var(--text-primary);" class="text-[11.5px] font-extrabold">Tháng ${m} / ${y}</span>
+        <span style="color: ${monthLocked ? 'var(--danger)' : 'var(--text-primary)'};" class="text-[11.5px] font-extrabold">
+          Tháng ${m} / ${y}${monthLocked ? ' · Đã khóa sổ' : ''}
+        </span>
         <button type="button" onclick="appActions.shiftSplitCalendarMonth(1)" style="background-color: var(--bg-surface); color: var(--text-primary);" class="w-7 h-7 rounded-[8px] border-0 text-xs font-bold cursor-pointer">›</button>
       </div>
       <div style="color: var(--text-muted);" class="grid grid-cols-7 gap-1 text-center text-[9.5px] font-bold">
@@ -216,7 +245,6 @@ export function renderToastHtml() {
 
 /**
  * Màn hình Đăng nhập (Chọn nhân sự + Nhập mã PIN 4 số)
- * Đồng bộ hoàn toàn hệ màu Obsidian + Sunset Coral và Light/Dark Mode
  */
 export function renderPinModalHtml() {
   const pm = state.pinModal || { step: 'select', selectedId: null, pinInput: '', error: '', loading: false };
@@ -413,9 +441,7 @@ export function renderPinModalHtml() {
           border-radius: 16px;
         }
       }
-      .as-pin-slot.is-current {
-        border-color: var(--text-muted);
-      }
+      .as-pin-slot.is-current { border-color: var(--text-muted); }
       .as-pin-slot.is-filled {
         background-color: var(--accent-soft);
         border-color: var(--accent);
@@ -441,9 +467,7 @@ export function renderPinModalHtml() {
         from { opacity: 0; transform: translateY(8px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      .as-pin-fade {
-        animation: asPinFadeSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
-      }
+      .as-pin-fade { animation: asPinFadeSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
     </style>
 
     <div
@@ -532,15 +556,112 @@ export function renderPinModalHtml() {
   `;
 }
 
+/**
+ * Modal Nổ Show Mới / Sửa Show — 3 Bước tinh gọn:
+ * 1. Thông tin & Thời gian (1 ngày / Nhiều ngày / Cách ngày + cảnh báo tháng khóa sổ ngay lập tức)
+ * 2. Nhân sự (lưới 2 hàng gọn + vai trò + CTV)
+ * 3. Xác nhận (spinner loading + màn hình Thành công đẹp mắt ngay trong modal)
+ */
 export function renderFormModalHtml() {
   const f = state.formModal;
   if (!f) return '';
   const isEdit = f.mode === 'edit';
-  const step = Math.min(4, Math.max(1, Number(f.step) || 1));
-  const isSplit = f.dateMode === 'split';
+  const noAnim = !f._animateIn;
+  if (f._animateIn) f._animateIn = false;
+
+  // Màn hình Thành công ngay trong Modal sau khi lưu show
+  if (f.successSummary) {
+    const s = f.successSummary;
+    return renderModalShellHtml({
+      onBackdropClick: 'appActions.closeFormModal()',
+      maxWidthCls: 'max-w-[460px]',
+      alwaysCenter: true,
+      noAnim: true,
+      bodyNoPadding: false,
+      headerHtml: '',
+      bodyHtml: `
+        <div class="py-4 px-2 flex flex-col items-center text-center space-y-4">
+          <div
+            class="as-success-pop w-16 h-16 rounded-full flex items-center justify-center text-white shadow-lg"
+            style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); box-shadow: 0 16px 36px -10px rgba(16, 185, 129, 0.55);"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+
+          <div class="space-y-1">
+            <h3 class="text-[19px] font-black tracking-tight" style="color: var(--text-primary);">
+              ${s.isEdit ? 'Đã lưu thay đổi!' : 'Nổ show thành công!'}
+            </h3>
+            <p class="text-[12px]" style="color: var(--text-secondary);">
+              Thông tin đã được đồng bộ lên lịch của toàn ekip.
+            </p>
+          </div>
+
+          <div class="w-full rounded-[16px] p-3.5 text-left space-y-2" style="background-color: var(--bg-subtle);">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[14px] font-extrabold truncate" style="color: var(--text-primary);">${escapeHtml(s.location || '')}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background-color: var(--ok-soft); color: var(--ok);">${s.daysCount} ngày</span>
+            </div>
+            <div class="text-[11.5px] space-y-1" style="color: var(--text-secondary);">
+              <div>Thời gian: <b style="color: var(--accent);">${escapeHtml(s.dateText || '')}</b></div>
+              <div>Chủ show: <b style="color: var(--text-primary);">${escapeHtml(s.ownerName || '')}</b> · Ekip: <b style="color: var(--text-primary);">${s.crewCount} người</b></div>
+              ${s.removedHolds > 0 ? `<div style="color: var(--ok);" class="font-bold pt-0.5">✓ Tự động dọn ${s.removedHolds} lịch giữ chỗ trùng ngày</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `,
+      footerHtml: `
+        <div class="flex items-center gap-2">
+          ${s.showId ? `
+            <button
+              type="button"
+              onclick="appActions.closeFormModal(); appActions.openShowDetail('${escapeHtml(s.showId)}');"
+              style="background-color: var(--bg-surface); color: var(--text-primary);"
+              class="flex-1 h-10 rounded-[12px] border-0 font-bold text-[12px] cursor-pointer"
+            >Xem chi tiết</button>
+          ` : ''}
+          <button
+            type="button"
+            onclick="appActions.closeFormModal()"
+            style="background: var(--accent-grad);"
+            class="flex-1 h-10 rounded-[12px] border-0 text-white font-extrabold text-[12px] cursor-pointer"
+          >Xong ✓</button>
+        </div>
+      `
+    });
+  }
+
+  const step = Math.min(3, Math.max(1, Number(f.step) || 1));
+  const dateMode = f.dateMode === 'split'
+    ? 'split'
+    : f.dateMode === 'single'
+      ? 'single'
+      : 'range';
+  const isSingle = dateMode === 'single';
+  const isSplit = dateMode === 'split';
+  const isSaving = Boolean(f.saving);
+
   const activeDates = isSplit
     ? Array.from(new Set(f.activeDates || [])).sort()
-    : expandContiguousDates(f.startDate, f.endDate || f.startDate);
+    : isSingle
+      ? (f.startDate ? [f.startDate] : [])
+      : expandContiguousDates(f.startDate, f.endDate || f.startDate);
+
+  // Kiểm tra ngay lúc chọn ngày xem có rơi vào tháng đã khóa sổ không
+  const lockedMonthLabels = [];
+  const seenLockedSet = new Set();
+  activeDates.forEach(dIso => {
+    const [yy, mm] = String(dIso || '').split('-').map(Number);
+    if (yy && mm && isYearMonthLocked(yy, mm)) {
+      const lbl = `Tháng ${mm}/${yy}`;
+      if (!seenLockedSet.has(lbl)) {
+        seenLockedSet.add(lbl);
+        lockedMonthLabels.push(lbl);
+      }
+    }
+  });
+  const hasLockedDates = lockedMonthLabels.length > 0;
+
   const busyMap = activeDates.length
     ? getBusyMembersMap(activeDates[0], activeDates[activeDates.length - 1], isEdit ? f.showId : null, activeDates, f.memberDates)
     : {};
@@ -557,19 +678,18 @@ export function renderFormModalHtml() {
   const conflictCount = selectedIds.filter(mid => (busyMap[mid] || []).length > 0).length;
   const externalCrewList = Array.isArray(f.externalCrew) ? f.externalCrew : [];
   const ownerObj = getMember(f.ownerId) || sortedMembers[0] || { name: '-' };
-  const noAnim = !f._animateIn;
-  if (f._animateIn) f._animateIn = false;
+  const todayIso = getTodayISO();
+  const tomorrowIso = getTomorrowIsoLocal();
 
   const setStepJs = (target) => `appActions.goToFormStep(${target})`;
 
   const STEPS = [
-    { id: 1, title: 'Thông tin', desc: 'Địa điểm & chủ show', icon: 'fa-location-dot' },
-    { id: 2, title: 'Thời gian', desc: 'Liên tục / cách ngày', icon: 'fa-calendar-days' },
-    { id: 3, title: 'Nhân sự', desc: 'Ekip & vai trò', icon: 'fa-users' },
-    { id: 4, title: 'Xác nhận', desc: 'Kiểm tra & chốt', icon: 'fa-circle-check' }
+    { id: 1, title: 'Thông tin & Lịch', desc: 'Địa điểm, chủ show & ngày', icon: 'fa-calendar-days' },
+    { id: 2, title: 'Nhân sự', desc: 'Ekip, vai trò & CTV', icon: 'fa-users' },
+    { id: 3, title: 'Xác nhận', desc: 'Kiểm tra & chốt show', icon: 'fa-circle-check' }
   ];
 
-  const pct = Math.round((step / 4) * 100);
+  const pct = Math.round((step / 3) * 100);
 
   const verticalStepperHtml = STEPS.map(s => {
     const isDone = s.id < step;
@@ -577,8 +697,9 @@ export function renderFormModalHtml() {
     return `
       <button
         type="button"
+        ${isSaving ? 'disabled' : ''}
         onclick="${setStepJs(s.id)}"
-        class="w-full p-2.5 rounded-[13px] flex items-center gap-3 text-left cursor-pointer transition border-0"
+        class="w-full p-2.5 rounded-[13px] flex items-center gap-3 text-left cursor-pointer transition border-0 disabled:opacity-60"
         style="background-color: ${isActive ? 'var(--bg-surface)' : 'transparent'}; box-shadow: ${isActive ? '0 6px 18px -10px rgba(0,0,0,0.18)' : 'none'};"
       >
         <span
@@ -599,7 +720,7 @@ export function renderFormModalHtml() {
     const isDone = s.id < step;
     const isActive = s.id === step;
     return `
-      <button type="button" onclick="${setStepJs(s.id)}" class="space-y-1 text-left bg-transparent border-0 p-0 cursor-pointer">
+      <button type="button" ${isSaving ? 'disabled' : ''} onclick="${setStepJs(s.id)}" class="space-y-1 text-left bg-transparent border-0 p-0 cursor-pointer">
         <div class="h-1 rounded-full" style="background: ${isActive ? 'var(--accent-grad, linear-gradient(135deg, #f97316 0%, #dc2626 100%))' : isDone ? '#16a34a' : 'var(--bg-subtle)'};"></div>
         <div class="text-[9.5px] font-bold truncate" style="color: ${isActive ? 'var(--accent)' : isDone ? '#16a34a' : 'var(--text-muted)'};">${s.title}</div>
       </button>
@@ -613,15 +734,22 @@ export function renderFormModalHtml() {
     </div>
   ` : '';
 
+  const lockedBannerHtml = hasLockedDates ? `
+    <div style="background-color: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border);" class="px-3.5 py-2.5 rounded-[12px] text-[11.5px] font-bold flex items-start gap-2">
+      <span class="shrink-0 mt-0.5">${M_SVG.lock}</span>
+      <span class="leading-snug">${escapeHtml(lockedMonthLabels.join(', '))} đã khóa sổ — vui lòng chọn ngày khác hoặc liên hệ Admin.</span>
+    </div>
+  ` : '';
+
   const step1Html = `
     <div class="space-y-3.5">
       ${errHtml}
       <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-[19px] sm:text-[21px] font-extrabold tracking-tight" style="color: var(--text-primary);">${isEdit ? 'Sửa show' : 'Tạo show mới'}</h2>
+        <h2 class="text-[19px] sm:text-[21px] font-extrabold tracking-tight" style="color: var(--text-primary);">${isEdit ? 'Sửa thông tin show' : 'Tạo show mới'}</h2>
         <span class="text-[11px] font-bold truncate" style="color: var(--accent);">Chủ show: ${escapeHtml(ownerObj.name)}</span>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div class="space-y-1">
           <label class="text-[11px] font-bold" style="color: var(--text-secondary);">Địa điểm <span class="text-[#e11d48]">*</span></label>
           <input
@@ -664,73 +792,101 @@ export function renderFormModalHtml() {
           </select>
         </div>
       </div>
+
+      <!-- Chọn thời gian tích hợp ngay tại Bước 1 -->
+      <div class="pt-1 space-y-2.5 border-t" style="border-color: var(--border-subtle);">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <span class="text-[11px] font-bold" style="color: var(--text-secondary);">Thời gian chạy show</span>
+          <div class="inline-flex p-0.5 rounded-[10px] text-[11px] font-bold" style="background-color: var(--bg-subtle);">
+            <button type="button" onclick="appActions.setFormDateMode('single')" class="px-2.5 py-1 rounded-[8px] border-0 cursor-pointer transition" style="background:${isSingle ? 'var(--bg-surface)' : 'transparent'}; color:${isSingle ? 'var(--accent)' : 'var(--text-muted)'};">1 ngày</button>
+            <button type="button" onclick="appActions.setFormDateMode('range')" class="px-2.5 py-1 rounded-[8px] border-0 cursor-pointer transition" style="background:${!isSingle && !isSplit ? 'var(--bg-surface)' : 'transparent'}; color:${!isSingle && !isSplit ? 'var(--accent)' : 'var(--text-muted)'};">Nhiều ngày</button>
+            <button type="button" onclick="appActions.setFormDateMode('split')" class="px-2.5 py-1 rounded-[8px] border-0 cursor-pointer transition" style="background:${isSplit ? 'var(--bg-surface)' : 'transparent'}; color:${isSplit ? 'var(--accent)' : 'var(--text-muted)'};">Cách ngày</button>
+          </div>
+        </div>
+
+        ${isSplit ? renderSplitMiniCalendarHtml(f) : isSingle ? `
+          <div class="flex flex-wrap items-center gap-2">
+            <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày chạy show" style="background-color: var(--bg-subtle);" class="relative flex-1 min-w-[180px] flex items-center justify-between h-11 px-3.5 rounded-[12px] cursor-pointer transition select-none">
+              <span class="min-w-0">
+                <span style="color: var(--text-muted);" class="block text-[9.5px] font-bold uppercase leading-none">Ngày chạy</span>
+                <span id="form-single-dmy" style="color: var(--text-primary);" class="text-[12.5px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(f.startDate || ''))}</span>
+              </span>
+              ${M_SVG.calendar}
+              <input
+                type="date"
+                value="${escapeHtml(f.startDate || '')}"
+                onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
+                onchange="const p=this.value.split('-');const el=document.getElementById('form-single-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];appActions.updateFormField('startDate', this.value)"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="appActions.updateFormField('startDate', '${todayIso}')"
+                style="${f.startDate === todayIso ? 'background: var(--accent-soft); color: var(--accent);' : 'background-color: var(--bg-subtle); color: var(--text-secondary);'}"
+                class="h-11 px-3 rounded-[12px] border-0 text-[11px] font-bold cursor-pointer transition"
+              >Hôm nay</button>
+              <button
+                type="button"
+                onclick="appActions.updateFormField('startDate', '${tomorrowIso}')"
+                style="${f.startDate === tomorrowIso ? 'background: var(--accent-soft); color: var(--accent);' : 'background-color: var(--bg-subtle); color: var(--text-secondary);'}"
+                class="h-11 px-3 rounded-[12px] border-0 text-[11px] font-bold cursor-pointer transition"
+              >Ngày mai</button>
+            </div>
+          </div>
+        ` : `
+          <div class="grid grid-cols-2 gap-2.5">
+            <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3.5 rounded-[12px] min-w-0 cursor-pointer transition select-none">
+              <span class="min-w-0">
+                <span style="color: var(--text-muted);" class="block text-[9.5px] font-bold uppercase leading-none">Từ ngày</span>
+                <span id="form-start-dmy" style="color: var(--text-primary);" class="text-[12.5px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(f.startDate || ''))}</span>
+              </span>
+              ${M_SVG.calendar}
+              <input
+                type="date"
+                value="${escapeHtml(f.startDate || '')}"
+                onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
+                onchange="const p=this.value.split('-');const el=document.getElementById('form-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];appActions.updateFormField('startDate', this.value)"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+            <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3.5 rounded-[12px] min-w-0 cursor-pointer transition select-none">
+              <span class="min-w-0">
+                <span style="color: var(--text-muted);" class="block text-[9.5px] font-bold uppercase leading-none">Đến ngày</span>
+                <span id="form-end-dmy" style="color: var(--text-primary);" class="text-[12.5px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(f.endDate || f.startDate || ''))}</span>
+              </span>
+              ${M_SVG.calendar}
+              <input
+                type="date"
+                min="${escapeHtml(f.startDate || '')}"
+                value="${escapeHtml(f.endDate || f.startDate || '')}"
+                onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
+                onchange="const p=this.value.split('-');const el=document.getElementById('form-end-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];appActions.updateFormField('endDate', this.value)"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+          </div>
+        `}
+
+        ${lockedBannerHtml}
+
+        ${!hasLockedDates ? `
+          <div class="rounded-[12px] px-3.5 py-2 flex items-center justify-between text-[11.5px]" style="background-color: var(--accent-soft); color: var(--accent);">
+            <span class="font-semibold">Tổng thời lượng</span>
+            <span class="font-extrabold">${activeDates.length} ngày chạy</span>
+          </div>
+        ` : ''}
+      </div>
     </div>
   `;
 
   const step2Html = `
-    <div class="space-y-4">
-      ${errHtml}
-      <div>
-        <div class="text-[10.5px] font-bold uppercase tracking-[0.14em]" style="color: var(--accent);">Bước 2 — Thời gian</div>
-        <h2 class="text-[20px] sm:text-[22px] font-extrabold tracking-tight mt-0.5" style="color: var(--text-primary);">Chọn lịch chạy show.</h2>
-        <p class="text-[11.5px] mt-0.5" style="color: var(--text-secondary);">Hỗ trợ chọn khoảng ngày liên tục hoặc chọn lẻ nhiều ngày.</p>
-      </div>
-
-      <div class="inline-flex p-1 rounded-[12px] text-[12px] font-bold" style="background-color: var(--bg-subtle);">
-        <button type="button" onclick="appActions.setFormDateMode('range')" class="px-4 py-1.5 rounded-[9px] border-0 cursor-pointer transition" style="background:${!isSplit ? 'var(--bg-surface)' : 'transparent'}; color:${!isSplit ? 'var(--text-primary)' : 'var(--text-muted)'};">Liên tục</button>
-        <button type="button" onclick="appActions.setFormDateMode('split')" class="px-4 py-1.5 rounded-[9px] border-0 cursor-pointer transition" style="background:${isSplit ? 'var(--bg-surface)' : 'transparent'}; color:${isSplit ? 'var(--text-primary)' : 'var(--text-muted)'};">Cách ngày</button>
-      </div>
-
-      ${isSplit ? renderSplitMiniCalendarHtml(f) : `
-        <div class="grid grid-cols-2 gap-2.5">
-          <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3.5 rounded-[12px] min-w-0 cursor-pointer transition select-none">
-            <span class="min-w-0">
-              <span style="color: var(--text-muted);" class="block text-[9.5px] font-bold uppercase leading-none">Từ ngày</span>
-              <span id="form-start-dmy" style="color: var(--text-primary);" class="text-[12.5px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(f.startDate || ''))}</span>
-            </span>
-            ${M_SVG.calendar}
-            <input
-              type="date"
-              value="${escapeHtml(f.startDate || '')}"
-              onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
-              onchange="const p=this.value.split('-');const el=document.getElementById('form-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];appActions.updateFormField('startDate', this.value)"
-              class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-            />
-          </label>
-          <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3.5 rounded-[12px] min-w-0 cursor-pointer transition select-none">
-            <span class="min-w-0">
-              <span style="color: var(--text-muted);" class="block text-[9.5px] font-bold uppercase leading-none">Đến ngày</span>
-              <span id="form-end-dmy" style="color: var(--text-primary);" class="text-[12.5px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(f.endDate || f.startDate || ''))}</span>
-            </span>
-            ${M_SVG.calendar}
-            <input
-              type="date"
-              min="${escapeHtml(f.startDate || '')}"
-              value="${escapeHtml(f.endDate || f.startDate || '')}"
-              onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
-              onchange="const p=this.value.split('-');const el=document.getElementById('form-end-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];appActions.updateFormField('endDate', this.value)"
-              class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-            />
-          </label>
-        </div>
-      `}
-
-      <div class="rounded-[14px] p-3.5 flex items-center justify-between text-[12px]" style="background-color: var(--accent-soft); color: var(--accent);">
-        <span class="font-semibold">Tổng thời lượng dự kiến</span>
-        <span class="font-extrabold">${activeDates.length} ngày chạy</span>
-      </div>
-    </div>
-  `;
-
-  const step3Html = `
     <div class="space-y-3.5">
       ${errHtml}
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="text-[10.5px] font-bold uppercase tracking-[0.14em]" style="color: var(--accent);">Bước 3 — Nhân sự</div>
-          <h2 class="text-[20px] sm:text-[22px] font-extrabold tracking-tight mt-0.5" style="color: var(--text-primary);">Phân công ekip.</h2>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0 pt-2">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[19px] sm:text-[21px] font-extrabold tracking-tight" style="color: var(--text-primary);">Phân công ekip</h2>
+        <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" onclick="appActions.selectOnlyMeInForm()" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="h-6 px-2.5 rounded-full border-0 text-[10px] font-bold cursor-pointer">Chỉ mình tôi</button>
           <button type="button" onclick="appActions.selectAllMembersInForm()" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="h-6 px-2.5 rounded-full border-0 text-[10px] font-bold cursor-pointer">Cả ekip</button>
         </div>
@@ -820,17 +976,45 @@ export function renderFormModalHtml() {
             </div>
           `;
         }).join('')}
+
+        ${externalCrewList.map((ext, eIdx) => {
+          const extRoles = Array.isArray(ext?.roles) ? ext.roles : [];
+          return `
+            <div class="rounded-[13px] p-2.5 sm:p-3 space-y-2" style="background-color: var(--warning-soft);">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded-[6px] text-[9px] font-extrabold shrink-0" style="background-color: var(--bg-surface); color: var(--warning);">CTV</span>
+                <input
+                  type="text"
+                  value="${escapeHtml(ext?.name || '')}"
+                  oninput="appActions.updateExternalCrewName(${eIdx}, this.value)"
+                  placeholder="Tên CTV (VD: Minh, Huy...)"
+                  style="background-color: var(--bg-surface); color: var(--text-primary);"
+                  class="flex-1 min-w-0 h-7 px-2.5 rounded-[8px] border-0 text-[11.5px] font-bold focus:outline-none"
+                />
+                <button type="button" onclick="appActions.removeExternalCrewDraft(${eIdx})" class="bg-transparent border-0 text-[10.5px] font-bold cursor-pointer shrink-0" style="color: var(--danger);">Xóa</button>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${(ROLE_OPTIONS || []).map(r => {
+                  const roleId = typeof r === 'string' ? r : r.id;
+                  const roleLabel = stripLeadingEmoji(typeof r === 'string' ? r : r.label);
+                  const active = extRoles.includes(roleId);
+                  return `<button type="button" onclick="appActions.toggleExternalCrewRole(${eIdx}, '${escapeHtml(roleId)}')" class="px-2 py-1 rounded-[7px] border-0 text-[10px] font-bold cursor-pointer" style="background:${active ? 'var(--accent-grad)' : 'var(--bg-surface)'}; color:${active ? '#fff' : 'var(--text-secondary)'};">${escapeHtml(roleLabel)}</button>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}
       </div>
     </div>
   `;
 
-  const step4Html = `
+  const step3Html = `
     <div class="space-y-4">
       ${errHtml}
+      ${lockedBannerHtml}
       <div>
-        <div class="text-[10.5px] font-bold uppercase tracking-[0.14em]" style="color: var(--accent);">Bước 4 — Xác nhận</div>
-        <h2 class="text-[20px] sm:text-[22px] font-extrabold tracking-tight mt-0.5" style="color: var(--text-primary);">Sẵn sàng ${isEdit ? 'lưu thay đổi' : 'nổ show'}?</h2>
-        <p class="text-[11.5px] mt-0.5" style="color: var(--text-secondary);">Xem lại toàn bộ thông tin trước khi đồng bộ lên Cloud.</p>
+        <h2 class="text-[19px] sm:text-[21px] font-extrabold tracking-tight" style="color: var(--text-primary);">Sẵn sàng ${isEdit ? 'lưu thay đổi' : 'nổ show'}?</h2>
+        <p class="text-[11.5px] mt-0.5" style="color: var(--text-secondary);">Kiểm tra lại toàn bộ thông tin trước khi xác nhận.</p>
       </div>
 
       <div class="rounded-[16px] p-4 space-y-2.5" style="background-color: var(--bg-subtle);">
@@ -852,21 +1036,27 @@ export function renderFormModalHtml() {
           const rStr = (Array.isArray(f.roles?.[mid]) ? f.roles[mid].map(stripLeadingEmoji).join(', ') : '') || 'Chưa gắn vai trò';
           return `<div class="flex justify-between gap-2 text-[12px]"><span class="font-bold">${escapeHtml(m.name)}</span><span class="text-right" style="color: var(--text-secondary);">${escapeHtml(rStr)}</span></div>`;
         }).join('')}
+        ${externalCrewList.map((ext, idx) => {
+          const nm = String(ext?.name || '').trim() || `CTV ${idx + 1}`;
+          const rStr = (Array.isArray(ext?.roles) && ext.roles.length ? ext.roles.map(stripLeadingEmoji).join(', ') : '') || 'CTV';
+          return `<div class="flex justify-between gap-2 text-[12px]"><span class="font-bold">${escapeHtml(nm)} <span style="color: var(--warning);">(CTV)</span></span><span class="text-right" style="color: var(--text-secondary);">${escapeHtml(rStr)}</span></div>`;
+        }).join('')}
       </div>
     </div>
   `;
 
-  const activeBodyHtml = step === 1 ? step1Html : step === 2 ? step2Html : step === 3 ? step3Html : step4Html;
+  const activeBodyHtml = step === 1 ? step1Html : step === 2 ? step2Html : step3Html;
+  const primaryDisabled = isSaving || (step === 1 && hasLockedDates) || (step === 3 && hasLockedDates);
 
   return renderModalShellHtml({
-    onBackdropClick: 'appActions.closeFormModal()',
-    maxWidthCls: 'max-w-[960px]',
+    onBackdropClick: isSaving ? '' : 'appActions.closeFormModal()',
+    maxWidthCls: 'max-w-[920px]',
     bodyNoPadding: true,
     fixedMobileHeight: true,
     noAnim,
     headerHtml: '',
     bodyHtml: `
-      <div class="grid grid-cols-1 md:grid-cols-[268px_minmax(0,1fr)] flex-1 min-h-0 overflow-hidden">
+      <div class="grid grid-cols-1 md:grid-cols-[248px_minmax(0,1fr)] flex-1 min-h-0 overflow-hidden">
         <aside class="hidden md:flex flex-col justify-between p-5 border-r overflow-y-auto custom-scroll" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
           <div class="space-y-5">
             <div class="flex items-center gap-2.5 px-1">
@@ -890,22 +1080,40 @@ export function renderFormModalHtml() {
         </aside>
 
         <div class="flex flex-col min-h-0 overflow-hidden">
-          <div class="px-5 sm:px-6 pt-4 pb-3 flex items-center justify-between gap-2 border-b shrink-0" style="border-color: var(--border-subtle);">
+          <div class="px-5 sm:px-6 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b shrink-0" style="border-color: var(--border-subtle);">
             <span class="text-[10.5px] font-bold uppercase tracking-[0.14em]" style="color: var(--text-muted);">${isEdit ? 'CHỈNH SỬA SHOW' : 'TẠO LỊCH SHOW'}</span>
             <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold" style="background-color: var(--bg-subtle); color: var(--text-secondary);">0${step} / 04</span>
-              <button type="button" onclick="appActions.closeFormModal()" aria-label="Đóng" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 inline-flex items-center justify-center cursor-pointer">${M_SVG.close}</button>
+              <span class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold" style="background-color: var(--bg-subtle); color: var(--text-secondary);">0${step} / 03</span>
+              <button type="button" ${isSaving ? 'disabled' : ''} onclick="appActions.closeFormModal()" aria-label="Đóng" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 inline-flex items-center justify-center cursor-pointer disabled:opacity-40">${M_SVG.close}</button>
             </div>
           </div>
-          <div class="md:hidden px-5 pt-3 grid grid-cols-4 gap-1.5 shrink-0">${mobileStepperHtml}</div>
-          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll px-5 sm:px-6 py-4">${activeBodyHtml}</div>
+          <div class="md:hidden px-5 pt-2.5 grid grid-cols-3 gap-2 shrink-0">${mobileStepperHtml}</div>
+          <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll px-5 sm:px-6 py-3.5">${activeBodyHtml}</div>
         </div>
       </div>
     `,
     footerHtml: `
       <div class="flex items-center justify-between gap-2.5">
-        <button type="button" onclick="${step === 1 ? 'appActions.closeFormModal()' : setStepJs(step - 1)}" style="background-color: var(--bg-surface); color: var(--text-primary);" class="h-10 px-4 rounded-[12px] border-0 font-bold text-[12px] cursor-pointer">${step === 1 ? 'Hủy' : '← Quay lại'}</button>
-        <button type="button" onclick="${step === 4 ? 'appActions.saveShowForm()' : setStepJs(step + 1)}" style="background: var(--accent-grad, linear-gradient(135deg, #f97316 0%, #dc2626 100%));" class="h-10 px-6 rounded-[12px] border-0 text-white font-extrabold text-[12px] cursor-pointer">${step === 4 ? (isEdit ? 'Lưu thay đổi ✓' : 'Xác nhận Nổ Show ✓') : 'Tiếp theo →'}</button>
+        <button
+          type="button"
+          ${isSaving ? 'disabled' : ''}
+          onclick="${step === 1 ? 'appActions.closeFormModal()' : setStepJs(step - 1)}"
+          style="background-color: var(--bg-surface); color: var(--text-primary);"
+          class="h-10 px-4 rounded-[12px] border-0 font-bold text-[12px] cursor-pointer disabled:opacity-45"
+        >${step === 1 ? 'Hủy' : '← Quay lại'}</button>
+
+        <button
+          type="button"
+          ${primaryDisabled ? 'disabled' : ''}
+          onclick="${step === 3 ? 'appActions.saveShowForm()' : setStepJs(step + 1)}"
+          style="background: var(--accent-grad, linear-gradient(135deg, #f97316 0%, #dc2626 100%));"
+          class="h-10 px-6 rounded-[12px] border-0 text-white font-extrabold text-[12px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          ${isSaving ? `
+            <span class="as-spin-ring w-4 h-4 rounded-full border-2 border-white/35 border-t-white inline-block shrink-0"></span>
+            <span>Đang lưu show...</span>
+          ` : step === 3 ? (isEdit ? 'Lưu thay đổi ✓' : 'Xác nhận Nổ Show ✓') : 'Tiếp theo →'}
+        </button>
       </div>
     `
   });
@@ -1050,7 +1258,7 @@ export function renderCrewPassModalHtml() {
                   <input id="vip-avatar-file-input" type="file" accept="image/*" onchange="appActions.handleVipAvatarUpload(this)" class="hidden" />
                 </div>
                 <div class="min-w-0">
-                  <div class="text-[15px] font-black tracking-tight leading-[1.32] pt-0.5 text-white uppercase break-words">${escapeHtml(fullName || m.name)}</div>
+                  <div class="text-[15px] font-black tracking-tight leading-[1.35] pt-0.5 text-white uppercase break-words">${escapeHtml(fullName || m.name)}</div>
                   <div class="text-[10.5px] font-semibold text-zinc-400 mt-0.5 flex items-center gap-1 min-w-0">
                     <span style="color: #fb923c;" class="font-bold shrink-0">${escapeHtml(m.name)}</span>
                     <span class="opacity-50 shrink-0">·</span>
@@ -1157,10 +1365,7 @@ export function renderCrewPassModalHtml() {
 
   return `
     <style>
-      .as-vip-scene {
-        perspective: 1200px;
-        width: 100%;
-      }
+      .as-vip-scene { perspective: 1200px; width: 100%; }
       .as-vip-card-inner {
         position: relative;
         width: 100%;
@@ -1170,9 +1375,7 @@ export function renderCrewPassModalHtml() {
         -webkit-transform-style: preserve-3d;
         transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      .as-vip-card-inner.is-flipped {
-        transform: rotateY(180deg);
-      }
+      .as-vip-card-inner.is-flipped { transform: rotateY(180deg); }
       .as-vip-face {
         position: absolute;
         inset: 0;
@@ -1286,7 +1489,7 @@ export function renderCtpCustomShowModalHtml() {
       <input id="ctp-ext-partner" type="text" value="${escapeHtml(m.partner || '')}" placeholder="Tên đối tác..." style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3.5 rounded-[12px] text-[12.5px] border-0 focus:outline-none" />
     </div>
     <div class="grid grid-cols-2 gap-2.5">
-      <label title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
+      <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
         <span class="min-w-0">
           <span style="color: var(--text-muted);" class="block text-[9px] font-extrabold uppercase leading-none">Từ ngày</span>
           <span id="ctp-ext-start-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(startVal))}</span>
@@ -1296,11 +1499,12 @@ export function renderCtpCustomShowModalHtml() {
           id="ctp-ext-start"
           type="date"
           value="${escapeHtml(startVal)}"
+          onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
           onchange="const p=this.value.split('-');const el=document.getElementById('ctp-ext-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
           class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
         />
       </label>
-      <label title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
+      <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
         <span class="min-w-0">
           <span style="color: var(--text-muted);" class="block text-[9px] font-extrabold uppercase leading-none">Đến ngày</span>
           <span id="ctp-ext-end-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(endVal))}</span>
@@ -1310,6 +1514,7 @@ export function renderCtpCustomShowModalHtml() {
           id="ctp-ext-end"
           type="date"
           value="${escapeHtml(endVal)}"
+          onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
           onchange="const p=this.value.split('-');const el=document.getElementById('ctp-ext-end-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
           class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
         />
@@ -1357,7 +1562,7 @@ export function renderHoldComposerModalHtml() {
     <div class="space-y-1.5">
       <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Thời gian giữ chỗ</label>
       <div class="grid grid-cols-2 gap-2">
-        <label title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-10 px-3 rounded-[12px] min-w-0 cursor-pointer transition select-none">
+        <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-10 px-3 rounded-[12px] min-w-0 cursor-pointer transition select-none">
           <span class="min-w-0">
             <span style="color: var(--text-muted);" class="block text-[9px] font-bold uppercase leading-none">Từ ngày</span>
             <span id="hold-start-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(startVal))}</span>
@@ -1367,12 +1572,13 @@ export function renderHoldComposerModalHtml() {
             id="hold-start-date"
             type="date"
             value="${escapeHtml(startVal)}"
+            onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
             onchange="const p=this.value.split('-');const el=document.getElementById('hold-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
           />
         </label>
 
-        <label title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-10 px-3 rounded-[12px] min-w-0 cursor-pointer transition select-none">
+        <label onclick="const i=this.querySelector('input[type=date]');if(i&&i.showPicker){try{i.showPicker();}catch{}}" title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-10 px-3 rounded-[12px] min-w-0 cursor-pointer transition select-none">
           <span class="min-w-0">
             <span style="color: var(--text-muted);" class="block text-[9px] font-bold uppercase leading-none">Đến ngày</span>
             <span id="hold-end-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmy(endVal))}</span>
@@ -1382,6 +1588,7 @@ export function renderHoldComposerModalHtml() {
             id="hold-end-date"
             type="date"
             value="${escapeHtml(endVal)}"
+            onclick="if(this.showPicker){try{this.showPicker();}catch{}}"
             onchange="const p=this.value.split('-');const el=document.getElementById('hold-end-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
           />
@@ -1993,9 +2200,7 @@ export function renderMaintenanceScreenHtml() {
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.35; transform: scale(0.84); }
       }
-      .as-maint-dot-blink {
-        animation: asMaintBlink 1.35s ease-in-out infinite;
-      }
+      .as-maint-dot-blink { animation: asMaintBlink 1.35s ease-in-out infinite; }
     </style>
 
     <div
