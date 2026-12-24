@@ -153,11 +153,18 @@ if (typeof window !== 'undefined' && !window.__asLandscapeAutoHideV5) {
 
   window.asToggleMoreDrawer = function (forceVal) {
     state.moreDrawerOpen = typeof forceVal === 'boolean' ? forceVal : !state.moreDrawerOpen;
-    const sheet = document.getElementById('as-more-drawer-sheet');
+    const tray = document.getElementById('as-more-tray-slot');
     const backdrop = document.getElementById('as-more-drawer-backdrop');
-    if (sheet && backdrop) {
+    const dock = document.getElementById('as-bottom-nav');
+    const moreBtn = document.getElementById('as-bottom-more-btn');
+    if (tray && backdrop && dock) {
       backdrop.classList.toggle('hidden', !state.moreDrawerOpen);
-      sheet.classList.toggle('hidden', !state.moreDrawerOpen);
+      tray.classList.toggle('is-open', state.moreDrawerOpen);
+      dock.classList.toggle('is-tray-open', state.moreDrawerOpen);
+      if (moreBtn) {
+        moreBtn.style.backgroundColor = state.moreDrawerOpen ? 'var(--accent-soft)' : 'transparent';
+        moreBtn.style.color = state.moreDrawerOpen ? 'var(--accent)' : 'var(--text-muted)';
+      }
       return;
     }
     if (typeof window.renderApp === 'function') window.renderApp();
@@ -396,7 +403,10 @@ export function renderHeaderHtml(bellCount = 0) {
 }
 
 /**
- * Thanh điều hướng dưới đáy (Bottom Nav) + Quick Action Grid (căn giữa, không lệch góc phải)
+ * Thanh điều hướng dưới đáy (Bottom Nav) + Khay Tiện ích liền khối (Kiểu 1 - Expanding Dock)
+ * - Đổi icon nút Thêm thành dấu 3 chấm (•••)
+ * - Mục Sửa thông tin vào thẳng form cập nhật hồ sơ & VietQR
+ * - Chữ 2 dòng cân đối trên iPhone dọc, tuyệt đối không bị cắt (...)
  */
 export function renderBottomNavHtml() {
   const tab = state.activeTab || 'home';
@@ -418,94 +428,83 @@ export function renderBottomNavHtml() {
   };
 
   const quickActions = [
-    { icon: 'fa-solid fa-user-check', color: '#059669', bg: 'rgba(16, 185, 129, 0.13)', label: 'Check NS Rảnh', sub: 'Tìm ekip trống', onClick: "window.asToggleMoreDrawer(false); appActions.setTab('free_finder');" },
-    { icon: 'fa-solid fa-coins', color: '#d97706', bg: 'rgba(245, 158, 11, 0.14)', label: 'Note chi phí', sub: 'Phát sinh show', onClick: 'window.asToggleMoreDrawer(false); appActions.openQuickExpenseModal();' },
-    { icon: 'fa-solid fa-clock', color: '#ea580c', bg: 'rgba(234, 88, 12, 0.13)', label: 'Giữ lịch nhanh', sub: 'Chốt chỗ tạm', onClick: 'window.asToggleMoreDrawer(false); holdBellActions.createQuickHold();' },
-    { icon: 'fa-solid fa-ban', color: '#dc2626', bg: 'rgba(220, 38, 38, 0.12)', label: 'Báo bận', sub: 'Lịch cá nhân', onClick: 'window.asToggleMoreDrawer(false); busyActions.openModal();' },
-    { icon: 'fa-solid fa-share-nodes', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.13)', label: 'Bàn giao show', sub: 'Call Sheet Zalo', onClick: 'window.asToggleMoreDrawer(false); handoverActions.openModal();' },
-    { icon: 'fa-solid fa-id-card', color: '#7c3aed', bg: 'rgba(124, 58, 237, 0.13)', label: 'Thẻ VIP', sub: 'VietQR & Hồ sơ', onClick: 'window.asToggleMoreDrawer(false); appActions.openCrewPassModal();' }
+    { icon: 'fa-solid fa-user-check', color: '#059669', bg: 'rgba(16, 185, 129, 0.13)', label: 'Check NS Rảnh', onClick: "window.asToggleMoreDrawer(false); appActions.setTab('free_finder');" },
+    { icon: 'fa-solid fa-clock', color: '#ea580c', bg: 'rgba(234, 88, 12, 0.13)', label: 'Giữ lịch nhanh', onClick: 'window.asToggleMoreDrawer(false); holdBellActions.createQuickHold();' },
+    { icon: 'fa-solid fa-ban', color: '#dc2626', bg: 'rgba(220, 38, 38, 0.12)', label: 'Báo bận', onClick: 'window.asToggleMoreDrawer(false); busyActions.openModal();' },
+    { icon: 'fa-solid fa-share-nodes', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.13)', label: 'Bàn giao show', onClick: 'window.asToggleMoreDrawer(false); handoverActions.openModal();' },
+    { icon: 'fa-solid fa-coins', color: '#d97706', bg: 'rgba(245, 158, 11, 0.14)', label: 'Note chi phí', onClick: 'window.asToggleMoreDrawer(false); appActions.openQuickExpenseModal();' },
+    { icon: 'fa-solid fa-user-pen', color: '#7c3aed', bg: 'rgba(124, 58, 237, 0.13)', label: 'Sửa thông tin', onClick: 'window.asToggleMoreDrawer(false); appActions.openEditCrewProfileModal();' }
   ];
 
   return `
-    <!-- Quick Action Grid căn giữa phía trên Bottom Nav -->
+    <!-- Backdrop mờ khi mở khay tiện ích -->
     <div
       id="as-more-drawer-backdrop"
       onclick="window.asToggleMoreDrawer && window.asToggleMoreDrawer(false)"
-      class="${moreOpen ? '' : 'hidden'} fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
+      class="${moreOpen ? '' : 'hidden'} fixed inset-0 z-30 bg-black/45 backdrop-blur-[2px]"
     ></div>
-    <div
-      id="as-more-drawer-sheet"
-      style="bottom: calc(68px + env(safe-area-inset-bottom, 0px)); background-color: var(--bg-elevated); border: 1px solid var(--border-default); box-shadow: 0 24px 64px -20px rgba(0,0,0,0.58); font-family: var(--app-font);"
-      class="${moreOpen ? '' : 'hidden'} as-more-grid-sheet as-sheet-slide-up fixed left-1/2 -translate-x-1/2 z-50 w-[min(94vw,420px)] rounded-[22px] p-3.5 space-y-2.5 text-[12px]"
-    >
-      <div class="flex items-center justify-between px-1">
-        <div class="flex items-center gap-2">
-          <span class="w-1.5 h-3.5 rounded-full" style="background: var(--accent-grad);"></span>
-          <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--text-primary);">Tiện ích nhanh</span>
-        </div>
-        <button
-          type="button"
-          onclick="window.asToggleMoreDrawer && window.asToggleMoreDrawer(false)"
-          aria-label="Đóng"
-          style="background-color: var(--bg-subtle); color: var(--text-secondary);"
-          class="w-6 h-6 rounded-full border-0 text-[10px] font-bold inline-flex items-center justify-center cursor-pointer"
-        >✕</button>
-      </div>
 
-      <div class="as-more-grid-cols grid grid-cols-2 sm:grid-cols-3 gap-2">
-        ${quickActions.map(item => `
-          <button
-            type="button"
-            onclick="${item.onClick}"
-            style="background-color: var(--bg-subtle); color: var(--text-primary);"
-            class="p-2.5 rounded-[14px] border-0 flex items-center sm:flex-col sm:items-start gap-2.5 sm:gap-1.5 text-left cursor-pointer transition active:scale-[0.97] hover:opacity-90"
-          >
-            <span style="background-color: ${item.bg}; color: ${item.color};" class="w-8 h-8 rounded-[10px] inline-flex items-center justify-center text-[13px] shrink-0">
-              <i class="${item.icon}"></i>
-            </span>
-            <span class="min-w-0 leading-tight">
-              <span class="block text-[11.5px] font-extrabold truncate">${item.label}</span>
-              <span class="block text-[9.5px] font-medium truncate mt-0.5" style="color: var(--text-muted);">${item.sub}</span>
-            </span>
-          </button>
-        `).join('')}
-      </div>
-    </div>
-
+    <!-- Bottom Nav + Khay Tiện ích mở rộng liền 1 khối (Expanding Dock) -->
     <nav
       id="as-bottom-nav"
       style="padding-bottom: max(6px, env(safe-area-inset-bottom)); background-color: var(--bg-surface); border-color: var(--border-subtle); font-family: var(--app-font);"
-      class="as-bottom-nav-wrap fixed bottom-0 left-0 right-0 z-30 border-t px-1.5 sm:px-2 pt-1.5"
+      class="as-bottom-nav-wrap ${moreOpen ? 'is-tray-open' : ''} fixed bottom-0 left-0 right-0 z-40 border-t"
     >
-      <div class="max-w-2xl mx-auto grid grid-cols-7 items-center gap-0.5 sm:gap-1">
-        ${navBtn('home', 'Home', 'fa-solid fa-house')}
-        ${navBtn('shows', 'Lịch', 'fa-solid fa-list-ul')}
-        ${navBtn('matrix', 'Bảng CT', 'fa-solid fa-calendar-days')}
+      <!-- Khay mở rộng liền mạch ngay phía trên thanh điều hướng -->
+      <div id="as-more-tray-slot" class="as-dock-tray-expand ${moreOpen ? 'is-open' : ''}">
+        <div style="border-color: var(--border-subtle);" class="max-w-2xl mx-auto px-3 pt-2.5 pb-2.5 space-y-2 border-b">
+          <div class="w-9 h-1 rounded-full mx-auto" style="background-color: var(--border-default);"></div>
+          <div class="as-dock-tray-grid grid grid-cols-3 sm:grid-cols-6 gap-2">
+            ${quickActions.map(item => `
+              <button
+                type="button"
+                onclick="${item.onClick}"
+                style="background-color: var(--bg-subtle); color: var(--text-primary);"
+                class="py-2.5 px-1.5 rounded-[14px] border-0 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition active:scale-95 hover:opacity-90 h-full min-w-0"
+              >
+                <span style="background-color: ${item.bg}; color: ${item.color};" class="w-9 h-9 rounded-[11px] inline-flex items-center justify-center text-[14px] shrink-0">
+                  <i class="${item.icon}"></i>
+                </span>
+                <span class="text-[10.5px] font-extrabold leading-[1.2] text-center break-words w-full">${item.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
 
-        <div class="flex items-center justify-center">
+      <!-- Hàng 7 nút điều hướng đáy -->
+      <div class="px-1.5 sm:px-2 pt-1.5">
+        <div class="max-w-2xl mx-auto grid grid-cols-7 items-center gap-0.5 sm:gap-1">
+          ${navBtn('home', 'Home', 'fa-solid fa-house')}
+          ${navBtn('shows', 'Lịch', 'fa-solid fa-list-ul')}
+          ${navBtn('matrix', 'Bảng CT', 'fa-solid fa-calendar-days')}
+
+          <div class="flex items-center justify-center">
+            <button
+              type="button"
+              onclick="state.moreDrawerOpen=false; appActions.openAddModal();"
+              aria-label="Nổ show mới"
+              style="background: var(--accent-grad); box-shadow: 0 8px 18px -6px rgba(234, 88, 12, 0.65);"
+              class="w-11 h-9 rounded-[13px] border-0 text-white text-[15px] inline-flex items-center justify-center cursor-pointer transition active:scale-95"
+            >
+              <i class="fa-solid fa-bolt"></i>
+            </button>
+          </div>
+
+          ${navBtn('ctp', 'CTP', 'fa-solid fa-file-invoice-dollar')}
+          ${navBtn('owner_stats', 'Công nợ', 'fa-solid fa-wallet')}
+
           <button
+            id="as-bottom-more-btn"
             type="button"
-            onclick="state.moreDrawerOpen=false; appActions.openAddModal();"
-            aria-label="Nổ show mới"
-            style="background: var(--accent-grad); box-shadow: 0 8px 18px -6px rgba(234, 88, 12, 0.65);"
-            class="w-11 h-9 rounded-[13px] border-0 text-white text-[15px] inline-flex items-center justify-center cursor-pointer transition active:scale-95"
+            onclick="window.asToggleMoreDrawer && window.asToggleMoreDrawer()"
+            style="background-color: ${moreOpen ? 'var(--accent-soft)' : 'transparent'}; color: ${moreOpen ? 'var(--accent)' : 'var(--text-muted)'};"
+            class="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-[12px] border-0 cursor-pointer transition min-w-0"
           >
-            <i class="fa-solid fa-bolt"></i>
+            <i class="fa-solid fa-ellipsis text-[15px]"></i>
+            <span class="text-[9px] sm:text-[9.5px] leading-none mt-1 tracking-tighter ${moreOpen ? 'font-extrabold' : 'font-semibold'} whitespace-nowrap">Thêm</span>
           </button>
         </div>
-
-        ${navBtn('ctp', 'CTP', 'fa-solid fa-file-invoice-dollar')}
-        ${navBtn('owner_stats', 'Công nợ', 'fa-solid fa-wallet')}
-
-        <button
-          type="button"
-          onclick="window.asToggleMoreDrawer && window.asToggleMoreDrawer()"
-          style="background-color: ${moreOpen ? 'var(--accent-soft)' : 'transparent'}; color: ${moreOpen ? 'var(--accent)' : 'var(--text-muted)'};"
-          class="flex flex-col items-center justify-center py-1.5 px-0.5 rounded-[12px] border-0 cursor-pointer transition min-w-0"
-        >
-          <i class="fa-solid fa-bars text-[14px]"></i>
-          <span class="text-[9px] sm:text-[9.5px] leading-none mt-1 tracking-tighter ${moreOpen ? 'font-extrabold' : 'font-semibold'} whitespace-nowrap">Thêm</span>
-        </button>
       </div>
     </nav>
   `;
