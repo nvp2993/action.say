@@ -742,16 +742,16 @@ export function renderFormModalHtml() {
   ` : '';
 
   const step1Html = `
-    <div class="space-y-3.5">
+    <div class="space-y-2.5 sm:space-y-3.5">
       ${errHtml}
       <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-[19px] sm:text-[21px] font-extrabold tracking-tight" style="color: var(--text-primary);">${isEdit ? 'Sửa thông tin show' : 'Tạo show mới'}</h2>
-        <span class="text-[11px] font-bold truncate" style="color: var(--accent);">Chủ show: ${escapeHtml(ownerObj.name)}</span>
+        <h2 class="text-[17.5px] sm:text-[21px] font-extrabold tracking-tight" style="color: var(--text-primary);">${isEdit ? 'Sửa thông tin show' : 'Tạo show mới'}</h2>
+        <span class="text-[11px] font-bold truncate" style="color: var(--accent);">Chủ: ${escapeHtml(ownerObj.name)}</span>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        <div class="space-y-1">
-          <label class="text-[11px] font-bold" style="color: var(--text-secondary);">Địa điểm <span class="text-[#e11d48]">*</span></label>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+        <div class="col-span-2 sm:col-span-1 space-y-1">
+          <label class="text-[10.5px] font-bold" style="color: var(--text-secondary);">Địa điểm <span class="text-[#e11d48]">*</span></label>
           <input
             id="as-form-location-input"
             type="text"
@@ -759,14 +759,14 @@ export function renderFormModalHtml() {
             oninput="appActions.updateFormField('location', this.value)"
             placeholder="VD: Hồ Tràm, Đà Nẵng..."
             style="background-color: var(--bg-subtle); color: var(--text-primary);"
-            class="w-full h-10 px-3.5 rounded-[12px] text-[12.5px] font-semibold border-0 focus:outline-none"
+            class="w-full h-9 sm:h-10 px-3 rounded-[11px] text-[12px] sm:text-[12.5px] font-semibold border-0 focus:outline-none"
           />
         </div>
 
-        <div class="space-y-1">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-[11px] font-bold truncate" style="color: var(--text-secondary);">Đối tác</label>
-            <label class="inline-flex items-center gap-1 text-[10.5px] font-semibold cursor-pointer select-none whitespace-nowrap shrink-0" style="color: var(--text-muted);">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <label class="text-[10.5px] font-bold truncate" style="color: var(--text-secondary);">Đối tác</label>
+            <label class="inline-flex items-center gap-1 text-[10px] font-semibold cursor-pointer select-none whitespace-nowrap shrink-0" style="color: var(--text-muted);">
               <input type="checkbox" ${f.hidePartner ? 'checked' : ''} onchange="appActions.updateFormField('hidePartner', this.checked)" class="rounded accent-[#ea580c]" />
               <span>Ẩn</span>
             </label>
@@ -775,18 +775,18 @@ export function renderFormModalHtml() {
             type="text"
             value="${escapeHtml(f.partner || '')}"
             oninput="appActions.updateFormField('partner', this.value)"
-            placeholder="Tên khách / công ty..."
+            placeholder="Khách / Cty..."
             style="background-color: var(--bg-subtle); color: var(--text-primary);"
-            class="w-full h-10 px-3.5 rounded-[12px] text-[12.5px] font-semibold border-0 focus:outline-none"
+            class="w-full h-9 sm:h-10 px-3 rounded-[11px] text-[12px] sm:text-[12.5px] font-semibold border-0 focus:outline-none"
           />
         </div>
 
-        <div class="space-y-1">
-          <label class="text-[11px] font-bold" style="color: var(--text-secondary);">Chủ show</label>
+        <div class="space-y-1 min-w-0">
+          <label class="text-[10.5px] font-bold block truncate" style="color: var(--text-secondary);">Chủ show</label>
           <select
             onchange="appActions.updateFormField('ownerId', this.value)"
             style="background-color: var(--bg-subtle); color: var(--text-primary);"
-            class="w-full h-10 px-3 rounded-[12px] text-[12.5px] font-bold border-0 focus:outline-none cursor-pointer"
+            class="w-full h-9 sm:h-10 px-2.5 rounded-[11px] text-[12px] sm:text-[12.5px] font-bold border-0 focus:outline-none cursor-pointer"
           >
             ${sortedMembers.map(m => `<option value="${escapeHtml(m.id)}" ${f.ownerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
           </select>
@@ -794,10 +794,10 @@ export function renderFormModalHtml() {
       </div>
 
       <!-- Chọn thời gian tích hợp ngay tại Bước 1 -->
-      <div class="pt-1 space-y-2.5 border-t" style="border-color: var(--border-subtle);">
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <span class="text-[11px] font-bold" style="color: var(--text-secondary);">Thời gian chạy show</span>
-          <div class="inline-flex p-0.5 rounded-[10px] text-[11px] font-bold" style="background-color: var(--bg-subtle);">
+      <div class="pt-1 space-y-2 border-t" style="border-color: var(--border-subtle);">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
+          <span class="text-[10.5px] font-bold" style="color: var(--text-secondary);">Thời gian chạy show</span>
+          <div class="inline-flex p-0.5 rounded-[10px] text-[10.5px] font-bold" style="background-color: var(--bg-subtle);">
             <button type="button" onclick="appActions.setFormDateMode('single')" class="px-2.5 py-1 rounded-[8px] border-0 cursor-pointer transition" style="background:${isSingle ? 'var(--bg-surface)' : 'transparent'}; color:${isSingle ? 'var(--accent)' : 'var(--text-muted)'};">1 ngày</button>
             <button type="button" onclick="appActions.setFormDateMode('range')" class="px-2.5 py-1 rounded-[8px] border-0 cursor-pointer transition" style="background:${!isSingle && !isSplit ? 'var(--bg-surface)' : 'transparent'}; color:${!isSingle && !isSplit ? 'var(--accent)' : 'var(--text-muted)'};">Nhiều ngày</button>
             <button type="button" onclick="appActions.setFormDateMode('split')" class="px-2.5 py-1 rounded-[8px] border-0 cursor-pointer transition" style="background:${isSplit ? 'var(--bg-surface)' : 'transparent'}; color:${isSplit ? 'var(--accent)' : 'var(--text-muted)'};">Cách ngày</button>
@@ -948,11 +948,25 @@ export function renderFormModalHtml() {
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                   <span class="font-extrabold text-[12px]" style="color: var(--text-primary);">${escapeHtml(m.name)}</span>
-                  ${isPartialDays ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold" style="background-color: var(--accent-soft); color: var(--accent);">${memDates.length}/${activeDates.length} ngày</span>` : ''}
+                  ${activeDates.length > 1 ? `
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold" style="background-color: ${isPartialDays ? 'var(--accent-soft)' : 'var(--bg-surface)'}; color: ${isPartialDays ? 'var(--accent)' : 'var(--text-muted)'};">
+                      ${isPartialDays ? `${memDates.length}/${activeDates.length} ngày` : `Cả ${activeDates.length} ngày`}
+                    </span>
+                  ` : ''}
                   ${busyShows.length > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#fff1f2] text-[#be123c] truncate">Trùng: ${escapeHtml(busyShows.join(', '))}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                  ${activeDates.length > 1 ? `<button type="button" onclick="appActions.toggleMemberDateSwitch('${escapeHtml(mid)}', ${!isDateOpen})" class="px-2 py-0.5 rounded-full border-0 text-[9.5px] font-bold cursor-pointer" style="background:${isDateOpen ? 'var(--hero-bg, #141416)' : 'var(--bg-surface)'}; color:${isDateOpen ? '#fff' : 'var(--text-secondary)'};">Đổi ngày</button>` : ''}
+                  ${activeDates.length > 1 ? `
+                    <button
+                      type="button"
+                      onclick="appActions.toggleMemberDateSwitch('${escapeHtml(mid)}', ${!isDateOpen})"
+                      class="h-6 px-2.5 rounded-full border-0 text-[9.5px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition"
+                      style="background:${isDateOpen ? 'var(--hero-bg, #141416)' : 'var(--accent-soft)'}; color:${isDateOpen ? '#fff' : 'var(--accent)'};"
+                    >
+                      <i class="fa-regular fa-calendar text-[9px]"></i>
+                      <span>${isDateOpen ? 'Xong ngày' : 'Đổi ngày'}</span>
+                    </button>
+                  ` : ''}
                   <button type="button" onclick="appActions.toggleFormMember('${escapeHtml(mid)}')" class="bg-transparent border-0 text-[10.5px] font-bold cursor-pointer" style="color: var(--text-muted);">Bỏ</button>
                 </div>
               </div>
@@ -966,10 +980,10 @@ export function renderFormModalHtml() {
               </div>
               ${isDateOpen ? `
                 <div class="pt-1.5 flex flex-wrap items-center gap-1 border-t border-dashed" style="border-color: var(--border-subtle);">
-                  <span class="text-[9.5px] font-bold mr-1" style="color: var(--text-muted);">Ngày đi:</span>
+                  <span class="text-[9.5px] font-bold mr-1" style="color: var(--text-muted);">Chọn ngày đi:</span>
                   ${activeDates.map(iso => {
                     const on = memDates.includes(iso);
-                    return `<button type="button" onclick="appActions.toggleMemberDateInForm('${escapeHtml(mid)}', '${iso}')" class="px-2 py-0.5 rounded-[6px] border-0 text-[9.5px] font-bold cursor-pointer" style="background:${on ? 'var(--hero-bg, #141416)' : 'var(--bg-surface)'}; color:${on ? '#fff' : 'var(--text-muted)'}; text-decoration:${on ? 'none' : 'line-through'};">${escapeHtml(formatDayMonth(iso))}</button>`;
+                    return `<button type="button" onclick="appActions.toggleMemberDateInForm('${escapeHtml(mid)}', '${iso}')" class="px-2 py-0.5 rounded-[6px] border-0 text-[9.5px] font-bold cursor-pointer" style="background:${on ? 'var(--accent-grad)' : 'var(--bg-surface)'}; color:${on ? '#fff' : 'var(--text-muted)'}; text-decoration:${on ? 'none' : 'line-through'};">${escapeHtml(formatDayMonth(iso))}</button>`;
                   }).join('')}
                 </div>
               ` : ''}
