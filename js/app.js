@@ -1928,6 +1928,12 @@ window.appActions = {
     showToast('Đã đăng xuất quyền Admin!');
   },
   openCrewPassModal() { state.crewPassModal = true; state.isEditingCrewProfile = false; state.vipCardFlipped = false; renderApp(); },
+  openEditCrewProfileModal() {
+    state.crewPassModal = true;
+    state.isEditingCrewProfile = true;
+    state.vipCardFlipped = false;
+    renderApp();
+  },
   openLeaderboardModal() {
     state.crewPassModal = true;
     state.isEditingCrewProfile = false;
