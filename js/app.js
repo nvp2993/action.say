@@ -22,8 +22,8 @@ import { getTodayISO, getMember, getShowDays, resolveDynamicLocationColor, playS
 import { exportShowToAppleCalendar } from './utils/export.js';
 import { initPullToRefresh } from './utils/pullToRefresh.js';
 import { getMatrixData } from './ui/matrix.ui.js';
-
-import { renderHeaderHtml, renderBottomNavHtml } from './ui/header.ui.js?v=2026m2';
+import { renderHeaderHtml, renderBottomNavHtml } from './ui/header.ui.js?v=2026m3';
+import { renderHomeTabHtml } from './ui/home.ui.js?v=2026m3';
 import { renderShowsTabHtml, renderDetailModalHtml } from './ui/shows.ui.js';
 import { renderMatrixTabHtml } from './ui/matrix.ui.js';
 import { renderCrewBoardTabHtml } from './ui/crewBoard.ui.js';
@@ -47,6 +47,15 @@ import { renderAdminPortalHtml } from './ui/admin.ui.js?v=2026m2';
 
 const DEFAULT_STUDIO_LOGO = './assets/logo.png';
 const FALLBACK_LOGO_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
+
+/**
+ * Định dạng chuỗi ISO YYYY-MM-DD sang DD/MM/YYYY (1 dòng gọn cho ô chọn ngày)
+ */
+function formatIsoToDmyStr(isoStr) {
+  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return '--/--/----';
+  return `${String(m[3]).padStart(2, '0')}/${String(m[2]).padStart(2, '0')}/${m[1]}`;
+}
 
 /**
  * Cộng thêm số ngày vào chuỗi ISO YYYY-MM-DD
@@ -98,6 +107,123 @@ function getTomorrowShowsList() {
   return (state.shows || []).filter(s =>
     s && !s.isCancelled && !s.isHold && getShowActiveDates(s).includes(tomorrowIso)
   );
+}
+
+// Bảng tọa độ địa danh phổ biến của ekip (fallback TP.HCM nếu không khớp)
+const STUDIO_GEO_COORDS = [
+  { keys: ['ho tram', 'hồ tràm', 'xuyen moc', 'xuyên mộc'], name: 'Hồ Tràm', lat: 10.528, lon: 107.486 },
+  { keys: ['da lat', 'đà lạt', 'lien khuong', 'liên khương', 'dalat'], name: 'Đà Lạt', lat: 11.940, lon: 108.458 },
+  { keys: ['mui ne', 'mũi né', 'phan thiet', 'phan thiết'], name: 'Mũi Né', lat: 10.933, lon: 108.287 },
+  { keys: ['nha trang', 'cam ranh'], name: 'Nha Trang', lat: 12.238, lon: 109.196 },
+  { keys: ['da nang', 'đà nẵng'], name: 'Đà Nẵng', lat: 16.054, lon: 108.202 },
+  { keys: ['phu quoc', 'phú quốc'], name: 'Phú Quốc', lat: 10.227, lon: 103.963 },
+  { keys: ['dong thap', 'đồng tháp', 'cao lanh', 'sa dec', 'sa đéc'], name: 'Đồng Tháp', lat: 10.493, lon: 105.633 },
+  { keys: ['long khanh', 'long khánh'], name: 'Long Khánh', lat: 10.931, lon: 107.241 },
+  { keys: ['vung tau', 'vũng tàu', 'ba ria', 'bà rịa'], name: 'Vũng Tàu', lat: 10.411, lon: 107.136 },
+  { keys: ['can tho', 'cần thơ'], name: 'Cần Thơ', lat: 10.045, lon: 105.746 },
+  { keys: ['buon ma thuot', 'buôn ma thuột', 'bmt', 'dak lak', 'đắk lắk'], name: 'Buôn Ma Thuột', lat: 12.666, lon: 108.038 },
+  { keys: ['binh duong', 'bình dương', 'thu dau mot', 'thủ dầu một'], name: 'Bình Dương', lat: 10.980, lon: 106.651 },
+  { keys: ['ben tre', 'bến tre'], name: 'Bến Tre', lat: 10.243, lon: 106.375 },
+  { keys: ['vinh long', 'vĩnh long'], name: 'Vĩnh Long', lat: 10.253, lon: 105.972 },
+  { keys: ['tay ninh', 'tây ninh'], name: 'Tây Ninh', lat: 11.310, lon: 106.098 },
+  { keys: ['phu yen', 'phú yên', 'tuy hoa', 'tuy hòa'], name: 'Phú Yên', lat: 13.088, lon: 109.308 },
+  { keys: ['quy nhon', 'quy nhơn', 'binh dinh', 'bình định'], name: 'Quy Nhơn', lat: 13.783, lon: 109.219 },
+  { keys: ['hue', 'huế'], name: 'Huế', lat: 16.463, lon: 107.590 },
+  { keys: ['ha noi', 'hà nội'], name: 'Hà Nội', lat: 21.028, lon: 105.834 },
+  { keys: ['sg', 'sai gon', 'sài gòn', 'hcm', 'tp.hcm', 'tphcm', 'quan 1', 'quận 1', 'quan 7', 'quận 7', 'tan binh', 'tân bình'], name: 'TP.HCM', lat: 10.823, lon: 106.629 }
+];
+
+const _weatherCache = new Map();
+const _weatherPending = new Set();
+
+function resolveWeatherCoords(locationRaw) {
+  const norm = String(locationRaw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+  for (const item of STUDIO_GEO_COORDS) {
+    if (item.keys.some(k => norm.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')))) {
+      return item;
+    }
+  }
+  return null;
+}
+
+function mapWeatherCodeMeta(code) {
+  const c = Number(code);
+  if (c === 0) return { icon: 'fa-sun', text: 'Trời quang' };
+  if (c <= 2) return { icon: 'fa-cloud-sun', text: 'Nắng nhẹ' };
+  if (c === 3) return { icon: 'fa-cloud', text: 'Nhiều mây' };
+  if (c >= 45 && c <= 48) return { icon: 'fa-smog', text: 'Sương mù' };
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return { icon: 'fa-cloud-rain', text: 'Có mưa' };
+  if (c >= 95) return { icon: 'fa-bolt', text: 'Dông' };
+  return { icon: 'fa-cloud-sun', text: 'Ổn định' };
+}
+
+function formatHmFromIso(isoStr) {
+  const m = String(isoStr || '').match(/T(\d{2}:\d{2})/);
+  return m ? m[1] : '';
+}
+
+function shiftHmMinutes(hm, deltaMin) {
+  if (!hm || !hm.includes(':')) return '';
+  const [h, min] = hm.split(':').map(Number);
+  const total = ((h * 60 + min + deltaMin) % 1440 + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function ensureHeroWeatherFetched(locationRaw, dateIso) {
+  if (!locationRaw || !dateIso || typeof fetch === 'undefined') return;
+  const coords = resolveWeatherCoords(locationRaw);
+  if (!coords) return;
+  const cacheKey = `${coords.name}|${dateIso}`;
+  if (_weatherCache.has(cacheKey) || _weatherPending.has(cacheKey)) return;
+
+  _weatherPending.add(cacheKey);
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&daily=weather_code,temperature_2m_max,precipitation_probability_max,sunrise,sunset&timezone=Asia%2FBangkok&start_date=${encodeURIComponent(dateIso)}&end_date=${encodeURIComponent(dateIso)}`;
+
+  fetch(url)
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      const daily = data?.daily;
+      if (!daily || !Array.isArray(daily.time) || !daily.time.length) return;
+      const meta = mapWeatherCodeMeta(daily.weather_code?.[0]);
+      const temp = daily.temperature_2m_max?.[0];
+      const rain = daily.precipitation_probability_max?.[0];
+      const sr = formatHmFromIso(daily.sunrise?.[0]);
+      const ss = formatHmFromIso(daily.sunset?.[0]);
+      const golden = (sr && ss)
+        ? `Golden Hour ${shiftHmMinutes(sr, -15)}–${shiftHmMinutes(sr, 35)} · ${shiftHmMinutes(ss, -35)}–${shiftHmMinutes(ss, 15)}`
+        : '';
+
+      _weatherCache.set(cacheKey, {
+        place: coords.name,
+        icon: meta.icon,
+        text: `${temp != null ? `${Math.round(temp)}°C · ` : ''}${meta.text}`,
+        rain: rain != null ? `Mưa ${Math.round(rain)}%` : '',
+        golden
+      });
+
+      if (state.activeTab === 'home' && !state.isTypingFinanceInput) {
+        renderApp();
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      _weatherPending.delete(cacheKey);
+    });
+}
+
+if (typeof window !== 'undefined') {
+  window.asGetShowWeather = function (locationRaw, dateIso) {
+    const coords = resolveWeatherCoords(locationRaw);
+    if (!coords || !dateIso) return null;
+    const key = `${coords.name}|${dateIso}`;
+    if (_weatherCache.has(key)) return _weatherCache.get(key);
+    ensureHeroWeatherFetched(locationRaw, dateIso);
+    return null;
+  };
 }
 
 /**
@@ -170,124 +296,98 @@ function renderZaloTomorrowModalHtml() {
   const activeShows = getTomorrowShowsList();
 
   return `
-    <style>
-      @keyframes asRollBackdropIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
-      @keyframes asRollSheetUp {
-        from { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.985); }
-        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-      }
-      .as-roll-backdrop { animation: asRollBackdropIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
-      .as-roll-sheet { animation: asRollSheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    </style>
     <div
       onclick="appActions.closeZaloTomorrowModal()"
-      style="font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;"
-      class="as-roll-backdrop fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-3 sm:p-4 tabular-nums"
+      style="font-family: var(--app-font);"
+      class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums"
     >
       <div
         onclick="event.stopPropagation()"
-        class="as-roll-sheet bg-white w-full max-w-md rounded-[8px] sm:rounded-[6px] border border-[#dce2ea] shadow-2xl flex flex-col max-h-[85dvh] overflow-hidden text-[11.5px] text-[#22252f]"
+        style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.55);"
+        class="as-sheet-slide-up w-full max-w-md rounded-t-[26px] sm:rounded-[22px] flex flex-col max-h-[86dvh] overflow-hidden text-[12px]"
       >
-        <!-- Header gọn -->
-        <div class="flex items-center justify-between gap-2.5 px-4 py-2.5 bg-[#f4f6f9] border-b border-[#dce2ea] shrink-0">
+        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="flex items-center justify-between gap-2.5 px-5 py-3.5 border-b shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-[3.5px] h-7 rounded-[2px] bg-[#38cab3] shrink-0"></span>
+            <span style="background: var(--accent-grad);" class="px-2.5 py-1 rounded-full text-[9.5px] font-extrabold text-white uppercase shrink-0">${escapeHtml(formatDayMonth(tomorrowIso))}</span>
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="px-1.5 py-0.5 rounded-[4px] bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] text-[9px] font-bold uppercase shrink-0">${escapeHtml(formatDayMonth(tomorrowIso))}</span>
-                <h3 class="font-bold text-[13px] sm:text-[13.5px] text-[#181a20] leading-tight truncate">Điểm danh ngày mai</h3>
-              </div>
-              <p class="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">${activeShows.length} show chính thức đang chạy</p>
+              <h3 class="font-extrabold text-[14.5px] leading-tight truncate">Điểm danh ngày mai</h3>
+              <p style="color: var(--text-secondary);" class="text-[11px] font-medium mt-0.5 truncate">${activeShows.length} show chính thức đang chạy</p>
             </div>
           </div>
           <button
             type="button"
             onclick="appActions.closeZaloTomorrowModal()"
             aria-label="Đóng"
-            style="border-radius: 5px !important;"
-            class="w-7 h-7 bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#22252f] inline-flex items-center justify-center shrink-0 cursor-pointer transition"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
+            style="background-color: var(--bg-surface); color: var(--text-secondary);"
+            class="w-8 h-8 rounded-full border-0 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
+          >✕</button>
         </div>
 
-        <!-- Body -->
-        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-3 sm:p-3.5 space-y-2 bg-white">
+        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-4 sm:p-5 space-y-2.5">
           ${activeShows.length === 0 ? `
-            <div class="py-8 px-4 text-center rounded-[6px] bg-[#f8f9fa] border border-dashed border-[#dce2ea] space-y-1">
-              <div class="font-bold text-[12px] text-[#181a20]">Chưa có show chính thức nào cho ngày mai</div>
-              <div class="text-[10.5px] text-slate-400">Các lịch giữ chỗ tạm thời không tính vào điểm danh chính thức</div>
+            <div style="background-color: var(--bg-subtle);" class="py-10 px-4 text-center rounded-[16px] space-y-1">
+              <div class="font-bold text-[12.5px]">Chưa có show chính thức nào cho ngày mai</div>
+              <div style="color: var(--text-muted);" class="text-[11px]">Các lịch giữ chỗ tạm thời không tính vào điểm danh chính thức</div>
             </div>
           ` : activeShows.map((sh, idx) => {
             const partner = getVisiblePartnerText(sh);
             const owner = getMember(sh.ownerId);
-
-            const membersHtml = (sh.memberIds || []).map(mid => {
-              const m = getMember(mid);
-              const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
-              return `
-                <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9] first:border-t-0">
-                  <span class="font-medium text-[#1e293b] text-[11px] truncate">${escapeHtml(m.name)}</span>
-                  ${rolesArr.length
-                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f0fdfa] border border-[#ccfbf1] text-[#0f766e] text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
-                    : `<span class="text-[10px] text-slate-400">Chưa gắn vai trò</span>`
-                  }
-                </div>
-              `;
-            }).join('');
-
-            const extHtml = (sh.externalCrew || []).map((p, eIdx) => {
-              const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-              const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
-              return `
-                <div class="flex items-center justify-between gap-2 py-1 border-t border-[#f1f5f9]">
-                  <span class="font-medium text-[#0f766e] text-[11px] truncate">CTV: ${escapeHtml(label)}</span>
-                  ${rolesArr.length
-                    ? `<div class="flex items-center gap-1 flex-wrap justify-end">${rolesArr.map(r => `<span class="px-1.5 py-[2px] rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[9.5px] font-semibold leading-none">${escapeHtml(r)}</span>`).join('')}</div>`
-                    : `<span class="text-[10px] text-slate-400">Freelancer</span>`
-                  }
-                </div>
-              `;
-            }).join('');
+            const chipsHtml = [
+              ...(sh.memberIds || []).map(mid => {
+                const m = getMember(mid);
+                const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
+                return `
+                  <span style="background-color: var(--bg-surface);" class="rounded-[8px] px-2 py-1 inline-flex items-center gap-1.5 text-[10.5px]">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${escapeHtml(m.bg || 'var(--accent)')};"></span>
+                    <span style="color: var(--text-primary);" class="font-bold">${escapeHtml(m.name)}</span>
+                    ${rolesArr.length ? `<span style="color: var(--text-secondary);">${escapeHtml(rolesArr.join(' · '))}</span>` : ''}
+                  </span>
+                `;
+              }),
+              ...(sh.externalCrew || []).map((p, eIdx) => {
+                const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
+                const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
+                return `
+                  <span style="background-color: var(--bg-surface);" class="rounded-[8px] px-2 py-1 inline-flex items-center gap-1.5 text-[10.5px]">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--warning);"></span>
+                    <span style="color: var(--text-primary);" class="font-bold">${escapeHtml(label)}</span>
+                    ${rolesArr.length ? `<span style="color: var(--text-secondary);">${escapeHtml(rolesArr.join(' · '))}</span>` : ''}
+                  </span>
+                `;
+              })
+            ].join('');
 
             return `
-              <div class="p-2.5 rounded-[6px] bg-white border border-[#e2e8f0] space-y-1.5">
+              <div style="background-color: var(--bg-subtle);" class="p-3.5 rounded-[16px] space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-5 h-5 rounded-[4px] bg-[#f1f5f9] border border-[#e2e8f0] text-slate-600 text-[10px] font-bold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
-                    <span class="font-bold text-[12px] text-[#181a20] truncate">
-                      ${escapeHtml(sh.location)}${partner ? ` <span class="font-normal text-slate-400">(${escapeHtml(partner)})</span>` : ''}
+                    <span style="background: var(--accent-grad);" class="w-5 h-5 rounded-[6px] text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <span class="font-extrabold text-[13px] truncate">
+                      ${escapeHtml(sh.location)}${partner ? ` <span class="font-normal" style="color: var(--text-muted);">(${escapeHtml(partner)})</span>` : ''}
                     </span>
                   </div>
-                  <span class="text-[10px] text-slate-500 shrink-0">Chủ: <b class="text-[#181a20] font-semibold">${escapeHtml(owner.name)}</b></span>
+                  <span style="color: var(--text-secondary);" class="text-[10.5px] shrink-0">Chủ: <b style="color: var(--text-primary);">${escapeHtml(owner.name)}</b></span>
                 </div>
-
-                <div class="pl-7 pt-1 border-t border-[#f1f5f9]">
-                  ${membersHtml}${extHtml}
-                  ${(!membersHtml && !extHtml) ? `<div class="text-[10.5px] text-slate-400 italic">Chưa phân công nhân sự</div>` : ''}
+                <div class="flex flex-wrap gap-1.5">
+                  ${chipsHtml || `<span style="color: var(--text-muted);" class="text-[11px] italic">Chưa phân công nhân sự</span>`}
                 </div>
               </div>
             `;
           }).join('')}
         </div>
 
-        <!-- Footer -->
-        <div style="padding-bottom: max(10px, env(safe-area-inset-bottom));" class="px-3.5 sm:px-4 pt-2.5 border-t border-[#eaedf1] bg-[#f8f9fa] shrink-0 flex items-center gap-2">
+        <div style="padding-bottom: max(12px, env(safe-area-inset-bottom)); background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-4 sm:px-5 pt-3 border-t shrink-0 flex items-center gap-2">
           <button
             type="button"
             onclick="appActions.copyZaloTomorrowText()"
-            class="flex-1 h-8 rounded-[5px] bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            <span>Copy gửi Zalo</span>
-          </button>
+            style="background: var(--accent-grad);"
+            class="flex-1 h-10 rounded-[12px] border-0 text-white font-extrabold text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+          >Copy gửi Zalo</button>
           <button
             type="button"
             onclick="appActions.closeZaloTomorrowModal()"
-            class="h-8 px-4 rounded-[5px] bg-white hover:bg-slate-100 border border-[#dce2ea] text-[#181a20] font-semibold text-[11px] cursor-pointer transition shrink-0"
+            style="background-color: var(--bg-surface); color: var(--text-primary);"
+            class="h-10 px-4 rounded-[12px] border-0 font-bold text-[12px] cursor-pointer transition shrink-0"
           >Đóng</button>
         </div>
       </div>
@@ -386,6 +486,29 @@ function applyCustomLogoToDom() {
   if (appleIcon && appleIcon.getAttribute('href') !== logoSrc) appleIcon.href = logoSrc;
 }
 
+/**
+ * Khóa màu chuẩn Safari (Light: #ea580c / Dark: #fb923c trong css/style.css)
+ * Không cho themeConfig.primaryColor cũ (#0f766e) trên Cloud ghi đè inline lên --accent
+ */
+function applyThemeConfigToDom() {
+  const tc = state.themeConfig || {};
+  const root = document.documentElement;
+  root.style.removeProperty('--accent');
+  root.style.removeProperty('--danger');
+  root.style.removeProperty('--secondary');
+
+  if (tc.fontFamily) {
+    const fontStack = tc.fontFamily === 'System UI'
+      ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+      : `'${tc.fontFamily}', -apple-system, BlinkMacSystemFont, sans-serif`;
+    root.style.setProperty('--app-font', fontStack);
+    document.body.style.fontFamily = fontStack;
+  }
+  if (tc.baseFontSize) {
+    root.style.setProperty('--app-font-size', `${Number(tc.baseFontSize) || 13}px`);
+  }
+}
+
 function scrollActiveMonthIntoView() {
   const activeBtn = document.querySelector('.as-month-scroller .as-month-btn.active');
   if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
@@ -393,11 +516,14 @@ function scrollActiveMonthIntoView() {
   }
 }
 
+/**
+ * Fix QA: Loại bỏ lịch bận cá nhân (!s.isPersonalBusy) để số trên quả chuông khớp 100% với Home và Modal Lịch giữ chỗ
+ */
 function getBellAlertsCount() {
   const uid = state.currentUserId;
   if (!uid) return 0;
   return (state.shows || []).filter(s =>
-    s && s.isHold && !s.isCancelled &&
+    s && s.isHold && !s.isPersonalBusy && !s.isCancelled &&
     (s.ownerId === uid || (s.memberIds || []).includes(uid))
   ).length;
 }
@@ -853,6 +979,7 @@ function renderApp() {
   const root = document.getElementById('app');
   if (!root) return;
 
+  applyThemeConfigToDom();
   syncBroadcastDismissedState();
   state.welcomeSplashVisible = false;
 
@@ -888,19 +1015,28 @@ function renderApp() {
   }
 
   let main = '';
-  if (state.activeTab === 'shows') main = renderShowsTabHtml();
+  if (state.activeTab === 'home') main = renderHomeTabHtml();
+  else if (state.activeTab === 'shows') main = renderShowsTabHtml();
   else if (state.activeTab === 'matrix') main = renderMatrixTabHtml();
   else if (state.activeTab === 'free_finder') main = renderCrewBoardTabHtml();
   else if (state.activeTab === 'ctp') main = renderCtpTabHtml();
   else if (state.activeTab === 'owner_stats') main = renderDebtTabHtml();
 
+  const tabSlideDir = state._tabSlideDir || '';
+  const tabAnimClass = tabSlideDir === 'left'
+    ? 'as-tab-slide-left'
+    : tabSlideDir === 'right'
+      ? 'as-tab-slide-right'
+      : '';
+  state._tabSlideDir = '';
+  const prevHomeScroll = document.querySelector('.as-home-main')?.scrollTop || 0;
   const prevCtpScroll = document.getElementById('ctp-shows-scroll-list')?.scrollTop || 0;
   const prevDebtScroll = document.getElementById('owner-debt-scroll-list')?.scrollTop || 0;
   const prevModalScroll = document.querySelector('.ios-sheet')?.scrollTop || 0;
 
   root.innerHTML = `
-    ${renderHeaderHtml(getBellAlertsCount())}
-    ${main}
+    ${state.activeTab === 'home' ? '' : renderHeaderHtml(getBellAlertsCount())}
+    <div class="flex-1 flex flex-col min-h-0 min-w-0 overflow-x-clip ${tabAnimClass}">${main}</div>
     ${renderBottomNavHtml()}
     ${renderDetailModalHtml()}
     ${renderFormModalHtml()}
@@ -914,11 +1050,14 @@ function renderApp() {
     ${renderClientDebtBillModalHtml()}
     ${renderQuickExpenseModalHtml()}
     ${renderDayShowsPickerModalHtml()}
+    ${renderBusyModalHtml()}
+    ${renderHandoverModalHtml()}
     ${renderToastHtml()}
   `;
-  applyCustomLogoToDom();
-  scrollActiveMonthIntoView();
-
+  if (prevHomeScroll > 0 && state.activeTab === 'home') {
+    const nextHomeScroll = document.querySelector('.as-home-main');
+    if (nextHomeScroll) nextHomeScroll.scrollTop = prevHomeScroll;
+  }
   if (prevCtpScroll > 0) {
     const nextCtpScroll = document.getElementById('ctp-shows-scroll-list');
     if (nextCtpScroll) nextCtpScroll.scrollTop = prevCtpScroll;
@@ -962,9 +1101,9 @@ window.appActions = {
       localStorage.setItem('as_theme_mode_2026', next);
     } catch {}
     const meta = document.getElementById('theme-color-meta');
-    if (meta) meta.setAttribute('content', next === 'dark' ? '#1f222d' : '#f4f5f7');
+    if (meta) meta.setAttribute('content', next === 'dark' ? '#0c0c0f' : '#f3f3f5');
     renderApp();
-    showToast(next === 'dark' ? '🌙 Đã bật Nowa Dark Mode' : '☀️ Đã chuyển về Giao diện Sáng');
+    showToast(next === 'dark' ? '🌙 Đã bật Chế độ Tối' : '☀️ Đã chuyển về Chế độ Sáng');
   },
   toggleMemberDateSwitch(mid, isOpen) {
     const f = state.formModal;
@@ -1349,7 +1488,35 @@ window.appActions = {
     state.pinModal = { step: 'select', selectedId: null, pinInput: '', error: '', loading: false };
     renderApp();
   },
-  setTab(tab) { state.activeTab = tab; renderApp(); },
+  setTab(tab) {
+    document.body.classList.remove('as-ctp-nav-hidden');
+    const order = ['home', 'shows', 'matrix', 'free_finder', 'ctp', 'owner_stats'];
+    const prevIdx = order.indexOf(state.activeTab);
+    const nextIdx = order.indexOf(tab);
+    if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+      state._tabSlideDir = nextIdx > prevIdx ? 'right' : 'left';
+    } else {
+      state._tabSlideDir = '';
+    }
+    state.activeTab = tab;
+    requestAnimationFrame(() => renderApp());
+  },
+  setHomeSelectedDate(iso) { state.homeSelectedDate = iso; renderApp(); },
+  toggleHomeFreeDrawer() { state.homeFreeDrawerOpen = !state.homeFreeDrawerOpen; renderApp(); },
+  toggleHomeAlertsExpanded() {
+    state.homeAlertsExpanded = state.homeAlertsExpanded === false ? true : false;
+    renderApp();
+  },
+  dismissHomeAlert(id) {
+    if (!id) return;
+    if (!Array.isArray(state.homeDismissedAlerts)) state.homeDismissedAlerts = [];
+    if (!state.homeDismissedAlerts.includes(id)) state.homeDismissedAlerts.push(id);
+    renderApp();
+  },
+  openCallSheetFromHome(showId) {
+    if (!showId) return handoverActions.openModal();
+    handoverActions.openModal(showId, true);
+  },
   setYear(y) {
     state.selectedYear = Number(y);
     const m = Number(y) === 2026 ? new Date().getMonth() + 1 : 1;
@@ -1374,7 +1541,8 @@ window.appActions = {
       mode: 'add', showId: null, location: '', partner: '', hidePartner: false,
       dateMode: 'range', startDate: d, endDate: d, activeDates: [d], splitPickerCursor: d,
       memberIds: [memId || state.currentUserId], roles: {}, externalCrew: [],
-      ownerId: state.currentUserId, creatorId: state.currentUserId, error: ''
+      ownerId: state.currentUserId, creatorId: state.currentUserId, error: '',
+      step: 1, _animateIn: true
     };
     renderApp();
   },
@@ -1398,8 +1566,26 @@ window.appActions = {
         name: p?.name || `NS ${i + 1}`,
         roles: Array.isArray(p?.roles) ? [...p.roles] : []
       })),
-      ownerId: sh.ownerId, creatorId: sh.creatorId || sh.ownerId, error: ''
+      ownerId: sh.ownerId, creatorId: sh.creatorId || sh.ownerId, error: '',
+      step: 1, _animateIn: true
     };
+    renderApp();
+  },
+  goToFormStep(targetStep) {
+    const f = state.formModal;
+    if (!f) return;
+    const nextStep = Math.min(4, Math.max(1, Number(targetStep) || 1));
+    if (nextStep > 1 && !String(f.location || '').trim()) {
+      f.step = 1;
+      f.error = 'Vui lòng nhập địa điểm!';
+      renderApp();
+      requestAnimationFrame(() => {
+        document.getElementById('as-form-location-input')?.focus();
+      });
+      return;
+    }
+    f.error = '';
+    f.step = nextStep;
     renderApp();
   },
   setFormDateMode(mode) {
@@ -1448,6 +1634,12 @@ window.appActions = {
     const f = state.formModal;
     if (!f) return;
     f[k] = v;
+
+    if (k === 'location' && f.error && String(v || '').trim()) {
+      f.error = '';
+      const errBox = document.getElementById('as-form-error-banner');
+      if (errBox) errBox.remove();
+    }
 
     if (k === 'startDate' && v) {
       if (!f.endDate || f.endDate < v) {
@@ -1521,7 +1713,15 @@ window.appActions = {
   async saveShowForm() {
     const f = state.formModal; if (!f) return;
     const loc = String(f.location || '').trim();
-    if (!loc) { f.error = 'Vui lòng nhập địa điểm!'; return renderApp(); }
+    if (!loc) {
+      f.step = 1;
+      f.error = 'Vui lòng nhập địa điểm!';
+      renderApp();
+      requestAnimationFrame(() => {
+        document.getElementById('as-form-location-input')?.focus();
+      });
+      return;
+    }
     f.location = loc;
     f.error = '';
 
@@ -1669,6 +1869,13 @@ window.appActions = {
     showToast('Đã đăng xuất quyền Admin!');
   },
   openCrewPassModal() { state.crewPassModal = true; state.isEditingCrewProfile = false; state.vipCardFlipped = false; renderApp(); },
+  openLeaderboardModal() {
+    state.crewPassModal = true;
+    state.isEditingCrewProfile = false;
+    state.vipCardFlipped = true;
+    state.vipLeaderboardPeriod = 'month';
+    renderApp();
+  },
   closeCrewPassModal() { state.crewPassModal = false; renderApp(); },
   toggleEditCrewProfile(v) { state.isEditingCrewProfile = v; renderApp(); },
   toggleVipInfoHidden() { state.vipInfoHidden = !state.vipInfoHidden; localStorage.setItem('as_vip_info_hidden', state.vipInfoHidden ? '1' : '0'); renderApp(); },
@@ -2104,6 +2311,7 @@ window.ctpActions = {
       total += showSum;
       const isSettled = ensureOwnerFinRecord(sh)?.crewMemberMeta?.[uid]?.ctpStatus === 'settled';
       return {
+        showId: sh.id,
         stt: i + 1,
         dateLabel: formatBillShowDateRange(sh),
         location: sh.location,
@@ -3743,13 +3951,13 @@ window.adminProActions = {
   async addColorRule() {
     const kwEl = document.getElementById('adm-new-col-kw');
     const hexEl = document.getElementById('adm-new-col-hex');
-    const keyword = (kwEl?.value || '').trim();
-    const color = hexEl?.value || state.adminNewColorHex || '#f2d0c9';
-    if (!keyword) return showToast('Vui lòng nhập tên địa điểm!', 'error');
+    const keyword = String(kwEl?.value || '').trim();
+    const color = String(hexEl?.value || state.adminNewColorHex || '#f4c29f').trim() || '#f4c29f';
+    if (!keyword) return showToast('Vui lòng nhập từ khóa địa điểm!', 'error');
 
     if (!Array.isArray(state.customColorRules)) state.customColorRules = [];
-    state.customColorRules.push({
-      id: 'col_' + Date.now(),
+    state.customColorRules.unshift({
+      id: 'rule_' + Date.now(),
       keyword,
       color
     });
@@ -3759,17 +3967,45 @@ window.adminProActions = {
     showToast(`🎨 Đã thêm màu cho "${keyword}"!`);
   },
   updateColorRule(idx, field, val) {
-    if (!state.customColorRules?.[idx]) return;
+    if (!Array.isArray(state.customColorRules) || !state.customColorRules[idx]) return;
     state.customColorRules[idx][field] = val;
     if (field === 'color') renderApp();
   },
   async removeColorRule(idx) {
-    if (!state.customColorRules?.[idx]) return;
-    const removed = state.customColorRules[idx].keyword || 'màu';
+    if (!Array.isArray(state.customColorRules) || !state.customColorRules[idx]) return;
     state.customColorRules.splice(idx, 1);
     await pushAdminConfigToCloud();
     renderApp();
-    showToast(`🗑️ Đã xóa "${removed}"!`);
+    showToast('🗑️ Đã xóa quy tắc màu!');
+  },
+  async saveThemeConfig() {
+    const primaryColor = document.getElementById('adm-th-primary')?.value || '#ea580c';
+    const dangerColor = document.getElementById('adm-th-danger')?.value || '#dc2626';
+    const secondaryColor = document.getElementById('adm-th-secondary')?.value || '#ffffff';
+    const fontFamily = document.getElementById('adm-th-font')?.value || 'Be Vietnam Pro';
+    const baseFontSize = document.getElementById('adm-th-size')?.value || '13';
+
+    state.themeConfig = { primaryColor, dangerColor, secondaryColor, fontFamily, baseFontSize };
+    try { localStorage.setItem('as_theme_config_2026', JSON.stringify(state.themeConfig)); } catch {}
+    applyThemeConfigToDom();
+    await pushAdminConfigToCloud();
+    await logStudioActivity(`Cập nhật giao diện: ${fontFamily} (${baseFontSize}px)`);
+    renderApp();
+    showToast('Đã lưu & đồng bộ màu sắc + font chữ!');
+  },
+  async resetThemeConfig() {
+    state.themeConfig = {
+      primaryColor: '#ea580c',
+      dangerColor: '#dc2626',
+      secondaryColor: '#ffffff',
+      fontFamily: 'Be Vietnam Pro',
+      baseFontSize: '13'
+    };
+    try { localStorage.setItem('as_theme_config_2026', JSON.stringify(state.themeConfig)); } catch {}
+    applyThemeConfigToDom();
+    await pushAdminConfigToCloud();
+    renderApp();
+    showToast('Đã khôi phục màu sắc & font mặc định!');
   },
   async saveAndApplyColors() {
     try {
@@ -3905,9 +4141,438 @@ window.holdBellActions = {
   }
 };
 
+/**
+ * =========================================================================
+ * TÍNH NĂNG 1: BÁO LỊCH BẬN CÁ NHÂN (isPersonalBusy: true)
+ * Không hiện trong DS Show, CTP, Công nợ hay BXH — chỉ cảnh báo lịch cho team
+ * (Đã nâng cấp ô chọn ngày 1 dòng DD/MM/YYYY + icon lịch chuẩn iOS)
+ * =========================================================================
+ */
+function renderBusyModalHtml() {
+  const bm = state.busyModal;
+  if (!bm) return '';
+  const uid = state.currentUserId;
+  const startVal = bm.startDate || getTodayISO();
+  const endVal = bm.endDate || startVal;
+  const calIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400 shrink-0 pointer-events-none"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`;
+
+  const myBusyList = (state.shows || [])
+    .filter(s => s && s.isPersonalBusy && !s.isCancelled && s.ownerId === uid)
+    .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+
+  return `
+    <div onclick="busyActions.closeModal()" style="font-family: var(--app-font);" class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.55);" class="as-sheet-slide-up w-full max-w-md rounded-t-[26px] sm:rounded-[22px] flex flex-col max-h-[88dvh] overflow-hidden text-[12px]">
+        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="flex items-center justify-between px-5 py-3.5 border-b shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span style="background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);" class="px-2.5 py-1 rounded-full text-white text-[9.5px] font-extrabold uppercase shrink-0">BÁO BẬN</span>
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-[14.5px] truncate">Lịch bận cá nhân</h3>
+              <p style="color: var(--text-secondary);" class="text-[10.5px] truncate">Không hiện DS Show • Không tính CTP &amp; Công nợ</p>
+            </div>
+          </div>
+          <button type="button" onclick="busyActions.closeModal()" style="background-color: var(--bg-surface); color: var(--text-secondary);" class="w-8 h-8 rounded-full border-0 text-xs font-bold inline-flex items-center justify-center cursor-pointer shrink-0">✕</button>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto custom-scroll flex-1">
+          <div class="grid grid-cols-2 gap-2.5">
+            <label title="Chọn ngày bắt đầu" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
+              <span class="min-w-0">
+                <span style="color: var(--text-muted);" class="block text-[9px] font-extrabold uppercase leading-none">Từ ngày</span>
+                <span id="busy-start-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmyStr(startVal))}</span>
+              </span>
+              ${calIconSvg}
+              <input
+                id="busy-start-inp"
+                type="date"
+                value="${escapeHtml(startVal)}"
+                onchange="const p=this.value.split('-');const el=document.getElementById('busy-start-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+            <label title="Chọn ngày kết thúc" style="background-color: var(--bg-subtle);" class="relative flex items-center justify-between h-11 px-3 rounded-[12px] min-w-0 cursor-pointer select-none">
+              <span class="min-w-0">
+                <span style="color: var(--text-muted);" class="block text-[9px] font-extrabold uppercase leading-none">Đến ngày</span>
+                <span id="busy-end-dmy" style="color: var(--text-primary);" class="text-[12px] font-extrabold tracking-tight tabular-nums whitespace-nowrap">${escapeHtml(formatIsoToDmyStr(endVal))}</span>
+              </span>
+              ${calIconSvg}
+              <input
+                id="busy-end-inp"
+                type="date"
+                value="${escapeHtml(endVal)}"
+                onchange="const p=this.value.split('-');const el=document.getElementById('busy-end-dmy');if(el&&p.length===3)el.textContent=p[2]+'/'+p[1]+'/'+p[0];"
+                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+              />
+            </label>
+          </div>
+
+          <div class="space-y-1.5">
+            <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Lý do ngắn (tùy chọn)</label>
+            <input id="busy-reason-inp" type="text" value="${escapeHtml(bm.reason || '')}" placeholder="VD: Bận việc gia đình, khám sức khỏe..." style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3.5 rounded-[12px] border-0 text-[12px] font-semibold focus:outline-none" />
+          </div>
+
+          <label style="color: var(--text-secondary);" class="flex items-center gap-2 text-[11.5px] cursor-pointer select-none">
+            <input id="busy-private-chk" type="checkbox" ${bm.isPrivate ? 'checked' : ''} class="rounded accent-rose-600" />
+            <span>Chế độ riêng tư (team chỉ thấy <b style="color: var(--text-primary);">"Bận cá nhân"</b>)</span>
+          </label>
+
+          <button type="button" onclick="busyActions.submitBusy()" style="background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);" class="w-full h-10 rounded-[12px] border-0 text-white font-extrabold text-[12px] cursor-pointer transition">
+            Lưu lịch bận cá nhân
+          </button>
+
+          <div style="border-color: var(--border-subtle);" class="pt-3 border-t space-y-2">
+            <div style="color: var(--text-muted);" class="text-[10.5px] font-extrabold uppercase tracking-wider">Lịch bận của bạn (${myBusyList.length})</div>
+            ${myBusyList.length === 0 ? `
+              <div style="background-color: var(--bg-subtle); color: var(--text-muted);" class="py-4 text-center text-[11.5px] rounded-[14px]">Bạn chưa đánh dấu ngày bận nào.</div>
+            ` : myBusyList.map(item => `
+              <div style="background-color: var(--danger-soft);" class="px-3.5 py-2.5 rounded-[14px] flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-[12px] truncate">${escapeHtml(formatDayMonth(item.startDate))}${item.endDate && item.endDate !== item.startDate ? ` → ${escapeHtml(formatDayMonth(item.endDate))}` : ''}</div>
+                  <div style="color: var(--danger);" class="text-[11px] font-medium truncate">${escapeHtml(item.busyReason || 'Bận cá nhân')}${item.isPrivateBusy ? ' · Riêng tư' : ''}</div>
+                </div>
+                <button type="button" onclick="busyActions.removeBusy('${escapeHtml(item.id)}')" style="background-color: var(--bg-surface); color: var(--danger);" class="h-7 px-3 rounded-[9px] border-0 text-[10.5px] font-bold shrink-0 cursor-pointer">Gỡ</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+window.busyActions = {
+  openModal(dateStr = '') {
+    const d = dateStr || getTodayISO();
+    state.busyModal = { startDate: d, endDate: d, reason: '', isPrivate: false };
+    renderApp();
+  },
+  closeModal() {
+    state.busyModal = null;
+    renderApp();
+  },
+  async submitBusy() {
+    const startDate = document.getElementById('busy-start-inp')?.value || getTodayISO();
+    const endDateRaw = document.getElementById('busy-end-inp')?.value || startDate;
+    const endDate = endDateRaw < startDate ? startDate : endDateRaw;
+    const reason = (document.getElementById('busy-reason-inp')?.value || '').trim();
+    const isPrivate = Boolean(document.getElementById('busy-private-chk')?.checked);
+    const uid = state.currentUserId;
+    const me = getMember(uid);
+
+    const newBusy = {
+      id: 'busy_' + Date.now(),
+      stt: 0,
+      location: isPrivate ? 'BẬN' : (reason ? `BẬN: ${reason}` : 'BẬN'),
+      busyReason: reason || 'Bận cá nhân',
+      isPrivateBusy: isPrivate,
+      isPersonalBusy: true,
+      isHold: true,
+      hidePartner: true,
+      startDate,
+      endDate,
+      activeDates: expandContiguousDates(startDate, endDate),
+      memberIds: [uid],
+      ownerId: uid,
+      creatorId: uid,
+      color: '#fee2e2',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+
+    state.shows.push(newBusy);
+    state.busyModal = { startDate: getTodayISO(), endDate: getTodayISO(), reason: '', isPrivate: false };
+    await syncShowsToCloud();
+    await logStudioActivity(`${me.name} báo bận (${formatDayMonth(startDate)})`);
+    renderApp();
+    showToast('🚫 Đã lưu lịch bận cá nhân!');
+  },
+  async removeBusy(id) {
+    if (!id) return;
+    state.shows = state.shows.filter(s => s && s.id !== id);
+    await syncShowsToCloud();
+    renderApp();
+    showToast('🗑️ Đã gỡ lịch bận cá nhân!');
+  }
+};
+
+/**
+ * =========================================================================
+ * TÍNH NĂNG 2: BÀN GIAO THÔNG TIN SHOW (COPY & SHARE ZALO 1 CHẠM)
+ * Fix QA: Ưu tiên show chính thức gần nhất từ hôm nay trở đi, đẩy lịch giữ chỗ xuống cuối
+ * =========================================================================
+ */
+function getSortedHandoverShows() {
+  const todayIso = getTodayISO();
+  const list = (state.shows || []).filter(s => s && !s.isCancelled && !s.isPersonalBusy && s.startDate);
+  const upcomingOfficial = list
+    .filter(s => !s.isHold && (s.endDate || s.startDate) >= todayIso)
+    .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+  const pastOfficial = list
+    .filter(s => !s.isHold && (s.endDate || s.startDate) < todayIso)
+    .sort((a, b) => String(b.startDate || '').localeCompare(String(a.startDate || '')));
+  const holds = list
+    .filter(s => s.isHold)
+    .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+  return [...upcomingOfficial, ...pastOfficial, ...holds];
+}
+
+function buildHandoverText(sh, extra = {}) {
+  if (!sh) return '';
+  const partner = getVisiblePartnerText(sh);
+  const owner = getMember(sh.ownerId);
+  const dateLabel = formatBillShowDateRange(sh);
+  const ownerInCrew = Array.isArray(sh.memberIds) && sh.memberIds.includes(sh.ownerId);
+  const leadMem = extra.leadId ? getMember(extra.leadId) : null;
+  const leadPhone = extra.leadId ? (state.memberProfiles?.[extra.leadId]?.phone || '') : '';
+
+  const crewLines = (sh.memberIds || []).map((mid, i) => {
+    const m = getMember(mid);
+    const p = state.memberProfiles?.[mid] || {};
+    const roles = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean).join(', ') : '';
+    const phone = p.phone ? ` · ${p.phone}` : '';
+    const leadTag = extra.leadId && mid === extra.leadId ? ' [LEAD]' : '';
+    return `${i + 1}. ${m.name}${leadTag}${roles ? ` — ${roles}` : ''}${phone}`;
+  });
+  (sh.externalCrew || []).forEach((ext, j) => {
+    const extName = String(ext?.name || '').trim() || `NS ${j + 1}`;
+    const roles = Array.isArray(ext?.roles) ? ext.roles.filter(Boolean).join(', ') : '';
+    crewLines.push(`${(sh.memberIds || []).length + j + 1}. CTV ${extName}${roles ? ` — ${roles}` : ''}`);
+  });
+
+  const locationDisplay = extra.meetingPlace || sh.location || '';
+  const contactText = [extra.contactName, extra.contactPhone].filter(Boolean).join(' · ');
+
+  const lines = [
+    `📌 BÀN GIAO SHOW: ${String(sh.location || '').toUpperCase()}${partner ? ` (${partner})` : ''}`,
+    `🗓 Ngày: ${dateLabel}${extra.callTime ? ` • Giờ có mặt: ${extra.callTime}` : ''}`,
+    locationDisplay ? `📍 Địa điểm: ${locationDisplay}` : '',
+    contactText ? `☎️ Liên hệ: ${contactText}` : '',
+    `👤 Chủ show: ${owner.name}${ownerInCrew ? '' : ' (không đi show)'}`,
+    (!ownerInCrew && leadMem) ? `🎯 Phụ trách Lead: ${leadMem.name}${leadPhone ? ` · ${leadPhone}` : ''}` : (leadMem && extra.leadId !== sh.ownerId ? `🎯 Phụ trách Lead: ${leadMem.name}${leadPhone ? ` · ${leadPhone}` : ''}` : ''),
+    '────────────────────',
+    '👥 EKIP & NHIỆM VỤ:',
+    ...(crewLines.length ? crewLines : ['- Chưa phân công']),
+    extra.note ? `\n📝 Ghi chú:\n${extra.note}` : ''
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+function renderHandoverModalHtml() {
+  const hm = state.handoverModal;
+  if (!hm) return '';
+  const activeShows = getSortedHandoverShows();
+  const selectedShow = activeShows.find(s => s.id === hm.showId) || activeShows[0] || null;
+  const savedBrief = selectedShow?.handoverBrief || {};
+
+  const ownerInCrew = Boolean(selectedShow && Array.isArray(selectedShow.memberIds) && selectedShow.memberIds.includes(selectedShow.ownerId));
+  const crewList = (selectedShow?.memberIds || []).map(mid => getMember(mid));
+
+  const callTime = hm.callTime ?? savedBrief.callTime ?? '';
+  const meetingPlace = hm.meetingPlace ?? savedBrief.meetingPlace ?? selectedShow?.location ?? '';
+  const contactName = hm.contactName ?? savedBrief.contactName ?? '';
+  const contactPhone = hm.contactPhone ?? savedBrief.contactPhone ?? '';
+  const leadId = hm.leadId ?? savedBrief.leadId ?? (ownerInCrew ? selectedShow.ownerId : '');
+  const note = hm.note ?? savedBrief.note ?? '';
+  const previewText = selectedShow ? buildHandoverText(selectedShow, { callTime, meetingPlace, contactName, contactPhone, leadId, note }) : '';
+
+  return `
+    <div onclick="handoverActions.closeModal()" style="font-family: var(--app-font);" class="as-backdrop-anim fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.55);" class="as-sheet-slide-up w-full max-w-md rounded-t-[26px] sm:rounded-[22px] flex flex-col max-h-[90dvh] overflow-hidden text-[12px]">
+        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="flex items-center justify-between px-5 py-3.5 border-b shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span style="background: var(--accent-grad);" class="px-2.5 py-1 rounded-full text-[9.5px] font-extrabold text-white uppercase shrink-0">BÀN GIAO</span>
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-[14.5px] truncate">Bàn giao show</h3>
+              <p style="color: var(--text-secondary);" class="text-[10.5px] truncate">Giờ có mặt, địa điểm/Maps, liên hệ, Lead &amp; ekip</p>
+            </div>
+          </div>
+          <button type="button" onclick="handoverActions.closeModal()" style="background-color: var(--bg-surface); color: var(--text-secondary);" class="w-8 h-8 rounded-full border-0 text-xs font-bold inline-flex items-center justify-center cursor-pointer shrink-0">✕</button>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-3 overflow-y-auto custom-scroll flex-1">
+          ${activeShows.length === 0 ? `
+            <div style="background-color: var(--bg-subtle); color: var(--text-muted);" class="py-8 text-center text-[12px] rounded-[16px]">Chưa có show nào để bàn giao.</div>
+          ` : `
+            ${hm.lockedShow ? `
+              <div style="background-color: var(--bg-subtle);" class="px-3.5 py-2.5 rounded-[12px] flex items-center justify-between gap-2 text-[12px]">
+                <span class="font-extrabold truncate">${escapeHtml(selectedShow?.location || '')}</span>
+                <span style="color: var(--accent);" class="font-bold shrink-0">${escapeHtml(formatDayMonth(selectedShow?.startDate))}</span>
+              </div>
+            ` : `
+              <div class="space-y-1.5">
+                <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Chọn show</label>
+                <select onchange="handoverActions.selectShow(this.value)" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3 rounded-[12px] border-0 text-[12px] font-bold focus:outline-none">
+                  ${activeShows.map(s => `<option value="${escapeHtml(s.id)}" ${selectedShow?.id === s.id ? 'selected' : ''}>${escapeHtml(formatBillShowDateRange(s))} • ${escapeHtml(s.location)}${s.isHold ? ' [Giữ lịch]' : ''}</option>`).join('')}
+                </select>
+              </div>
+            `}
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-1.5">
+                <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Giờ có mặt</label>
+                <input id="ho-call-time" type="text" value="${escapeHtml(callTime)}" oninput="handoverActions.updateField('callTime', this.value)" placeholder="VD: 06:30" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3 rounded-[12px] border-0 text-[12px] font-semibold focus:outline-none" />
+              </div>
+              <div class="space-y-1.5">
+                <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Lead${!ownerInCrew ? ' *' : ''}</label>
+                <select onchange="handoverActions.updateField('leadId', this.value)" style="background-color: ${!ownerInCrew ? 'var(--warning-soft)' : 'var(--bg-subtle)'}; color: var(--text-primary);" class="w-full h-10 px-3 rounded-[12px] border-0 text-[12px] font-bold focus:outline-none">
+                  <option value="" ${!leadId ? 'selected' : ''}>-- Chọn người lead --</option>
+                  ${crewList.map(m => `<option value="${escapeHtml(m.id)}" ${leadId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Địa điểm / Link Google Maps</label>
+              <input id="ho-meeting-place" type="text" value="${escapeHtml(meetingPlace)}" oninput="handoverActions.updateField('meetingPlace', this.value)" placeholder="Nhập địa điểm có mặt" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3.5 rounded-[12px] border-0 text-[12px] font-semibold focus:outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-1.5">
+                <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Người liên hệ</label>
+                <input id="ho-contact-name" type="text" value="${escapeHtml(contactName)}" oninput="handoverActions.updateField('contactName', this.value)" placeholder="VD: Anh Minh (BTC)" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3 rounded-[12px] border-0 text-[12px] font-semibold focus:outline-none" />
+              </div>
+              <div class="space-y-1.5">
+                <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">SĐT liên hệ</label>
+                <input id="ho-contact-phone" type="tel" value="${escapeHtml(contactPhone)}" oninput="handoverActions.updateField('contactPhone', this.value)" placeholder="09xx xxx xxx" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-10 px-3 rounded-[12px] border-0 text-[12px] font-semibold focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Ghi chú (thiết bị / trang phục)</label>
+              <textarea id="ho-note" rows="2" oninput="handoverActions.updateField('note', this.value)" placeholder="VD: Mang thêm mic không dây, áo đen..." style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full p-3 rounded-[12px] border-0 text-[12px] focus:outline-none">${escapeHtml(note)}</textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <label style="color: var(--text-muted);" class="block text-[10.5px] font-extrabold uppercase tracking-wider">Bản xem trước tin nhắn</label>
+              <pre id="ho-preview-pre" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="p-3 rounded-[14px] text-[11px] leading-relaxed whitespace-pre-wrap font-sans max-h-36 overflow-y-auto">${escapeHtml(previewText)}</pre>
+            </div>
+          `}
+        </div>
+
+        <div style="padding-bottom: max(12px, env(safe-area-inset-bottom)); background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-4 sm:px-5 pt-3 border-t grid grid-cols-3 gap-2 shrink-0">
+          <button type="button" onclick="handoverActions.copyPhonesOnly()" style="background-color: var(--bg-surface); color: var(--text-primary);" class="h-10 rounded-[12px] border-0 text-[11.5px] font-bold cursor-pointer">Copy SĐT</button>
+          <button type="button" onclick="handoverActions.shareBrief()" style="background-color: var(--warning-soft); color: var(--warning);" class="h-10 rounded-[12px] border-0 text-[11.5px] font-extrabold cursor-pointer">Chia sẻ</button>
+          <button type="button" onclick="handoverActions.saveAndCopy()" style="background: var(--accent-grad);" class="h-10 rounded-[12px] border-0 text-[11.5px] font-extrabold text-white cursor-pointer">Lưu &amp; Copy</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+window.handoverActions = {
+  openModal(showId = '', lockedShow = false) {
+    if (lockedShow) state.detailShowId = null;
+    const activeShows = getSortedHandoverShows();
+    const target = activeShows.find(s => s.id === showId) || activeShows[0] || null;
+    const saved = target?.handoverBrief || {};
+    const ownerInCrew = Boolean(target && Array.isArray(target.memberIds) && target.memberIds.includes(target.ownerId));
+    const defaultLeadId = saved.leadId || (ownerInCrew ? target.ownerId : '');
+    state.handoverModal = {
+      showId: target?.id || '',
+      lockedShow: Boolean(lockedShow && showId),
+      callTime: saved.callTime || '',
+      meetingPlace: saved.meetingPlace || '',
+      contactName: saved.contactName || '',
+      contactPhone: saved.contactPhone || '',
+      leadId: ownerInCrew ? defaultLeadId : (saved.leadId && (target?.memberIds || []).includes(saved.leadId) ? saved.leadId : ''),
+      note: saved.note || ''
+    };
+    renderApp();
+  },
+  closeModal() {
+    state.handoverModal = null;
+    renderApp();
+  },
+  selectShow(showId) {
+    const sh = (state.shows || []).find(s => s && s.id === showId);
+    const saved = sh?.handoverBrief || {};
+    const ownerInCrew = Boolean(sh && Array.isArray(sh.memberIds) && sh.memberIds.includes(sh.ownerId));
+    const defaultLeadId = saved.leadId || (ownerInCrew ? sh.ownerId : '');
+    state.handoverModal = {
+      showId,
+      lockedShow: false,
+      callTime: saved.callTime || '',
+      meetingPlace: saved.meetingPlace || '',
+      contactName: saved.contactName || '',
+      contactPhone: saved.contactPhone || '',
+      leadId: ownerInCrew ? defaultLeadId : (saved.leadId && (sh?.memberIds || []).includes(saved.leadId) ? saved.leadId : ''),
+      note: saved.note || ''
+    };
+    renderApp();
+  },
+  updateField(field, val) {
+    if (!state.handoverModal) return;
+    state.handoverModal[field] = val;
+    const sh = (state.shows || []).find(s => s && s.id === state.handoverModal.showId);
+    const pre = document.getElementById('ho-preview-pre');
+    if (sh && pre) pre.textContent = buildHandoverText(sh, state.handoverModal);
+  },
+  async saveAndCopy() {
+    const hm = state.handoverModal;
+    if (!hm?.showId) return;
+    const sh = (state.shows || []).find(s => s && s.id === hm.showId);
+    if (!sh) return;
+    sh.handoverBrief = {
+      callTime: hm.callTime || '',
+      meetingPlace: hm.meetingPlace || '',
+      contactName: hm.contactName || '',
+      contactPhone: hm.contactPhone || '',
+      leadId: hm.leadId || '',
+      note: hm.note || '',
+      updatedAt: Date.now()
+    };
+    const txt = buildHandoverText(sh, sh.handoverBrief);
+    try { await syncShowsToCloud(); } catch {}
+    try {
+      await navigator.clipboard.writeText(txt);
+      showToast('✅ Đã lưu & copy nội dung bàn giao gửi Zalo!');
+    } catch {
+      showToast('Đã lưu bàn giao! Anh copy trong khung xem trước nhé.');
+    }
+  },
+  async shareBrief() {
+    const hm = state.handoverModal;
+    const sh = hm?.showId ? (state.shows || []).find(s => s && s.id === hm.showId) : null;
+    if (!sh) return;
+    const txt = buildHandoverText(sh, hm);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Bàn giao show ${sh.location}`, text: txt });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    this.saveAndCopy();
+  },
+  async copyPhonesOnly() {
+    const hm = state.handoverModal;
+    const sh = hm?.showId ? (state.shows || []).find(s => s && s.id === hm.showId) : null;
+    if (!sh) return;
+    const phones = [
+      hm.contactPhone || '',
+      ...(sh.memberIds || []).map(mid => state.memberProfiles?.[mid]?.phone || '')
+    ].filter(Boolean);
+    if (!phones.length) return showToast('Chưa có SĐT nào để copy!', 'error');
+    try {
+      await navigator.clipboard.writeText(phones.join(', '));
+      showToast(`📋 Đã copy ${phones.length} SĐT!`);
+    } catch {
+      showToast('Không thể copy tự động!', 'error');
+    }
+  }
+};
+
+if (!state._homeBootApplied) {
+  state._homeBootApplied = true;
+  state.activeTab = 'home';
+}
+
+applyThemeConfigToDom();
 initPullToRefresh();
 initAuthListener(
   () => {
+    applyThemeConfigToDom();
     attachShowListeners();
     attachFinanceListeners(state.currentUserId);
   },
@@ -3963,4 +4628,32 @@ if (window.appActions && typeof dismissLiveMarqueeNow === 'function') {
   }, { passive: true });
 
   window.addEventListener('resize', () => setNavHidden(false), { passive: true });
+})();
+
+(() => {
+  let lastCtpY = 0;
+  let ctpTicking = false;
+
+  document.addEventListener('scroll', (e) => {
+    const el = e.target;
+    if (!el || el.id !== 'ctp-shows-scroll-list' || state.activeTab !== 'ctp') return;
+    if (ctpTicking) return;
+    ctpTicking = true;
+
+    window.requestAnimationFrame(() => {
+      const curY = el.scrollTop || 0;
+      const delta = curY - lastCtpY;
+
+      if (curY <= 16) {
+        document.body.classList.remove('as-ctp-nav-hidden');
+      } else if (delta > 6) {
+        document.body.classList.add('as-ctp-nav-hidden');
+      } else if (delta < -6) {
+        document.body.classList.remove('as-ctp-nav-hidden');
+      }
+
+      lastCtpY = curY;
+      ctpTicking = false;
+    });
+  }, { capture: true, passive: true });
 })();
