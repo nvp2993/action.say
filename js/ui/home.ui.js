@@ -61,6 +61,10 @@ function cleanHoldTitle(loc) {
 }
 
 function triggerHomeRerender() {
+  if (typeof window !== 'undefined' && typeof window.renderApp === 'function') {
+    window.renderApp();
+    return;
+  }
   if (window.appActions?.setHomeSelectedDate) {
     window.appActions.setHomeSelectedDate(state.homeSelectedDate || getTodayISO());
   }
@@ -157,6 +161,22 @@ if (typeof window !== 'undefined' && !window.__asHomeBirthdayWidgetBound) {
   };
 }
 
+function buildBirthdayConfettiHtml() {
+  const colors = ['#fde047', '#fb923c', '#ef4444', '#34d399', '#38bdf8', '#f472b6'];
+  return Array.from({ length: 12 }, (_, i) => {
+    const left = `${6 + ((i * 8.2) % 88)}%`;
+    const w = i % 2 === 0 ? 5 : 4;
+    const h = i % 2 === 0 ? 9 : 4;
+    const radius = i % 2 === 0 ? '2px' : '9999px';
+    const dur = `${(4.8 + (i % 4) * 1.1).toFixed(1)}s`;
+    const delay = `-${((i * 0.9) % 5).toFixed(1)}s`;
+    return `<span class="as-bday-confetti" style="left:${left};width:${w}px;height:${h}px;border-radius:${radius};background:${colors[i % colors.length]};animation-duration:${dur};animation-delay:${delay};opacity:0.72;"></span>`;
+  }).join('');
+}
+
+/**
+ * Khung Sinh Nhật tích hợp ngay trong Hero — ĐÚNG CHUẨN MẪU 3 (Bánh Kem Thổi Nến, nền liền mạch)
+ */
 function renderBirthdayHomeWidgetHtml({ todayIso, uid, members, savedAvatars, hasHeroShow = false }) {
   const bdayMembers = getTodayBirthdayMembers(todayIso, members);
   if (!bdayMembers.length) return '';
@@ -170,118 +190,216 @@ function renderBirthdayHomeWidgetHtml({ todayIso, uid, members, savedAvatars, ha
   const dayKey = `${todayIso}_${person.id}`;
   const bState = readBirthdayWidgetState(dayKey);
   const dobLabel = formatDayMonth(todayIso);
+  const roleLabel = prof.title || 'Media Crew';
+  const wishHeadline = isSelf
+    ? `Chúc ${person.name} tuổi mới luôn giữ lửa đam mê, sức khỏe dồi dào, kèo show nổ rần rần và mọi thước phim đều đỉnh cao!`
+    : `Gửi ngàn lời chúc tuổi mới tới ${person.name} — tay máy vững vàng, show kín lịch và sớm khao ekip một chầu nhé!`;
 
   return `
+    <style>
+      @keyframes asBdayConfettiFall {
+        0% { transform: translate3d(0, -14px, 0) rotate(0deg); opacity: 0; }
+        15% { opacity: 0.9; }
+        85% { opacity: 0.82; }
+        100% { transform: translate3d(-14px, 260px, 0) rotate(300deg); opacity: 0; }
+      }
+      @keyframes asBdayFlameDance {
+        0%, 100% { transform: scaleY(1) scaleX(1) rotate(-2deg); }
+        50% { transform: scaleY(1.14) scaleX(0.92) rotate(3deg); }
+      }
+      @keyframes asBdaySmokeRise {
+        0% { transform: translateY(0) scale(0.7); opacity: 0.72; }
+        100% { transform: translateY(-20px) scale(1.45); opacity: 0; }
+      }
+      @keyframes asBdaySparkle {
+        0%, 100% { opacity: 0.35; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1.2); }
+      }
+      .as-bday-confetti { position: absolute; top: -12px; pointer-events: none; animation: asBdayConfettiFall linear infinite; z-index: 0; }
+      .as-bday-flame { transform-box: fill-box; transform-origin: bottom center; animation: asBdayFlameDance 0.9s ease-in-out infinite; }
+      .as-bday-smoke { animation: asBdaySmokeRise 1.6s ease-out infinite; }
+      .as-bday-sparkle { transform-box: fill-box; transform-origin: center; animation: asBdaySparkle 2.2s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .as-bday-confetti, .as-bday-flame, .as-bday-smoke, .as-bday-sparkle { animation: none !important; }
+      }
+    </style>
+
     <div
-      class="relative overflow-hidden rounded-[18px] p-3.5 sm:p-4 text-white space-y-3"
-      style="background: radial-gradient(circle at 86% 24%, rgba(251, 146, 60, 0.28), transparent 52%), rgba(255, 255, 255, 0.075); border: 1px solid rgba(251, 191, 36, 0.28);"
+      class="relative overflow-hidden rounded-[20px] p-4 sm:p-5 text-white"
+      style="background: radial-gradient(circle at 82% 32%, rgba(251, 146, 60, 0.34), transparent 52%), radial-gradient(circle at 12% 88%, rgba(220, 38, 38, 0.22), transparent 48%), radial-gradient(circle at 50% 10%, rgba(251, 191, 36, 0.14), transparent 44%), linear-gradient(155deg, #251722 0%, #14131a 54%, #1d1318 100%); border: 1px solid rgba(251, 146, 60, 0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);"
     >
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div
-            onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleCandles('${escapeHtml(dayKey)}')"
-            title="Chạm để thổi / thắp nến"
-            class="relative w-14 h-14 rounded-[16px] p-[2px] shrink-0 cursor-pointer select-none"
-            style="background: var(--accent-grad);"
+      ${buildBirthdayConfettiHtml()}
+
+      <!-- Watermark A×S in chìm góc trên phải đồng bộ Thẻ VIP -->
+      <span aria-hidden="true" class="pointer-events-none select-none absolute -top-4 -right-5 text-[92px] font-black tracking-tighter leading-none rotate-[16deg] text-white/[0.04]">A×S</span>
+
+      <!-- Hàng tiêu đề + chuyển người trùng ngày + nút Xem show -->
+      <div class="relative z-10 flex items-center justify-between gap-2 flex-wrap mb-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span
+            class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-[0.12em]"
+            style="background-color: rgba(251, 146, 60, 0.18); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.32);"
           >
-            <div class="w-full h-full rounded-[14px] overflow-hidden flex items-center justify-center text-white font-black text-sm bg-zinc-900">
-              ${av
-                ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(person.name)}" class="w-full h-full object-cover block" />`
-                : escapeHtml(getMemberInitials(person))
-              }
-            </div>
-            <span class="absolute -bottom-1 -right-1 px-1.5 py-[1px] rounded-full text-[10px] bg-zinc-900 border border-white/15">
-              ${bState.candlesLit ? '🎂' : '💨'}
-            </span>
-          </div>
-
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2.5 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider" style="background-color: rgba(251, 191, 36, 0.2); color: #fde047;">
-                ${isSelf ? '🎂 Sinh nhật của bạn' : '🎉 Sinh nhật đồng đội'} · ${escapeHtml(dobLabel)}
-              </span>
-              ${bdayMembers.length > 1 ? bdayMembers.map((bm, i) => `
-                <button
-                  type="button"
-                  onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.showBirthday(true, ${i})"
-                  class="px-2 py-0.5 rounded-full text-[9.5px] font-bold border-0 cursor-pointer"
-                  style="background:${i === activeIdx ? '#fb923c' : 'rgba(255,255,255,0.12)'}; color:${i === activeIdx ? '#141416' : '#e4e4e7'};"
-                >${escapeHtml(bm.name)}</button>
-              `).join('') : ''}
-            </div>
-
-            <div class="text-[18px] sm:text-[20px] font-black tracking-tight uppercase leading-[1.3] pt-0.5 text-white">
-              ${escapeHtml(fullName)}
-            </div>
-            <p class="text-[11px] leading-snug text-zinc-300">
-              ${isSelf
-                ? 'Chúc bạn tuổi mới sức khỏe dồi dào, kèo show nổ rần rần — xem react & lời chúc từ ekip bên dưới!'
-                : `Chúc ${escapeHtml(person.name)} tuổi mới bùng nổ show lớn, tay máy vững vàng — thả react hoặc gửi lời chúc ngay!`
-              }
-            </p>
-          </div>
+            ${isSelf ? '🎂 Happy Birthday To You' : '🎉 Sinh nhật đồng đội'} · ${escapeHtml(dobLabel)}
+          </span>
+          ${bdayMembers.length > 1 ? bdayMembers.map((bm, i) => `
+            <button
+              type="button"
+              onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.showBirthday(true, ${i})"
+              class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold border-0 cursor-pointer"
+              style="background:${i === activeIdx ? '#fb923c' : 'rgba(255,255,255,0.12)'}; color:${i === activeIdx ? '#141416' : '#e4e4e7'};"
+            >${escapeHtml(bm.name)}</button>
+          `).join('') : ''}
         </div>
 
         ${hasHeroShow ? `
           <button
             type="button"
             onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.showBirthday(false)"
-            class="h-7 px-2.5 rounded-full text-[10px] font-bold border-0 cursor-pointer shrink-0 whitespace-nowrap"
+            class="h-7 px-3 rounded-full text-[10.5px] font-bold border-0 cursor-pointer shrink-0 whitespace-nowrap transition hover:opacity-90"
             style="background-color: rgba(255,255,255,0.12); color: #f4f4f6;"
           >Xem show →</button>
         ` : ''}
       </div>
 
-      <div class="pt-2.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          ${['🎂', '🍻', '🔥', '💸'].map(emoji => {
-            const cnt = Number(bState.reactions?.[emoji]) || 0;
-            const active = Boolean(bState.myReacted?.[emoji]);
-            return `
-              <button
-                type="button"
-                onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleReact('${escapeHtml(dayKey)}', '${emoji}')"
-                class="h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition active:scale-95"
-                style="background:${active ? 'rgba(251,146,60,0.24)' : 'rgba(255,255,255,0.09)'}; border:1px solid ${active ? '#fb923c' : 'rgba(255,255,255,0.12)'}; color:${active ? '#fde047' : '#ffffff'};"
-              >
-                <span>${emoji}</span><span>${cnt}</span>
-              </button>
-            `;
-          }).join('')}
-          <button
-            type="button"
-            onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleCandles('${escapeHtml(dayKey)}')"
-            class="h-7 px-2.5 rounded-full text-[10.5px] font-bold border-0 cursor-pointer"
-            style="background-color: rgba(255,255,255,0.12); color: #ffffff;"
-          >${bState.candlesLit ? '💨 Thổi nến' : '🔥 Thắp nến'}</button>
-        </div>
+      <!-- Nội dung 2 cột: Trái (Thông tin + Lời chúc) | Phải (Bánh Kem SVG 2 tầng Thổi Nến) -->
+      <div class="relative z-10 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_172px] gap-4 items-center">
+        <div class="min-w-0 space-y-2.5 text-center sm:text-left">
+          <div class="space-y-1">
+            <div class="text-[19px] sm:text-[22px] font-black tracking-tight uppercase leading-[1.32] pt-0.5 text-white break-words">
+              ${escapeHtml(fullName)}
+            </div>
+            <div class="inline-flex items-center justify-center sm:justify-start gap-1.5 text-[11.5px] font-semibold text-zinc-300">
+              <span class="w-5 h-5 rounded-full overflow-hidden inline-flex items-center justify-center text-[8.5px] font-black text-white shrink-0" style="background: var(--accent-grad);">
+                ${av
+                  ? `<img src="${escapeHtml(av)}" alt="${escapeHtml(person.name)}" class="w-full h-full object-cover block" />`
+                  : escapeHtml(getMemberInitials(person))
+                }
+              </span>
+              <span style="color: #fb923c;" class="font-bold">${escapeHtml(person.name)}</span>
+              <span class="opacity-45">·</span>
+              <span class="truncate">${escapeHtml(roleLabel)}</span>
+            </div>
+          </div>
 
-        ${!isSelf ? `
-          <div class="flex items-center gap-1.5 flex-1 sm:max-w-[270px]">
-            <input
-              id="as-home-bday-wish-input"
-              type="text"
-              placeholder="Lời chúc cho ${escapeHtml(person.name)}..."
-              onkeydown="if(event.key==='Enter'){event.preventDefault();window.asHomeBirthdayActions?.sendWish('${escapeHtml(dayKey)}','${escapeHtml(uid)}');}"
-              class="flex-1 min-w-0 h-7 px-2.5 rounded-[9px] border-0 text-[11px] bg-white/12 text-white placeholder:text-zinc-400 focus:outline-none"
-            />
+          <div
+            class="rounded-[14px] px-3.5 py-2.5 text-[11.5px] leading-relaxed text-zinc-200"
+            style="background-color: rgba(255, 255, 255, 0.065); border: 1px solid rgba(255, 255, 255, 0.09); backdrop-filter: blur(8px);"
+          >
+            “${escapeHtml(wishHeadline)}”
+          </div>
+
+          <!-- Thả react + nút Thổi nến -->
+          <div class="flex items-center justify-center sm:justify-start gap-1.5 flex-wrap pt-0.5">
+            ${['🎂', '🍻', '🔥', '💸'].map(emoji => {
+              const cnt = Number(bState.reactions?.[emoji]) || 0;
+              const active = Boolean(bState.myReacted?.[emoji]);
+              return `
+                <button
+                  type="button"
+                  onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleReact('${escapeHtml(dayKey)}', '${emoji}')"
+                  class="h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition active:scale-95"
+                  style="background:${active ? 'rgba(251,146,60,0.24)' : 'rgba(255,255,255,0.09)'}; border:1px solid ${active ? '#fb923c' : 'rgba(255,255,255,0.10)'}; color:${active ? '#fde047' : '#f4f4f6'};"
+                >
+                  <span>${emoji}</span><span>${cnt}</span>
+                </button>
+              `;
+            }).join('')}
+
             <button
               type="button"
-              onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.sendWish('${escapeHtml(dayKey)}', '${escapeHtml(uid)}')"
-              class="h-7 px-2.5 rounded-[9px] border-0 text-white font-extrabold text-[10.5px] cursor-pointer shrink-0"
-              style="background: var(--accent-grad);"
-            >Gửi 🎉</button>
+              onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleCandles('${escapeHtml(dayKey)}')"
+              class="h-7 px-3 rounded-full text-[10.5px] font-extrabold border-0 cursor-pointer transition active:scale-95"
+              style="background: ${bState.candlesLit ? 'var(--accent-grad)' : 'rgba(255,255,255,0.14)'}; color: #ffffff;"
+            >${bState.candlesLit ? '💨 Thổi nến' : '🔥 Thắp lại'}</button>
           </div>
-        ` : ''}
+        </div>
+
+        <!-- Sân khấu Bánh Kem SVG 2 tầng Mẫu 3 (chạm trực tiếp vào bánh để thổi nến) -->
+        <div
+          onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.toggleCandles('${escapeHtml(dayKey)}')"
+          title="Chạm vào bánh để thổi nến!"
+          class="flex flex-col items-center justify-center cursor-pointer select-none mx-auto"
+        >
+          <svg viewBox="0 0 200 132" fill="none" class="w-[158px] sm:w-[168px] h-auto drop-shadow-[0_12px_24px_rgba(234,88,12,0.28)]">
+            <defs>
+              <radialGradient id="asHomeCakeAura" cx="50%" cy="38%" r="50%">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="${bState.candlesLit ? '0.48' : '0.12'}"/>
+                <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="100" cy="54" rx="76" ry="50" fill="url(#asHomeCakeAura)"/>
+            <ellipse cx="100" cy="118" rx="68" ry="8.5" fill="rgba(255,255,255,0.13)"/>
+            <rect x="46" y="76" width="108" height="40" rx="11" fill="#ea580c"/>
+            <path d="M46 86 Q59 96 73 86 T100 86 T127 86 T154 86 V76 H46 Z" fill="#fff7ed"/>
+            <rect x="62" y="49" width="76" height="29" rx="9" fill="#f97316"/>
+            <path d="M62 58 Q75 67 88 58 T113 58 T138 58 V49 H62 Z" fill="#fef3c7"/>
+            <circle cx="74" cy="98" r="2.2" fill="#fde047"/>
+            <circle cx="96" cy="103" r="2.2" fill="#38bdf8"/>
+            <circle cx="122" cy="97" r="2.2" fill="#f472b6"/>
+            <circle cx="88" cy="68" r="1.8" fill="#fef08a"/>
+            <circle cx="114" cy="67" r="1.8" fill="#fde047"/>
+            <rect x="79" y="28" width="6" height="21" rx="2" fill="#38bdf8"/>
+            <rect x="97" y="23" width="6" height="26" rx="2" fill="#f43f5e"/>
+            <rect x="115" y="28" width="6" height="21" rx="2" fill="#a855f7"/>
+            ${bState.candlesLit ? `
+              <g class="as-bday-flame">
+                <ellipse cx="82" cy="21" rx="4.5" ry="7" fill="#f97316"/>
+                <ellipse cx="82" cy="23" rx="2.2" ry="4" fill="#fef08a"/>
+              </g>
+              <g class="as-bday-flame" style="animation-delay:-0.3s">
+                <ellipse cx="100" cy="15" rx="5" ry="8" fill="#f97316"/>
+                <ellipse cx="100" cy="17.5" rx="2.5" ry="4.5" fill="#fef08a"/>
+              </g>
+              <g class="as-bday-flame" style="animation-delay:-0.6s">
+                <ellipse cx="118" cy="21" rx="4.5" ry="7" fill="#f97316"/>
+                <ellipse cx="118" cy="23" rx="2.2" ry="4" fill="#fef08a"/>
+              </g>
+              <circle class="as-bday-sparkle" cx="46" cy="38" r="2.5" fill="#fde047"/>
+              <circle class="as-bday-sparkle" cx="154" cy="34" r="3" fill="#fb923c" style="animation-delay:-0.8s"/>
+              <circle class="as-bday-sparkle" cx="144" cy="62" r="2" fill="#fef08a" style="animation-delay:-1.4s"/>
+            ` : `
+              <circle class="as-bday-smoke" cx="82" cy="22" r="3.5" fill="#cbd5e1"/>
+              <circle class="as-bday-smoke" cx="100" cy="16" r="4" fill="#cbd5e1" style="animation-delay:-0.4s"/>
+              <circle class="as-bday-smoke" cx="118" cy="22" r="3.5" fill="#cbd5e1" style="animation-delay:-0.8s"/>
+            `}
+          </svg>
+          <span class="text-[9.5px] font-bold text-zinc-400 -mt-1">
+            ${bState.candlesLit ? 'Chạm bánh để thổi nến' : 'Điều ước đã gửi lên mây ✨'}
+          </span>
+        </div>
       </div>
 
-      ${bState.wishes.length > 0 ? `
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          ${bState.wishes.slice(0, 3).map(w => `
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] whitespace-nowrap shrink-0 bg-white/10 text-zinc-200">
-              <b class="text-amber-300">${escapeHtml(w.actor)}:</b> ${escapeHtml(w.text)}
-            </span>
-          `).join('')}
+      <!-- Ô gửi lời chúc + dải lời chúc đã gửi -->
+      ${(!isSelf || bState.wishes.length > 0) ? `
+        <div class="relative z-10 mt-3 pt-2.5 border-t border-white/10 space-y-2">
+          ${!isSelf ? `
+            <div class="flex items-center gap-1.5">
+              <input
+                id="as-home-bday-wish-input"
+                type="text"
+                placeholder="Gửi lời chúc ngắn cho ${escapeHtml(person.name)}..."
+                onkeydown="if(event.key==='Enter'){event.preventDefault();window.asHomeBirthdayActions?.sendWish('${escapeHtml(dayKey)}','${escapeHtml(uid)}');}"
+                class="flex-1 min-w-0 h-8 px-3 rounded-[10px] border-0 text-[11.5px] bg-white/10 text-white placeholder:text-zinc-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onclick="window.asHomeBirthdayActions && window.asHomeBirthdayActions.sendWish('${escapeHtml(dayKey)}', '${escapeHtml(uid)}')"
+                class="h-8 px-3.5 rounded-[10px] border-0 text-white font-extrabold text-[11px] cursor-pointer shrink-0"
+                style="background: var(--accent-grad);"
+              >Gửi 🎉</button>
+            </div>
+          ` : ''}
+
+          ${bState.wishes.length > 0 ? `
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${bState.wishes.slice(0, 4).map(w => `
+                <span class="px-2.5 py-1 rounded-full text-[10px] whitespace-nowrap shrink-0 bg-white/10 text-zinc-200">
+                  <b class="text-amber-300">${escapeHtml(w.actor)}:</b> ${escapeHtml(w.text)}
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
       ` : ''}
     </div>
@@ -841,11 +959,23 @@ export function renderHomeTabHtml() {
   const members = Array.isArray(state.members) ? state.members : [];
   const savedAvatars = readSavedAvatarsMap();
   const todayIso = getTodayISO();
+  const todayParts = todayIso.split('-').map(Number);
   const isDark = isDarkModeActive();
 
-  const targetYear = Number(state.selectedYear) || new Date().getFullYear();
-  const targetMonth = Number(state.selectedMonth) || (new Date().getMonth() + 1);
+  const targetYear = Number(state.selectedYear) || todayParts[0];
+  const targetMonth = Number(state.selectedMonth) || todayParts[1];
   const selectedIso = state.homeSelectedDate || todayIso;
+
+  // Tách riêng năm/tháng cho lịch mini Trang chủ để không làm nhảy tab Lịch & Bảng CT
+  const selParts = String(selectedIso).split('-').map(Number);
+  const calYear = Number(state.homeCalYear) || selParts[0] || todayParts[0];
+  const calMonth = Number(state.homeCalMonth) || selParts[1] || todayParts[1];
+  const isAwayFromToday = selectedIso !== todayIso || calYear !== todayParts[0] || calMonth !== todayParts[1];
+
+  const prevCalMonth = calMonth === 1 ? 12 : calMonth - 1;
+  const prevCalYear = calMonth === 1 ? calYear - 1 : calYear;
+  const nextCalMonth = calMonth === 12 ? 1 : calMonth + 1;
+  const nextCalYear = calMonth === 12 ? calYear + 1 : calYear;
 
   const officialShows = (getActiveNonCancelledShows() || []).filter(sh => sh && !sh.isHold && !sh.isPersonalBusy);
   const activeHolds = (state.shows || []).filter(
@@ -874,6 +1004,7 @@ export function renderHomeTabHtml() {
     return {
       iso,
       dayNum: dt.getDate(),
+      monthNum: dt.getMonth() + 1,
       dowLabel: dowLabels[dt.getDay()],
       count,
       isToday: iso === todayIso,
@@ -884,7 +1015,7 @@ export function renderHomeTabHtml() {
   const total7Count = next7Days.reduce((s, d) => s + d.count, 0);
   const peak7Day = next7Days.reduce((best, d) => (d.count > best.count ? d : best), next7Days[0]);
 
-  const monthPrefix = `${targetYear}-${String(targetMonth).padStart(2, '0')}`;
+  const monthPrefix = `${todayParts[0]}-${String(todayParts[1]).padStart(2, '0')}`;
 
   const myUpcomingShows = officialShows
     .filter(sh => {
@@ -1095,11 +1226,6 @@ export function renderHomeTabHtml() {
       <circle cx="152" cy="54" r="2" fill="#f87171" opacity="0.7"/>
     </svg>
   `;
-
-  const prevMonth = targetMonth === 1 ? 12 : targetMonth - 1;
-  const prevYear = targetMonth === 1 ? targetYear - 1 : targetYear;
-  const nextMonth = targetMonth === 12 ? 1 : targetMonth + 1;
-  const nextYear = targetMonth === 12 ? targetYear + 1 : targetYear;
 
   const okColor = isDark ? '#34d399' : '#059669';
   const okSoft = isDark ? 'rgba(52, 211, 153, 0.12)' : 'rgba(16, 185, 129, 0.11)';
@@ -1336,16 +1462,16 @@ export function renderHomeTabHtml() {
     <main
       onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
       style="font-family: var(--app-font); background-color: var(--bg-canvas); color: var(--text-primary); -webkit-overflow-scrolling: touch;"
-      class="as-home-main flex-1 min-h-0 overflow-y-auto custom-scroll px-3 sm:px-5 lg:px-7 py-2.5 tabular-nums"
+      class="as-home-main flex-1 min-h-0 overflow-y-auto custom-scroll px-3 sm:px-5 lg:px-7 tabular-nums"
     >
       <div class="w-full max-w-none space-y-4">
 
-        <!-- Header -->
-        <div class="flex items-center justify-between gap-2 pb-0.5">
+        <!-- Header đồng bộ kích thước & vị trí với header.ui.js để chuyển tab Home <-> Lịch không giật -->
+        <div class="flex items-center justify-between gap-2 py-1">
           <div class="flex items-center gap-2.5 min-w-0">
             <div
               onclick="appActions.tapLogoSecret()"
-              class="w-9 h-9 rounded-[11px] overflow-hidden shrink-0 cursor-pointer flex items-center justify-center text-white font-extrabold text-[11px]"
+              class="w-8 h-8 rounded-[10px] overflow-hidden shrink-0 cursor-pointer flex items-center justify-center text-white font-extrabold text-[10px]"
               style="background-color: var(--hero-bg);"
             >
               <img
@@ -1357,8 +1483,8 @@ export function renderHomeTabHtml() {
               />
             </div>
             <div class="min-w-0 leading-tight">
-              <div class="text-[14px] font-extrabold tracking-tight truncate">ACTION x SAY</div>
-              <div class="text-[10.5px] font-semibold flex items-center gap-1.5">
+              <div class="text-[13px] font-extrabold tracking-tight truncate">ACTION x SAY</div>
+              <div class="text-[10px] font-semibold flex items-center gap-1.5">
                 <span style="color: var(--text-secondary);">${targetYear}</span>
                 <span class="inline-flex items-center gap-1" style="color: ${state.cloudSynced ? 'var(--ok)' : 'var(--warning)'};">
                   <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${state.cloudSynced ? 'var(--ok)' : 'var(--warning)'};"></span>
@@ -1369,6 +1495,17 @@ export function renderHomeTabHtml() {
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
+            ${state.isAdminMode ? `
+              <button
+                type="button"
+                onclick="appActions.enterBackendPortal()"
+                style="background: var(--accent-grad);"
+                class="h-7 px-2.5 rounded-full border-0 text-white text-[10px] font-extrabold uppercase tracking-wide inline-flex items-center gap-1 cursor-pointer shrink-0"
+              >
+                <i class="fa-solid fa-shield-halved text-[10px]"></i>
+                <span>ADMIN</span>
+              </button>
+            ` : ''}
             <button
               type="button"
               onclick="appActions.toggleThemeMode()"
@@ -1386,7 +1523,7 @@ export function renderHomeTabHtml() {
               title="Lịch giữ chỗ"
             >
               <i class="fa-regular fa-bell"></i>
-              ${activeHolds.length > 0 ? `<span style="background: var(--accent-grad);" class="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center">${activeHolds.length}</span>` : ''}
+              ${activeHolds.length > 0 ? `<span style="background: var(--accent-grad);" class="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center">${activeHolds.length}</span>` : ''}
             </button>
             <button
               type="button"
@@ -1450,7 +1587,7 @@ export function renderHomeTabHtml() {
               <div class="rounded-[12px] px-3 py-2 flex items-center justify-between gap-2 text-[11px]" style="background-color: var(--bg-subtle);">
                 <span style="color: var(--text-secondary);">Cao điểm tuần tới</span>
                 <span class="font-extrabold" style="color: var(--text-primary);">
-                  ${peak7Day && peak7Day.count > 0 ? `${peak7Day.dowLabel} ${peak7Day.dayNum}/${targetMonth} · ${peak7Day.count} show` : 'Tuần tới đang trống'}
+                  ${peak7Day && peak7Day.count > 0 ? `${peak7Day.dowLabel} ${peak7Day.dayNum}/${peak7Day.monthNum} · ${peak7Day.count} show` : 'Tuần tới đang trống'}
                 </span>
               </div>
             </section>
@@ -1533,16 +1670,16 @@ export function renderHomeTabHtml() {
           </section>
         ` : ''}
 
-        <!-- HÀNG 2: KHỐI LỊCH & ĐIỀU PHỐI (BOX RIÊNG) + BỤC BẢNG VÀNG (BOX RIÊNG) -->
+        <!-- HÀNG 2: KHỐI LỊCH & ĐIỀU PHỐI (ĐỘC LẬP VỚI NĂM/THÁNG TOÀN APP) + BỤC BẢNG VÀNG -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <section id="as-home-dispatch-card" class="lg:col-span-8 xl:col-span-9 as-humind-card rounded-[22px] overflow-hidden flex flex-col">
             <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-white" style="background-color: var(--hero-bg);">
               <div class="flex items-center gap-2 min-w-0">
-                <button type="button" onclick="state.selectedYear=${prevYear}; appActions.setMonth(${prevMonth});" class="w-7 h-7 rounded-full border-0 cursor-pointer text-white/80 hover:text-white flex items-center justify-center" style="background-color: rgba(255,255,255,0.08);">‹</button>
-                <span class="text-[13px] font-extrabold truncate">Tháng ${targetMonth}, ${targetYear}</span>
-                <button type="button" onclick="state.selectedYear=${nextYear}; appActions.setMonth(${nextMonth});" class="w-7 h-7 rounded-full border-0 cursor-pointer text-white/80 hover:text-white flex items-center justify-center" style="background-color: rgba(255,255,255,0.08);">›</button>
-                ${selectedIso !== todayIso ? `
-                  <button type="button" onclick="appActions.setHomeSelectedDate('${escapeHtml(todayIso)}')" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border-0 cursor-pointer" style="background-color: rgba(251,146,60,0.2); color: #fb923c;">Hôm nay</button>
+                <button type="button" onclick="appActions.setHomeCalendarMonth(${prevCalYear}, ${prevCalMonth})" class="w-7 h-7 rounded-full border-0 cursor-pointer text-white/80 hover:text-white flex items-center justify-center" style="background-color: rgba(255,255,255,0.08);">‹</button>
+                <span class="text-[13px] font-extrabold truncate">Tháng ${calMonth}, ${calYear}</span>
+                <button type="button" onclick="appActions.setHomeCalendarMonth(${nextCalYear}, ${nextCalMonth})" class="w-7 h-7 rounded-full border-0 cursor-pointer text-white/80 hover:text-white flex items-center justify-center" style="background-color: rgba(255,255,255,0.08);">›</button>
+                ${isAwayFromToday ? `
+                  <button type="button" onclick="appActions.goHomeToday()" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border-0 cursor-pointer" style="background-color: rgba(251,146,60,0.2); color: #fb923c;">Hôm nay</button>
                 ` : ''}
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -1563,7 +1700,7 @@ export function renderHomeTabHtml() {
                       <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
                     </div>
                     <div class="px-3 pb-2 grid grid-cols-7 gap-y-0.5 text-center">
-                      ${buildMonthCalendarCells(targetYear, targetMonth, selectedIso, todayIso, officialShows)}
+                      ${buildMonthCalendarCells(calYear, calMonth, selectedIso, todayIso, officialShows)}
                     </div>
                   </div>
 
@@ -1644,7 +1781,7 @@ export function renderHomeTabHtml() {
 
           <section class="lg:col-span-4 xl:col-span-3 as-humind-card as-podium-stage rounded-[22px] p-4 flex flex-col justify-between min-h-[320px]">
             <div class="flex items-center justify-between text-[12.5px] gap-1">
-              <span class="font-extrabold truncate">Bảng Vàng · T${targetMonth}</span>
+              <span class="font-extrabold truncate">Bảng Vàng · T${todayParts[1]}</span>
               <button
                 type="button"
                 onclick="appActions.openLeaderboardModal()"
@@ -1694,7 +1831,7 @@ export function renderHomeTabHtml() {
             <div class="rounded-[14px] p-3 mt-3 space-y-1.5" style="background-color: ${myRank === 1 && myMonthCount > 0 ? 'var(--accent-soft)' : 'var(--bg-subtle)'};">
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-extrabold truncate">
-                  ${myRank === 1 && myMonthCount > 0 ? `👑 Bạn đang giữ #1 T${targetMonth}` : `Bạn #${myRank} · ${myMonthCount} show`}
+                  ${myRank === 1 && myMonthCount > 0 ? `👑 Bạn đang giữ #1 T${todayParts[1]}` : `Bạn #${myRank} · ${myMonthCount} show`}
                 </span>
                 <span class="text-[10px] font-bold shrink-0" style="color: var(--accent);">
                   ${myRank <= 3 && myMonthCount > 0 ? 'Trong bục' : `Còn ${gapToTop3} show vào bục`}
