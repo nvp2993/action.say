@@ -1,5 +1,5 @@
 /* ==========================================================================
-ACTION × SAY — FULL STYLESHEET (LIGHT / DARK + SAFE-AREA + LANDSCAPE V8)
+ACTION × SAY — FULL STYLESHEET (LIGHT / DARK + SAFE-AREA + LANDSCAPE V9)
 ========================================================================== */
 
 :root {
@@ -118,7 +118,6 @@ font-variant-numeric: tabular-nums;
 -moz-osx-font-smoothing: grayscale;
 }
 
-/* Không đặt padding safe-area trên #app để Header & Subbar tràn full 100% mép màn hình */
 #app,
 #root {
 width: 100%;
@@ -198,60 +197,8 @@ padding-top: max(5px, env(safe-area-inset-top, 0px)) !important;
 padding-bottom: 5px !important;
 }
 
-#as-two-line-brand-title {
-display: flex;
-flex-direction: column;
-line-height: 1.05;
-min-width: 0;
-}
-
-#as-two-line-brand-title .as-title-top {
-font-size: 9px;
-font-weight: 800;
-letter-spacing: 0.08em;
-text-transform: uppercase;
-}
-
-#as-two-line-brand-title .as-title-bottom-row {
-display: flex;
-align-items: center;
-gap: 5px;
-margin-top: 1px;
-}
-
-#as-two-line-brand-title .as-title-year {
-font-size: 13.5px;
-font-weight: 900;
-letter-spacing: -0.02em;
-}
-
-#as-compact-sync-pill {
-display: inline-flex;
-align-items: center;
-gap: 4px;
-font-size: 9.5px;
-font-weight: 700;
-color: var(--text-secondary);
-}
-
-#as-compact-sync-pill .as-sync-dot {
-width: 6px;
-height: 6px;
-border-radius: 9999px;
-display: inline-block;
-background-color: var(--warning);
-}
-
-#as-compact-sync-pill.is-cloud .as-sync-dot {
-background-color: var(--ok);
-}
-
-#as-compact-sync-pill.is-cloud {
-color: var(--ok);
-}
-
 /* ==========================================================================
-IOS SEGMENTED CONTROL (CÔNG NỢ)
+IOS SEGMENTED CONTROL & CREW PILLS
 ========================================================================== */
 .as-ios-seg-bar {
 display: flex;
@@ -285,9 +232,6 @@ font-weight: 800;
 box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-/* ==========================================================================
-CREW PILLS (CHẤM MÀU TRUNG TÍNH — ĐỒNG BỘ SHOWS & DISPATCH)
-========================================================================== */
 .as-crew-pill-neutral {
 background-color: var(--bg-subtle);
 color: var(--text-primary);
@@ -301,7 +245,7 @@ border-color: rgba(234, 88, 12, 0.35);
 }
 
 /* ==========================================================================
-PODIUM BẢNG VÀNG
+PODIUM BẢNG VÀNG & HẬU KỲ
 ========================================================================== */
 .as-podium-stage {
 background: radial-gradient(ellipse 90% 45% at 50% 0%, rgba(251, 146, 60, 0.16), transparent 72%);
@@ -335,9 +279,6 @@ pointer-events: none;
 animation: asCrownFloat 2.8s ease-in-out infinite;
 }
 
-/* ==========================================================================
-HẬU KỲ CẦN XỬ LÝ CARDS
-========================================================================== */
 .as-post-card {
 background-color: var(--bg-subtle);
 border: 1px solid var(--border-subtle);
@@ -356,7 +297,7 @@ border-color: rgba(249, 115, 22, 0.24);
 }
 
 /* ==========================================================================
-PULL TO REFRESH INDICATOR
+PULL TO REFRESH & ANIMATIONS
 ========================================================================== */
 #as-fb-ptr-indicator {
 position: fixed;
@@ -384,38 +325,18 @@ transition: opacity 0.18s ease, transform 0.18s ease;
 opacity: 1;
 }
 
-/* ==========================================================================
-CHUYỂN ĐỘNG TAB & MODAL
-========================================================================== */
 @keyframes asTabSlideFromRight {
-from {
-opacity: 0.65;
-transform: translate3d(20px, 0, 0);
-}
-to {
-opacity: 1;
-transform: translate3d(0, 0, 0);
-}
+from { opacity: 0.65; transform: translate3d(20px, 0, 0); }
+to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes asTabSlideFromLeft {
-from {
-opacity: 0.65;
-transform: translate3d(-20px, 0, 0);
-}
-to {
-opacity: 1;
-transform: translate3d(0, 0, 0);
-}
+from { opacity: 0.65; transform: translate3d(-20px, 0, 0); }
+to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-.as-tab-slide-right {
-animation: asTabSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.as-tab-slide-left {
-animation: asTabSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.as-tab-slide-right { animation: asTabSlideFromRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.as-tab-slide-left { animation: asTabSlideFromLeft 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 @keyframes asBackdropFadeIn {
 from { opacity: 0; }
@@ -423,23 +344,12 @@ to { opacity: 1; }
 }
 
 @keyframes asSheetSlideUp {
-from {
-opacity: 0;
-transform: translate3d(0, 28px, 0) scale(0.985);
-}
-to {
-opacity: 1;
-transform: translate3d(0, 0, 0) scale(1);
-}
+from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.985); }
+to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-.as-backdrop-anim {
-animation: asBackdropFadeIn 0.18s ease-out both;
-}
-
-.as-sheet-slide-up {
-animation: asSheetSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+.as-backdrop-anim { animation: asBackdropFadeIn 0.18s ease-out both; }
+.as-sheet-slide-up { animation: asSheetSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* ==========================================================================
 BOTTOM NAV SÁT ĐÁY + KHAY TIỆN ÍCH LIỀN KHỐI (EXPANDING DOCK KIỂU 1)
@@ -547,10 +457,7 @@ display: none;
 
 /* ==========================================================================
 CHỈ KÍCH HOẠT KHI ĐÚNG ĐIỆN THOẠI CẢM ỨNG XOAY NGANG (body.as-phone-landscape)
-TUYỆT ĐỐI KHÔNG BAO GIỜ ẢNH HƯỞNG TỚI DESKTOP HOẶC MOBILE DỌC
 ========================================================================== */
-
-/* 1. Safe-area trái/phải dùng !important để KHÔNG BAO GIỜ bị Tailwind px-* ghi đè */
 body.as-phone-landscape .as-top-brand-bar,
 body.as-phone-landscape .as-top-date-bar,
 body.as-phone-landscape .as-work-subbar,
@@ -566,7 +473,6 @@ padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
 padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
 }
 
-/* Giữ nút chọn Năm/Tháng đủ cao & dễ chạm (28px) kể cả khi header ẩn ở chế độ ngang */
 body.as-phone-landscape .as-unified-year-pill,
 body.as-phone-landscape .as-unified-month-btn {
 height: 28px !important;
@@ -579,12 +485,10 @@ padding-top: 4px !important;
 padding-bottom: 4px !important;
 }
 
-/* Bottom Nav thu nhẹ padding và tự ẩn mượt khi cuộn */
 body.as-phone-landscape .as-bottom-nav-wrap {
 padding-bottom: max(4px, env(safe-area-inset-bottom, 0px)) !important;
 }
 
-/* Khay Tiện ích 'Thêm' xoay ngang: 6 cột 1 hàng thấp gọn không chạm nóc */
 body.as-phone-landscape .as-dock-tray-grid {
 grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
 gap: 6px !important;
@@ -601,13 +505,26 @@ body.as-phone-landscape .as-dock-tray-grid button span:last-child {
 font-size: 9.5px !important;
 }
 
-/* Tab Home */
 body.as-phone-landscape .as-home-main {
 padding-top: 6px !important;
 padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
-/* Tab Lịch: nén bộ lọc & tự ẩn mượt khi cuộn xuống */
+/* Nén gọn 4 ô KPI Check NS Rảnh khi xoay ngang để lộ danh sách nhân sự ngay */
+body.as-phone-landscape .as-cb-stats-col {
+grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+gap: 6px !important;
+}
+body.as-phone-landscape .as-cb-stat-card {
+padding: 6px 8px !important;
+border-radius: 12px !important;
+gap: 2px !important;
+}
+body.as-phone-landscape .as-cb-stat-val {
+font-size: 14px !important;
+}
+
+/* Tab Lịch xoay ngang */
 body.as-phone-landscape .as-shows-filter-bar {
 max-height: 76px;
 padding-top: 3px !important;
@@ -670,9 +587,7 @@ body.as-phone-landscape .as-hide-money-label {
 display: none !important;
 }
 
-/* ==========================================================================
-SIDEBAR TRÁI LIỀN KHỐI ĐẸP GỌN CHO CẢ CTP & CÔNG NỢ KHI XOAY NGANG
-========================================================================== */
+/* Sidebar trái CTP & Công nợ khi xoay ngang */
 body.as-phone-landscape .as-ctp-content-inner,
 body.as-phone-landscape .as-debt-content-inner {
 display: grid !important;
