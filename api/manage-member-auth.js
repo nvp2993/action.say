@@ -53,9 +53,16 @@ export default async function handler(req, res) {
 
     if (action === 'disable' || action === 'enable') {
       const disabled = action === 'disable';
-      const userRecord = await adminAuth.getUserByEmail(email);
-      await adminAuth.updateUser(userRecord.uid, { disabled });
-      return res.status(200).json({ ok: true, action, uid: userRecord.uid, email, disabled });
+      try {
+        const userRecord = await adminAuth.getUserByEmail(email);
+        await adminAuth.updateUser(userRecord.uid, { disabled });
+        return res.status(200).json({ ok: true, action, uid: userRecord.uid, email, disabled });
+      } catch (err) {
+        if (err?.code === 'auth/user-not-found') {
+          return res.status(404).json({ error: `Chưa có tài khoản Auth (${email}) — hãy bấm Tạo Auth trước.` });
+        }
+        throw err;
+      }
     }
 
     return res.status(400).json({ error: 'action không hợp lệ (chỉ hỗ trợ create | disable | enable).' });
