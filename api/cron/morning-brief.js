@@ -1,4 +1,5 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 
@@ -10,7 +11,7 @@ function initAdmin() {
     if (!raw) throw new Error('Thiếu biến môi trường FIREBASE_SERVICE_ACCOUNT trên Vercel.');
     initializeApp({ credential: cert(JSON.parse(raw)) });
   }
-  return { db: getFirestore(), messaging: getMessaging() };
+  return { adminAuth: getAuth(), db: getFirestore(), messaging: getMessaging() };
 }
 
 function getVietnamTodayIso() {
@@ -35,18 +36,31 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Bảo vệ Cron endpoint bằng CRON_SECRET nếu đã cấu hình trên Vercel
-    const secret = process.env.CRON_SECRET;
-    if (secret) {
-      const auth = req.headers.authorization || '';
-      if (auth !== `Bearer ${secret}`) {
-        return res.status(401).json({ error: 'Unauthorized cron request' });
-      }
+    const { adminAuth, db, messaging } = initAdmin();
+
+    // Cho phép gọi bằng CRON_SECRET (từ lịch Vercel) HOẶC bằng Firebase Admin idToken (khi Admin bấm test)
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const secret = process.env.CRON_SECRET || '';
+
+    let authorized = false;
+    if (secret && token === secret) {
+      authorized = true;
+    } else if (token) {
+      try {
+        const decoded = await adminAuth.verifyIdToken(token);
+        const email = String(decoded.email || '').toLowerCase();
+        if (email && !email.endsWith('@actionsay.local')) authorized = true;
+      } catch {}
+    } else if (!secret && req.headers['x-vercel-cron']) {
+      authorized = true;
     }
 
-    const { db, messaging } = initAdmin();
-    const todayIso = getVietnamTodayIso();
+    if (!authorized) {
+      return res.status(401).json({ error: 'Unauthorized cron request' });
+    }
 
+    const todayIso = getVietnamTodayIso();
     const masterSnap = await db.doc(`artifacts/${APP_ID}/public/data/app_single_doc/shows_master`).get();
     const shows = Array.isArray(masterSnap.data()?.shows) ? masterSnap.data().shows : [];
 
@@ -64,7 +78,6 @@ export default async function handler(req, res) {
       soonHolds.length ? `${soonHolds.length} lịch giữ chỗ tới ngày.` : ''
     ].filter(Boolean);
 
-    // Gửi webhook nếu có cấu hình (Zalo/Discord/Slack/Telegram relay)
     const webhookUrl = process.env.MORNING_BRIEF_WEBHOOK_URL;
     let webhookSent = false;
     if (webhookUrl) {
@@ -78,7 +91,6 @@ export default async function handler(req, res) {
       } catch {}
     }
 
-    // Gửi FCM nếu có token thiết bị
     const tokensSnap = await db.collection(`artifacts/${APP_ID}/public/data/fcm_tokens`).get();
     const tokens = [];
     tokensSnap.forEach(d => {
