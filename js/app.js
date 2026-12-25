@@ -613,6 +613,66 @@ function resolveFormActiveDates(f) {
 }
 
 /**
+ * Định dạng khoảng ngày gọn cho Bill/Zalo (fallback an toàn nếu helper ngoài chưa khai báo)
+ */
+function formatBillShowDateRange(sh) {
+  if (typeof formatShowDatesSmart === 'function') {
+    return formatShowDatesSmart(sh || {});
+  }
+  const s = String(sh?.startDate || '');
+  const e = String(sh?.endDate || s);
+  if (!s) return '';
+  if (!e || s === e) return formatDayMonth(s);
+  return `${formatDayMonth(s)}–${formatDayMonth(e)}`;
+}
+
+/**
+ * Tạo nội dung điểm danh ngày mai để copy gửi Zalo
+ */
+function buildZaloTomorrowText() {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + 1);
+  const tomorrowIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  const shows = getActiveNonCancelledShows().filter(sh => {
+    if (!sh || sh.isHold || sh.isPersonalBusy) return false;
+    return getShowActiveDates(sh).includes(tomorrowIso);
+  });
+  if (!shows.length) return `Điểm danh ngày mai (${formatDayMonth(tomorrowIso)}): Hiện chưa có show chính thức.`;
+  const lines = [`ĐIỂM DANH NGÀY MAI (${formatDayMonth(tomorrowIso)}) · ${shows.length} show`];
+  shows.forEach((sh, i) => {
+    const partner = getVisiblePartnerText(sh);
+    const crew = (sh.memberIds || []).map(mid => getMember(mid).name).join(', ') || 'Chưa phân công';
+    lines.push(`${i + 1}. ${sh.location}${partner ? ` (${partner})` : ''} — ${crew}`);
+  });
+  return lines.join('\n');
+}
+
+/**
+ * Modal xem trước & copy danh sách điểm danh ngày mai gửi Zalo
+ */
+function renderZaloTomorrowModalHtml() {
+  if (!state.zaloTomorrowModal) return '';
+  const text = buildZaloTomorrowText();
+  return `
+    <div onclick="appActions.closeZaloTomorrowModal()" style="font-family: var(--app-font);" class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default);" class="as-sheet-slide-up ios-sheet w-full max-w-md rounded-t-[26px] sm:rounded-[22px] flex flex-col max-h-[85dvh] overflow-hidden text-[12px]">
+        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-5 py-3.5 border-b flex items-center justify-between gap-2 shrink-0">
+          <div class="font-extrabold text-[14px]">Điểm danh ngày mai (Zalo)</div>
+          <button type="button" onclick="appActions.closeZaloTomorrowModal()" style="background-color: var(--bg-surface); color: var(--text-secondary);" class="w-8 h-8 rounded-full border-0 text-xs font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="p-4 overflow-y-auto flex-1">
+          <pre style="background-color: var(--bg-subtle); color: var(--text-primary);" class="p-3.5 rounded-[14px] text-[11.5px] leading-relaxed whitespace-pre-wrap font-sans">${escapeHtml(text)}</pre>
+        </div>
+        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle); padding-bottom: max(12px, env(safe-area-inset-bottom));" class="px-4 pt-3 border-t flex items-center gap-2 shrink-0">
+          <button type="button" onclick="appActions.closeZaloTomorrowModal()" style="background-color: var(--bg-surface); color: var(--text-primary);" class="h-10 px-4 rounded-[12px] border-0 font-bold cursor-pointer">Đóng</button>
+          <button type="button" onclick="appActions.copyZaloTomorrowText()" style="background: var(--accent-grad);" class="flex-1 h-10 rounded-[12px] border-0 text-white font-extrabold cursor-pointer">Copy gửi Zalo</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/**
  * Tìm danh sách tháng đã khóa sổ trong mảng ngày ISO
  */
 function findLockedMonthLabels(dateList) {
