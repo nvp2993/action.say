@@ -3900,6 +3900,145 @@ window.adminProActions = {
       showToast('❌ Reset PIN thất bại: ' + (err?.message || err), 'error');
     }
   },
+  async _callAdminApi(endpoint, payload = {}, { method = 'POST', expectText = false } = {}) {
+    const { auth } = await import('./config/firebase.js');
+    const user = auth?.currentUser;
+    if (!user) throw new Error('Bạn chưa đăng nhập tài khoản Admin Firebase.');
+    const idToken = await user.getIdToken();
+
+    const resp = await fetch(endpoint, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: method === 'GET' ? undefined : JSON.stringify(payload)
+    });
+
+    if (expectText) {
+      const txt = await resp.text();
+      if (!resp.ok) throw new Error(txt || `HTTP ${resp.status}`);
+      return txt;
+    }
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    return data;
+  },
+  _setAdminApiResult(title, data, isError = false) {
+    state.adminApiResult = {
+      title,
+      isError,
+      at: new Date().toLocaleTimeString('vi-VN'),
+      body: typeof data === 'string' ? data : JSON.stringify(data, null, 2)
+    };
+    renderApp();
+  },
+  async manageMemberAuth(mid, action) {
+    const m = getMember(mid);
+    if (!m) return;
+    try {
+      const data = await this._callAdminApi('/api/manage-member-auth', { memberId: mid, action, defaultPin: '1234' });
+      const label = action === 'disable' ? 'Khóa Auth' : action === 'enable' ? 'Mở khóa Auth' : 'Tạo/Reset Auth';
+      await logStudioActivity(`${label} cho ${m.name}`);
+      this._setAdminApiResult(`${label}: ${m.name}`, data);
+      showToast(`✅ ${label} thành công cho ${m.name}!`);
+    } catch (err) {
+      this._setAdminApiResult(`Lỗi Auth (${m.name})`, err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
+  async createSnapshotBackup(reason = 'manual_admin_snapshot') {
+    try {
+      const data = await this._callAdminApi('/api/snapshot-backup', { reason });
+      await logStudioActivity(`Chụp Snapshot chống nhầm (${data.showsCount || 0} show)`);
+      this._setAdminApiResult('Snapshot Backup', data);
+      showToast(`✅ Đã chụp Snapshot (${data.showsCount || 0} show)!`);
+    } catch (err) {
+      this._setAdminApiResult('Lỗi Snapshot', err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
+  async runReconcileFinance() {
+    try {
+      const data = await this._callAdminApi('/api/reconcile-finance', {});
+      this._setAdminApiResult(`Đối soát dữ liệu (${data.issuesCount || 0} điểm lệch)`, data);
+      showToast(data.issuesCount ? `⚠️ Phát hiện ${data.issuesCount} điểm lệch số liệu!` : '✅ Dữ liệu Show & Tài chính khớp 100%!');
+    } catch (err) {
+      this._setAdminApiResult('Lỗi Đối soát', err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
+  async exportServerReport(format = 'csv') {
+    const year = Number(state.selectedYear) || new Date().getFullYear();
+    try {
+      if (format === 'csv') {
+        const csvText = await this._callAdminApi('/api/export-report', { year, format: 'csv' }, { expectText: true });
+        const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `BaoCao_DoiSoat_${year}.csv`;
+        a.click();
+        this._setAdminApiResult(`Xuất CSV năm ${year}`, { ok: true, file: `BaoCao_DoiSoat_${year}.csv` });
+        showToast(`📊 Đã tải file BaoCao_DoiSoat_${year}.csv!`);
+        return;
+      }
+      const data = await this._callAdminApi('/api/export-report', { year, format: 'json' });
+      this._setAdminApiResult(`Báo cáo năm ${year}`, data);
+      showToast(`✅ Đã tổng hợp ${data.count || 0} show năm ${year}!`);
+    } catch (err) {
+      this._setAdminApiResult('Lỗi Xuất báo cáo', err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
+  async runArchiveYear(dryRun = true) {
+    const year = (Number(state.selectedYear) || new Date().getFullYear()) - 1;
+    try {
+      if (!dryRun) {
+        await this._callAdminApi('/api/snapshot-backup', { reason: `pre_archive_${year}` });
+      }
+      const data = await this._callAdminApi('/api/archive-year', { year, dryRun });
+      this._setAdminApiResult(dryRun ? `Xem trước lưu trữ ${year}` : `Đã lưu trữ năm ${year}`, data);
+      showToast(dryRun ? `ℹ️ Năm ${year} có ${data.archivedCount || 0} show cần lưu trữ.` : `✅ Đã lưu trữ ${data.archivedCount || 0} show năm ${year}!`);
+    } catch (err) {
+      this._setAdminApiResult('Lỗi Lưu trữ năm', err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
+  async testMorningBriefCron() {
+    try {
+      const data = await this._callAdminApi('/api/cron/morning-brief', {}, { method: 'POST' });
+      this._setAdminApiResult('Chạy thử Cron 07:00', data);
+      showToast(`✅ Cron điểm danh: ${data.todayShowsCount || 0} show hôm nay!`);
+    } catch (err) {
+      this._setAdminApiResult('Lỗi Cron 07:00', err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
+  async sendTestPushNotify() {
+    try {
+      const data = await this._callAdminApi('/api/push-notify', {
+        title: 'Action × Say',
+        body: 'Kiểm tra kết nối thông báo đẩy từ Studio Control.',
+        url: '/'
+      });
+      this._setAdminApiResult('Bắn thử Push FCM', data);
+      showToast(`✅ Push FCM: gửi ${data.sent || 0} máy!`);
+    } catch (err) {
+      this._setAdminApiResult('Lỗi Push FCM', err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
+  async logSecurityAudit(eventType = 'admin_manual_audit', detail = 'Kiểm tra bảo mật từ Admin') {
+    try {
+      const data = await this._callAdminApi('/api/audit-security', { eventType, detail });
+      this._setAdminApiResult('Ghi Audit Bảo mật', data);
+      showToast(`🛡️ Đã ghi Audit Log (IP: ${data.ip || 'unknown'})`);
+    } catch (err) {
+      this._setAdminApiResult('Lỗi Audit', err?.message || String(err), true);
+      showToast('❌ ' + (err?.message || err), 'error');
+    }
+  },
   triggerRestoreJsonFile() {
     document.getElementById('adm-restore-json-input')?.click();
   },
