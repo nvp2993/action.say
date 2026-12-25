@@ -5072,6 +5072,102 @@ function renderAccountSettingsModalHtml() {
   `;
 }
 
+/**
+ * Tự mở popup nhắc bật thông báo ở trang Home cho anh em lần đầu vào app
+ */
+function maybeOpenHomePushPrompt() {
+  try {
+    if (!state.currentUserId || state.isBackendPortal) return;
+    if (localStorage.getItem('as_push_prompt_dismissed_2026') === '1') return;
+    if (localStorage.getItem('as_push_muted_2026') === '1') return;
+
+    const supported = typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone === true;
+
+    if (!supported && !(isIos && !isStandalone)) return;
+
+    if (supported) {
+      const perm = Notification.permission;
+      const enabled = localStorage.getItem('as_push_enabled_2026') === '1';
+      if ((perm === 'granted' && enabled) || perm === 'denied') return;
+    }
+
+    setTimeout(() => {
+      if (!state.currentUserId || state.activeTab !== 'home') return;
+      if (state.formModal || state.accountSettingsModal || state.crewPassModal) return;
+      state.pushSettingsModalOpen = true;
+      renderApp();
+    }, 800);
+  } catch {}
+}
+
+/**
+ * Popup nhắc bật thông báo đẩy (1 chạm) ở trang Home
+ */
+function renderPushPromptModalHtml() {
+  if (!state.pushSettingsModalOpen || state.activeTab !== 'home' || !state.currentUserId) return '';
+
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone === true;
+  const needIosPwa = isIos && !isStandalone;
+
+  return `
+    <div onclick="appActions.dismissPushPrompt()" style="font-family: var(--app-font);" class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: 0 28px 70px -24px rgba(0,0,0,0.55);" class="as-sheet-slide-up ios-sheet w-full max-w-[380px] rounded-t-[26px] sm:rounded-[24px] overflow-hidden">
+        <div class="p-5 space-y-4" style="padding-bottom: max(20px, env(safe-area-inset-bottom));">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span style="background: var(--accent-soft); color: var(--accent);" class="w-10 h-10 rounded-[13px] inline-flex items-center justify-center text-[15px] shrink-0">
+                <i class="fa-solid fa-bell"></i>
+              </span>
+              <div class="min-w-0">
+                <h3 class="font-extrabold text-[15px] leading-tight">Bật thông báo lịch show</h3>
+                <p class="text-[11px] mt-0.5" style="color: var(--text-secondary);">Chỉ báo việc liên quan đến bạn, không spam.</p>
+              </div>
+            </div>
+            <button type="button" onclick="appActions.dismissPushPrompt()" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 text-xs inline-flex items-center justify-center cursor-pointer shrink-0">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="rounded-[16px] p-3.5 space-y-2.5 border text-[11.5px]" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-bolt text-[11px] mt-0.5 shrink-0" style="color: var(--accent);"></i>
+              <div><b style="color: var(--text-primary);">Nổ show mới &amp; đổi lịch</b> <span style="color: var(--text-secondary);">— báo ngay khi show có tên bạn.</span></div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-clipboard-list text-[11px] mt-0.5 shrink-0" style="color: var(--accent);"></i>
+              <div><b style="color: var(--text-primary);">Bàn giao &amp; hủy show</b> <span style="color: var(--text-secondary);">— nắm giờ có mặt, địa điểm tức thì.</span></div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-clock text-[11px] mt-0.5 shrink-0" style="color: var(--accent);"></i>
+              <div><b style="color: var(--text-primary);">Điểm danh 07:00 sáng</b> <span style="color: var(--text-secondary);">— gom gọn 1 tin lịch chạy trong ngày.</span></div>
+            </div>
+          </div>
+
+          ${needIosPwa ? `
+            <div class="rounded-[13px] p-3 text-[11px] leading-relaxed border" style="background-color: var(--warning-soft); border-color: var(--border-subtle); color: var(--text-primary);">
+              Trên iPhone, bạn bấm nút <b>Chia sẻ</b> ở Safari → <b>Thêm vào Màn hình chính</b>, rồi mở app từ icon mới để bật thông báo nhé.
+            </div>
+            <button type="button" onclick="appActions.dismissPushPrompt()" style="background: var(--accent-grad);" class="w-full h-10 rounded-[12px] border-0 text-white font-extrabold text-[12.5px] cursor-pointer">
+              Đã hiểu
+            </button>
+          ` : `
+            <div class="space-y-2">
+              <button type="button" onclick="appActions.enableWebPushOneTap()" style="background: var(--accent-grad);" class="w-full h-10 rounded-[12px] border-0 text-white font-extrabold text-[12.5px] cursor-pointer">
+                Bật thông báo ngay
+              </button>
+              <button type="button" onclick="appActions.dismissPushPrompt()" style="background-color: var(--bg-subtle); color: var(--text-secondary);" class="w-full h-9 rounded-[11px] border-0 font-bold text-[11.5px] cursor-pointer">
+                Để sau
+              </button>
+            </div>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
+}
 if (!state._homeBootApplied) {
   state._homeBootApplied = true;
   state.activeTab = 'home';
@@ -5086,6 +5182,7 @@ initAuthListener(
     attachFinanceListeners(state.currentUserId);
     // Nếu máy đã từng cấp quyền thông báo thì tự làm mới token ngầm
     registerWebPushTokenToServer({ silent: true });
+    maybeOpenHomePushPrompt();
   },
   () => {
     detachShowListeners();
