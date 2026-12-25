@@ -49,7 +49,7 @@ const DEFAULT_STUDIO_LOGO = './assets/logo.png';
 const FALLBACK_LOGO_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
 
 // Dán nguyên chuỗi Web Push VAPID Public Key (bắt đầu bằng B...) lấy từ Firebase Console -> Cloud Messaging
-const FCM_VAPID_KEY = 'BCrDlaeYZLgSEZgVpCY1iYlw9WKXrbiF2CvLnaRbc47M-W4cVahAXqp525EYlFufScMM2BVi3cI2OAU76ujd1Ic';
+const FCM_VAPID_KEY = 'DAN_CHUOI_VAPID_KEY_CUA_BAN_VAO_DAY';
 
 /**
  * Đăng ký Service Worker & lưu FCM Token lên Server (/api/push-notify)
