@@ -2,7 +2,7 @@ import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
-const APP_ID = process.env.APP_ID || 'actionsay-studio-2026';
+const DEFAULT_APP_ID = process.env.APP_ID || 'actionsay-studio-2026';
 
 function initAdmin() {
   if (!getApps().length) {
@@ -17,6 +17,51 @@ function escapeCsvCell(val) {
   const s = String(val ?? '');
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
+}
+
+function extractYearFromDateStr(raw) {
+  const s = String(raw || '').trim();
+  const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (iso) return Number(iso[1]);
+  const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (dmy) return Number(dmy[3]);
+  return 0;
+}
+
+function showMatchesYear(sh, targetYear) {
+  if (!sh) return false;
+  if (extractYearFromDateStr(sh.startDate) === targetYear) return true;
+  if (extractYearFromDateStr(sh.endDate) === targetYear) return true;
+  if (Array.isArray(sh.activeDates)) {
+    return sh.activeDates.some(d => extractYearFromDateStr(d) === targetYear);
+  }
+  return false;
+}
+
+/**
+ * Tự dò đúng APP_ID đang chứa shows_master nếu process.env.APP_ID chưa khớp Firestore thật
+ */
+async function resolveShowsMaster(db) {
+  const defaultRef = db.doc(`artifacts/${DEFAULT_APP_ID}/public/data/app_single_doc/shows_master`);
+  const defaultSnap = await defaultRef.get();
+  if (defaultSnap.exists && Array.isArray(defaultSnap.data()?.shows) && defaultSnap.data().shows.length > 0) {
+    return { appId: DEFAULT_APP_ID, masterSnap: defaultSnap };
+  }
+
+  try {
+    const artifactDocs = await db.collection('artifacts').listDocuments();
+    for (const artDoc of artifactDocs) {
+      if (artDoc.id === DEFAULT_APP_ID) continue;
+      const trySnap = await db.doc(`artifacts/${artDoc.id}/public/data/app_single_doc/shows_master`).get();
+      if (trySnap.exists && Array.isArray(trySnap.data()?.shows) && trySnap.data().shows.length > 0) {
+        return { appId: artDoc.id, masterSnap: trySnap };
+      }
+    }
+  } catch (err) {
+    console.warn('AUTO_RESOLVE_APP_ID_WARN:', err?.message || err);
+  }
+
+  return { appId: DEFAULT_APP_ID, masterSnap: defaultSnap };
 }
 
 export default async function handler(req, res) {
@@ -35,22 +80,18 @@ export default async function handler(req, res) {
     }
 
     const { year = new Date().getFullYear(), format = 'json' } = req.body || {};
-    const targetYear = Number(year) || new Date().getFullYear();
+    const targetYear = year === 'all' ? 'all' : (Number(year) || new Date().getFullYear());
 
-    // Đọc song song shows_master và toàn bộ show_finance trong 2 lượt gọi (tránh N+1 timeout)
-    const [masterSnap, finColSnap] = await Promise.all([
-      db.doc(`artifacts/${APP_ID}/public/data/app_single_doc/shows_master`).get(),
-      db.collection(`artifacts/${APP_ID}/public/data/show_finance`).get()
-    ]);
+    const { appId, masterSnap } = await resolveShowsMaster(db);
+    const finColSnap = await db.collection(`artifacts/${appId}/public/data/show_finance`).get();
 
     const allShows = Array.isArray(masterSnap.data()?.shows) ? masterSnap.data().shows : [];
     const finMap = new Map();
     finColSnap.forEach(d => finMap.set(d.id, d.data() || {}));
 
-    const yearShows = allShows.filter(sh => {
-      if (!sh || !sh.startDate) return false;
-      return Number(String(sh.startDate).split('-')[0]) === targetYear;
-    });
+    const yearShows = targetYear === 'all'
+      ? allShows.filter(Boolean)
+      : allShows.filter(sh => showMatchesYear(sh, targetYear));
 
     const rows = [];
     let totalClientPrice = 0;
@@ -69,7 +110,7 @@ export default async function handler(req, res) {
       totalCrewCost += crewCostSum;
 
       rows.push({
-        id: sh.id,
+        id: sh.id || '',
         startDate: sh.startDate || '',
         endDate: sh.endDate || sh.startDate || '',
         location: sh.location || '',
@@ -93,12 +134,15 @@ export default async function handler(req, res) {
         ].map(escapeCsvCell).join(','))
       ];
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('X-Resolved-App-Id', appId);
       return res.status(200).send('\uFEFF' + lines.join('\n'));
     }
 
     return res.status(200).json({
       ok: true,
+      appId,
       year: targetYear,
+      totalShowsInDb: allShows.length,
       count: rows.length,
       summary: {
         totalClientPrice,
