@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bật & Test Push FCM — Action × Say</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-dvh flex items-center justify-center p-4">
+  <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-orange-400">Action × Say · FCM Test</div>
+        <h1 class="text-lg font-black mt-0.5">Bật nhận Push trên máy này</h1>
+      </div>
+      <a href="/" class="px-3 py-1.5 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-200 no-underline">← Về App</a>
+    </div>
+
+    <div id="auth-status" class="rounded-2xl bg-zinc-950 border border-zinc-800 p-3 text-xs text-zinc-300">
+      Đang kiểm tra trạng thái đăng nhập...
+    </div>
+
+    <div class="space-y-1.5">
+      <label class="text-[11px] font-bold text-zinc-400">Web Push VAPID Key (lấy ở Firebase Console → Cloud Messaging)</label>
+      <input
+        id="vapid-input"
+        type="text"
+        placeholder="Dán chuỗi VAPID Public Key (bắt đầu bằng B...)"
+        class="w-full h-10 px-3 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-mono text-zinc-100 focus:outline-none focus:border-orange-500"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <button id="btn-enable-push" type="button" class="h-10 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 text-white text-xs font-extrabold cursor-pointer border-0">
+        1. Bật nhận Push
+      </button>
+      <button id="btn-test-push" type="button" class="h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer border-0">
+        2. Bắn thử Push ngay
+      </button>
+    </div>
+
+    <pre id="log-box" class="rounded-2xl bg-black/70 border border-zinc-800 p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto whitespace-pre-wrap max-h-56">Sẵn sàng. Nếu dùng iPhone: hãy "Thêm vào màn hình chính" rồi mở từ icon ngoài màn hình chính.</pre>
+  </div>
+
+  <script type="module">
+    import { app, db, auth, APP_ID } from './js/config/firebase.js';
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { doc, setDoc, arrayUnion } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js';
+
+    const authEl = document.getElementById('auth-status');
+    const vapidEl = document.getElementById('vapid-input');
+    const logEl = document.getElementById('log-box');
+    const btnEnable = document.getElementById('btn-enable-push');
+    const btnTest = document.getElementById('btn-test-push');
+
+    let currentUser = null;
+
+    try {
+      vapidEl.value = localStorage.getItem('as_fcm_vapid_key') || '';
+    } catch {}
+
+    function writeLog(msg) {
+      logEl.textContent = typeof msg === 'string' ? msg : JSON.stringify(msg, null, 2);
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (!user) {
+        authEl.innerHTML = `<span class="text-amber-400 font-bold">Chưa đăng nhập!</span> Hãy quay về App đăng nhập tài khoản (hoặc Admin) trước rồi mở lại trang này.`;
+        return;
+      }
+      const isAdmin = !String(user.email || '').toLowerCase().endsWith('@actionsay.local');
+      authEl.innerHTML = `
+        <div>Đang đăng nhập: <b class="text-white">${user.email}</b> ${isAdmin ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[10px] font-bold">ADMIN</span>' : ''}</div>
+        <div class="text-[11px] text-zinc-400 mt-0.5">APP_ID hiện tại: <code class="text-emerald-300">${APP_ID}</code></div>
+      `;
+    });
+
+    btnEnable.addEventListener('click', async () => {
+      try {
+        if (!currentUser) throw new Error('Bạn chưa đăng nhập trên App.');
+        const supported = await isSupported();
+        if (!supported || !('Notification' in window) || !('serviceWorker' in navigator)) {
+          throw new Error('Trình duyệt này chưa hỗ trợ Web Push (trên iPhone cần Thêm vào màn hình chính).');
+        }
+
+        const vapidKey = String(vapidEl.value || '').trim();
+        if (!vapidKey) throw new Error('Vui lòng dán Web Push VAPID Key vào ô phía trên.');
+        try { localStorage.setItem('as_fcm_vapid_key', vapidKey); } catch {}
+
+        writeLog('Đang xin quyền thông báo...');
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') throw new Error('Bạn đã từ chối quyền thông báo.');
+
+        writeLog('Đang đăng ký firebase-messaging-sw.js...');
+        const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+        await navigator.serviceWorker.ready;
+
+        const messaging = getMessaging(app);
+        const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: swReg });
+        if (!token) throw new Error('Không lấy được FCM token (kiểm tra lại VAPID Key).');
+
+        const memberId = String(currentUser.email || currentUser.uid).split('@')[0].toLowerCase();
+        const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', 'fcm_tokens', memberId);
+        await setDoc(ref, {
+          memberId,
+          email: currentUser.email || '',
+          tokens: arrayUnion(token),
+          updatedAt: Date.now()
+        }, { merge: true });
+
+        writeLog({
+          ok: true,
+          message: 'Đã lưu FCM Token thành công! Giờ bạn có thể bấm nút 2 để test.',
+          appId: APP_ID,
+          memberId,
+          tokenPreview: token.slice(0, 28) + '...'
+        });
+      } catch (err) {
+        writeLog('LỖI BẬT PUSH: ' + (err?.message || err));
+      }
+    });
+
+    btnTest.addEventListener('click', async () => {
+      try {
+        if (!currentUser) throw new Error('Bạn chưa đăng nhập Admin.');
+        const idToken = await currentUser.getIdToken();
+        writeLog('Đang gọi /api/push-notify...');
+        const resp = await fetch('/api/push-notify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+          },
+          body: JSON.stringify({
+            title: 'Action × Say · Test thành công!',
+            body: 'Thông báo đẩy từ Vercel đã kết nối tới thiết bị của bạn.',
+            url: '/'
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        writeLog(data);
+      } catch (err) {
+        writeLog('LỖI TEST PUSH: ' + (err?.message || err));
+      }
+    });
+  </script>
+</body>
+</html>
