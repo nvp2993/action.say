@@ -2674,8 +2674,27 @@ export function renderHomeTabHtml() {
   // Đồng bộ player nhúng ngoài #app nếu đang bật nhạc
   syncGlobalVinylPlayerDom();
 
+  // Đọc trạng thái Push hiện tại trên máy này để hiển thị chấm trạng thái trên Avatar
+  const pushUiState = (() => {
+    try {
+      const supported = typeof window !== 'undefined' && 'Notification' in window;
+      const perm = supported ? Notification.permission : 'unsupported';
+      const muted = localStorage.getItem('as_push_muted_2026') === '1';
+      const enabledFlag = localStorage.getItem('as_push_enabled_2026') === '1';
+      const isActive = perm === 'granted' && !muted && enabledFlag;
+      return { supported, perm, muted, isActive };
+    } catch {
+      return { supported: false, perm: 'unsupported', muted: false, isActive: false };
+    }
+  })();
+
+  const myDisplayName = (state.officialLegalNames?.[uid] || curProf.fullName || curMem.name || 'Thành viên').toUpperCase();
+  const myJobTitle = String(curProf.title || 'Media Crew').trim() || 'Media Crew';
+  const avatarMenuOpen = Boolean(state.avatarMenuOpen);
+
   return `
     <main
+      onclick="if(state.avatarMenuOpen){appActions.closeAvatarMenu();}"
       onscroll="window.asHandleLandscapeScroll && window.asHandleLandscapeScroll(this)"
       style="font-family: var(--app-font); background-color: var(--bg-canvas); color: var(--text-primary); -webkit-overflow-scrolling: touch;"
       class="as-home-main flex-1 min-h-0 overflow-y-auto custom-scroll px-3 sm:px-5 lg:px-7 tabular-nums"
@@ -2741,18 +2760,92 @@ export function renderHomeTabHtml() {
               <i class="fa-regular fa-bell"></i>
               ${activeHolds.length > 0 ? `<span style="background: var(--accent-grad);" class="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center">${activeHolds.length}</span>` : ''}
             </button>
-            <button
-              type="button"
-              onclick="appActions.openCrewPassModal()"
-              title="Hồ sơ & Thẻ VIP"
-              class="w-8 h-8 rounded-full overflow-hidden shrink-0 cursor-pointer border-0 p-0 font-bold text-[10px] inline-flex items-center justify-center"
-              style="background-color: ${escapeHtml(curMem.bg || '#141416')}; color: ${getContrastTextColor(curMem.bg || '#141416')};"
-            >
-              ${myAvatarSrc
-                ? `<img src="${escapeHtml(myAvatarSrc)}" alt="${escapeHtml(curMem.name)}" class="w-full h-full object-cover block" />`
-                : escapeHtml(getMemberInitials(curMem))
-              }
-            </button>
+
+            <!-- AVATAR GÓC PHẢI & MENU XỔ XUỐNG LIỀN MẠCH 1 KHỐI -->
+            <div class="relative w-8 h-8 shrink-0">
+              <button
+                type="button"
+                onclick="event.stopPropagation(); appActions.toggleAvatarMenu();"
+                title="Hồ sơ & Cài đặt"
+                class="relative w-8 h-8 rounded-full shrink-0 cursor-pointer border-0 p-0 font-bold text-[10px] inline-flex items-center justify-center transition active:scale-95"
+                style="background-color: ${escapeHtml(curMem.bg || '#141416')}; color: ${getContrastTextColor(curMem.bg || '#141416')};"
+              >
+                <span class="w-full h-full rounded-full overflow-hidden inline-flex items-center justify-center">
+                  ${myAvatarSrc
+                    ? `<img src="${escapeHtml(myAvatarSrc)}" alt="${escapeHtml(curMem.name)}" class="w-full h-full object-cover block" />`
+                    : escapeHtml(getMemberInitials(curMem))
+                  }
+                </span>
+                <span
+                  class="w-2.5 h-2.5 rounded-full absolute -bottom-0.5 -right-0.5 border-2"
+                  style="background-color: ${pushUiState.isActive ? 'var(--ok)' : 'var(--text-muted)'}; border-color: var(--bg-canvas);"
+                ></span>
+              </button>
+
+              ${avatarMenuOpen ? `
+                <div
+                  onclick="event.stopPropagation()"
+                  class="as-sheet-slide-up absolute -right-1.5 -top-1.5 z-40 w-[236px] rounded-[20px] p-1.5 shadow-2xl border space-y-1"
+                  style="background-color: var(--bg-elevated); border-color: var(--border-default);"
+                >
+                  <!-- Hàng đầu ôm trọn Avatar góc phải + Tên & Chức danh bên trái -->
+                  <div class="flex items-center justify-between gap-2 pl-2.5 pr-0.5 pt-0.5 pb-2 border-b" style="border-color: var(--border-subtle);">
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[12px] font-extrabold truncate" style="color: var(--text-primary);">${escapeHtml(myDisplayName)}</div>
+                      <div class="text-[10.5px] font-semibold mt-0.5 truncate" style="color: var(--accent);">${escapeHtml(myJobTitle)}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onclick="appActions.closeAvatarMenu()"
+                      title="Đóng menu"
+                      class="relative w-8 h-8 rounded-full shrink-0 cursor-pointer border-0 p-0 font-bold text-[10px] inline-flex items-center justify-center"
+                      style="background-color: ${escapeHtml(curMem.bg || '#141416')}; color: ${getContrastTextColor(curMem.bg || '#141416')}; box-shadow: 0 0 0 2px var(--accent);"
+                    >
+                      <span class="w-full h-full rounded-full overflow-hidden inline-flex items-center justify-center">
+                        ${myAvatarSrc
+                          ? `<img src="${escapeHtml(myAvatarSrc)}" alt="${escapeHtml(curMem.name)}" class="w-full h-full object-cover block" />`
+                          : escapeHtml(getMemberInitials(curMem))
+                        }
+                      </span>
+                      <span
+                        class="w-2.5 h-2.5 rounded-full absolute -bottom-0.5 -right-0.5 border-2"
+                        style="background-color: ${pushUiState.isActive ? 'var(--ok)' : 'var(--text-muted)'}; border-color: var(--bg-elevated);"
+                      ></span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onclick="appActions.closeAvatarMenu(); appActions.openCrewPassModal();"
+                    class="w-full px-2.5 py-2 rounded-[12px] border-0 bg-transparent text-left flex items-center gap-2.5 cursor-pointer transition hover:opacity-80"
+                    style="color: var(--text-primary);"
+                  >
+                    <span class="w-7 h-7 rounded-[9px] inline-flex items-center justify-center text-[11px] shrink-0" style="background-color: var(--accent-soft); color: var(--accent);">
+                      <i class="fa-solid fa-id-card"></i>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-[12px] font-extrabold leading-tight">Hồ sơ</div>
+                      <div class="text-[9.5px]" style="color: var(--text-muted);">Thẻ VIP Pass &amp; VietQR</div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="appActions.openAccountSettingsModal('menu')"
+                    class="w-full px-2.5 py-2 rounded-[12px] border-0 bg-transparent text-left flex items-center gap-2.5 cursor-pointer transition hover:opacity-80"
+                    style="color: var(--text-primary);"
+                  >
+                    <span class="w-7 h-7 rounded-[9px] inline-flex items-center justify-center text-[11px] shrink-0" style="background-color: var(--bg-subtle); color: var(--text-primary);">
+                      <i class="fa-solid fa-gear"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[12px] font-extrabold leading-tight">Cài đặt</div>
+                      <div class="text-[9.5px]" style="color: var(--text-muted);">Thông báo &amp; Sửa hồ sơ</div>
+                    </div>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
           </div>
         </div>
 
