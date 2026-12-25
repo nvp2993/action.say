@@ -375,6 +375,42 @@ async function sendSelfTestWebPush() {
   }
 }
 
+/**
+ * Bắn thông báo đẩy cho ekip liên quan (tự loại trừ người đang thao tác)
+ */
+async function notifyCrewPush({ targetMemberIds = [], title = 'Action × Say', body = '', url = '/' }) {
+  try {
+    const { auth } = await import('./config/firebase.js');
+    const user = auth?.currentUser;
+    if (!user) return;
+    const me = String(state.currentUserId || '').trim().toLowerCase();
+    const targets = [...new Set(
+      (targetMemberIds || [])
+        .map(id => String(id || '').trim().toLowerCase())
+        .filter(id => id && id !== me)
+    )];
+    if (!targets.length || !String(body || '').trim()) return;
+
+    const idToken = await user.getIdToken();
+    await fetch('/api/push-notify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({
+        action: 'notify_crew',
+        targetMemberIds: targets,
+        title,
+        body,
+        url
+      })
+    });
+  } catch (err) {
+    console.warn('CREW_PUSH_WARN:', err);
+  }
+}
+
 function measureTrackedText(ctx, text, tracking = 0) {
   const chars = Array.from(String(text || ''));
   if (!chars.length) return 0;
@@ -1744,6 +1780,7 @@ window.appActions = {
     try {
       let savedShow = null;
       const isEdit = f.mode === 'edit';
+      const prevShow = isEdit ? state.shows.find(s => s && s.id === f.showId) : null;
       const payload = {
         location: loc,
         partner: String(f.partner || '').trim(),
@@ -1786,6 +1823,42 @@ window.appActions = {
       await syncShowsToCloud();
       await logStudioActivity(isEdit ? `Sửa show: ${loc}` : `Nổ show mới: ${loc}`);
 
+      // Bắn Push cho ekip liên quan (chạy ngầm, không chặn UI)
+      const actorName = getMember(state.currentUserId)?.name || 'Thành viên';
+      const smartDate = formatShowDatesSmart({
+        startDate: finalDates[0],
+        endDate: finalDates[finalDates.length - 1],
+        activeDates: finalDates
+      });
+
+      if (!isEdit) {
+        notifyCrewPush({
+          targetMemberIds: payload.memberIds,
+          title: `🔥 Nổ show mới: ${loc}`,
+          body: `${actorName} vừa lên lịch ${smartDate} (${payload.memberIds.length} NS).`
+        });
+      } else if (prevShow) {
+        const prevDatesKey = getShowActiveDates(prevShow).join(',');
+        const nextDatesKey = finalDates.join(',');
+        const prevMembersSet = new Set(prevShow.memberIds || []);
+        const addedMembers = (payload.memberIds || []).filter(mid => !prevMembersSet.has(mid));
+        const dateOrLocChanged = prevDatesKey !== nextDatesKey || String(prevShow.location || '').trim() !== loc;
+
+        if (dateOrLocChanged) {
+          notifyCrewPush({
+            targetMemberIds: payload.memberIds,
+            title: `✏️ Cập nhật show: ${loc}`,
+            body: `${actorName} vừa đổi lịch/địa điểm sang ${smartDate}.`
+          });
+        } else if (addedMembers.length > 0) {
+          notifyCrewPush({
+            targetMemberIds: addedMembers,
+            title: `📌 Bạn vừa được thêm vào show: ${loc}`,
+            body: `${actorName} đã xếp lịch cho bạn ngày ${smartDate}.`
+          });
+        }
+      }
+
       // Chuyển sang màn hình Thành công đẹp mắt ngay trong Modal
       if (state.formModal) {
         state.formModal.saving = false;
@@ -1793,7 +1866,7 @@ window.appActions = {
           isEdit,
           showId: savedShow?.id || '',
           location: loc,
-          dateText: formatShowDatesSmart({ startDate: finalDates[0], endDate: finalDates[finalDates.length - 1], activeDates: finalDates }),
+          dateText: smartDate,
           daysCount: finalDates.length,
           ownerName: getMember(payload.ownerId).name,
           crewCount: payload.memberIds.length + cleanExt.length,
@@ -1825,6 +1898,14 @@ window.appActions = {
     if (sh.isCancelled) sh.cancelReason = prompt('Lý do hủy show:', 'Khách báo hủy') || 'Đã hủy';
     state.detailShowId = null;
     await syncShowsToCloud();
+    if (sh.isCancelled) {
+      const actorName = getMember(state.currentUserId)?.name || 'Thành viên';
+      notifyCrewPush({
+        targetMemberIds: sh.memberIds || [],
+        title: `❌ Hủy show: ${sh.location}`,
+        body: `${actorName} báo hủy lịch ${formatDayMonth(sh.startDate)}${sh.cancelReason ? ` (${sh.cancelReason})` : ''}.`
+      });
+    }
     renderApp();
   },
   async deleteShow(id) {
@@ -4694,7 +4775,7 @@ window.handoverActions = {
     const pre = document.getElementById('ho-preview-pre');
     if (sh && pre) pre.textContent = buildHandoverText(sh, state.handoverModal);
   },
-  async saveAndCopy() {
+async saveAndCopy() {
     const hm = state.handoverModal;
     if (!hm?.showId) return;
     const sh = (state.shows || []).find(s => s && s.id === hm.showId);
@@ -4710,6 +4791,14 @@ window.handoverActions = {
     };
     const txt = buildHandoverText(sh, sh.handoverBrief);
     try { await syncShowsToCloud(); } catch {}
+    if (typeof notifyCrewPush === 'function') {
+      const actorName = getMember(state.currentUserId)?.name || 'Thành viên';
+      notifyCrewPush({
+        targetMemberIds: sh.memberIds || [],
+        title: `📌 Bàn giao show: ${sh.location}`,
+        body: `${actorName} vừa cập nhật bàn giao${sh.handoverBrief.callTime ? ` · Có mặt ${sh.handoverBrief.callTime}` : ''}.`
+      });
+    }
     try {
       await navigator.clipboard.writeText(txt);
       showToast('✅ Đã lưu & copy nội dung bàn giao gửi Zalo!');
