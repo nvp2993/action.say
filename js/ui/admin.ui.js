@@ -1083,9 +1083,9 @@ function renderCrewTabHtml(membersSorted) {
                     <div style="border-color: var(--border-subtle);" class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t">
                       <div class="flex items-center gap-2 flex-wrap">
                         <span style="color: var(--text-muted);" class="inline-flex items-center gap-1 text-[10.5px] font-semibold">
-                          ${ICONS.lock}<span>Bảo mật PIN</span>
+                          ${ICONS.lock}<span>Reset PIN trực tiếp Firebase Auth</span>
                         </span>
-                        <button type="button" onclick="adminProActions.resetMemberPinDefault('${escapeHtml(m.id)}')" style="background-color: var(--warning-soft); color: var(--warning);" class="h-7 px-3 rounded-[8px] border-0 font-bold text-[11px] cursor-pointer transition">Reset PIN về 1234</button>
+                        <button type="button" onclick="adminProActions.resetMemberPinReal('${escapeHtml(m.id)}')" style="background-color: var(--warning-soft); color: var(--warning);" class="h-7 px-3 rounded-[8px] border-0 font-bold text-[11px] cursor-pointer transition">Reset PIN về 1234</button>
                       </div>
                       <button type="button" onclick="window.asSaveMemberWithJoinYear('${escapeHtml(m.id)}')" style="background: var(--accent-grad);" class="h-8 px-4 rounded-[10px] border-0 text-white font-extrabold text-xs cursor-pointer transition">
                         Lưu thay đổi
