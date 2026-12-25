@@ -194,7 +194,7 @@ async function loadQrBitmapIfAvailable(prof, holderName) {
 }
 
 // Dán nguyên chuỗi Web Push VAPID Public Key (bắt đầu bằng B...) lấy từ Firebase Console -> Cloud Messaging
-const FCM_VAPID_KEY = 'DAN_CHUOI_VAPID_KEY_CUA_BAN_VAO_DAY';
+const FCM_VAPID_KEY = 'BCrDlaeYZLgSEZgVpCY1iYlw9WKXrbiF2CvLnaRbc47M-W4cVahAXqp525EY1FufScMM2BVi3cI2OAU76ujd1Ic';
 
 /**
  * Đăng ký Service Worker & lưu FCM Token lên Server (/api/push-notify)
