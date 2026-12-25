@@ -613,66 +613,6 @@ function resolveFormActiveDates(f) {
 }
 
 /**
- * Định dạng khoảng ngày gọn cho Bill/Zalo (fallback an toàn nếu helper ngoài chưa khai báo)
- */
-function formatBillShowDateRange(sh) {
-  if (typeof formatShowDatesSmart === 'function') {
-    return formatShowDatesSmart(sh || {});
-  }
-  const s = String(sh?.startDate || '');
-  const e = String(sh?.endDate || s);
-  if (!s) return '';
-  if (!e || s === e) return formatDayMonth(s);
-  return `${formatDayMonth(s)}–${formatDayMonth(e)}`;
-}
-
-/**
- * Tạo nội dung điểm danh ngày mai để copy gửi Zalo
- */
-function buildZaloTomorrowText() {
-  const dt = new Date();
-  dt.setDate(dt.getDate() + 1);
-  const tomorrowIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-  const shows = getActiveNonCancelledShows().filter(sh => {
-    if (!sh || sh.isHold || sh.isPersonalBusy) return false;
-    return getShowActiveDates(sh).includes(tomorrowIso);
-  });
-  if (!shows.length) return `Điểm danh ngày mai (${formatDayMonth(tomorrowIso)}): Hiện chưa có show chính thức.`;
-  const lines = [`ĐIỂM DANH NGÀY MAI (${formatDayMonth(tomorrowIso)}) · ${shows.length} show`];
-  shows.forEach((sh, i) => {
-    const partner = getVisiblePartnerText(sh);
-    const crew = (sh.memberIds || []).map(mid => getMember(mid).name).join(', ') || 'Chưa phân công';
-    lines.push(`${i + 1}. ${sh.location}${partner ? ` (${partner})` : ''} — ${crew}`);
-  });
-  return lines.join('\n');
-}
-
-/**
- * Modal xem trước & copy danh sách điểm danh ngày mai gửi Zalo
- */
-function renderZaloTomorrowModalHtml() {
-  if (!state.zaloTomorrowModal) return '';
-  const text = buildZaloTomorrowText();
-  return `
-    <div onclick="appActions.closeZaloTomorrowModal()" style="font-family: var(--app-font);" class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
-      <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default);" class="as-sheet-slide-up ios-sheet w-full max-w-md rounded-t-[26px] sm:rounded-[22px] flex flex-col max-h-[85dvh] overflow-hidden text-[12px]">
-        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-5 py-3.5 border-b flex items-center justify-between gap-2 shrink-0">
-          <div class="font-extrabold text-[14px]">Điểm danh ngày mai (Zalo)</div>
-          <button type="button" onclick="appActions.closeZaloTomorrowModal()" style="background-color: var(--bg-surface); color: var(--text-secondary);" class="w-8 h-8 rounded-full border-0 text-xs font-bold cursor-pointer">✕</button>
-        </div>
-        <div class="p-4 overflow-y-auto flex-1">
-          <pre style="background-color: var(--bg-subtle); color: var(--text-primary);" class="p-3.5 rounded-[14px] text-[11.5px] leading-relaxed whitespace-pre-wrap font-sans">${escapeHtml(text)}</pre>
-        </div>
-        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle); padding-bottom: max(12px, env(safe-area-inset-bottom));" class="px-4 pt-3 border-t flex items-center gap-2 shrink-0">
-          <button type="button" onclick="appActions.closeZaloTomorrowModal()" style="background-color: var(--bg-surface); color: var(--text-primary);" class="h-10 px-4 rounded-[12px] border-0 font-bold cursor-pointer">Đóng</button>
-          <button type="button" onclick="appActions.copyZaloTomorrowText()" style="background: var(--accent-grad);" class="flex-1 h-10 rounded-[12px] border-0 text-white font-extrabold cursor-pointer">Copy gửi Zalo</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-/**
  * Tìm danh sách tháng đã khóa sổ trong mảng ngày ISO
  */
 function findLockedMonthLabels(dateList) {
@@ -695,7 +635,7 @@ function renderApp() {
   const root = document.getElementById('app');
   if (!root) return;
 
-  if (typeof applyThemeConfigToDom === 'function') applyThemeConfigToDom();
+  applyThemeConfigToDom();
   syncBroadcastDismissedState();
   state.welcomeSplashVisible = false;
 
@@ -767,7 +707,6 @@ function renderApp() {
     ${renderDayShowsPickerModalHtml()}
     ${renderBusyModalHtml()}
     ${renderHandoverModalHtml()}
-    ${renderAccountSettingsModalHtml()}
     ${renderToastHtml()}
   `;
   if (prevHomeScroll > 0 && state.activeTab === 'home') {
@@ -798,81 +737,14 @@ window.renderApp = renderApp;
 window.state = state;
 
 window.appActions = {
-  toggleAvatarMenu() {
-    state.avatarMenuOpen = !state.avatarMenuOpen;
-    renderApp();
-  },
-  closeAvatarMenu() {
-    if (!state.avatarMenuOpen) return;
-    state.avatarMenuOpen = false;
-    renderApp();
-  },
-  openAccountSettingsModal(view = 'menu') {
-    state.avatarMenuOpen = false;
-    state.accountSettingsModal = { view: view || 'menu' };
-    renderApp();
-  },
-  setAccountSettingsView(view = 'menu') {
-    if (!state.accountSettingsModal) state.accountSettingsModal = { view: 'menu' };
-    state.accountSettingsModal.view = view || 'menu';
-    renderApp();
-  },
-  closeAccountSettingsModal() {
-    state.accountSettingsModal = null;
-    renderApp();
-  },
-  async saveAccountSettingsProfile() {
-    const uid = state.currentUserId;
-    if (!uid) return;
-    const fullName = (document.getElementById('as-set-fullname')?.value || '').trim();
-    const title = (document.getElementById('as-set-title')?.value || '').trim();
-    const phone = (document.getElementById('as-set-phone')?.value || '').trim();
-    const joinYear = String(document.getElementById('as-set-joinyear')?.value || '').replace(/\D/g, '').slice(0, 4);
-    const cccd = (document.getElementById('as-set-cccd')?.value || '').trim();
-    const dob = (document.getElementById('as-set-dob')?.value || '').trim();
-    const bankBin = document.getElementById('as-set-bank-bin')?.value || '970436';
-    const bankAcc = (document.getElementById('as-set-bank-acc')?.value || '').replace(/\s+/g, '');
-
-    const curProf = state.memberProfiles?.[uid] || {};
-    await saveMyProfileToCloud(uid, {
-      ...curProf,
-      fullName,
-      title,
-      phone,
-      joinYear,
-      cccd,
-      dob,
-      bankBin,
-      bankAcc
-    });
-
-    // Đồng bộ Năm vào team vào state.members và localStorage để VIP Card hiện ngay MEMBER SINCE
-    const mem = (state.members || []).find(m => m && m.id === uid);
-    if (mem) {
-      if (joinYear) mem.joinYear = joinYear;
-      else delete mem.joinYear;
-    }
-    try {
-      const savedMap = JSON.parse(localStorage.getItem('as_member_join_years_2026') || '{}') || {};
-      if (joinYear) savedMap[uid] = joinYear;
-      else delete savedMap[uid];
-      localStorage.setItem('as_member_join_years_2026', JSON.stringify(savedMap));
-    } catch {}
-
-    if (fullName) {
-      state.officialLegalNames = { ...(state.officialLegalNames || {}), [uid]: fullName.toUpperCase() };
-      await saveOfficialLegalName(uid, fullName.toUpperCase());
-    }
-
-    state.accountSettingsModal = null;
-    renderApp();
-    showToast('✅ Đã lưu hồ sơ lên Cloud!');
-  },
   openPushSettingsModal() {
-    this.openAccountSettingsModal('notifications');
+    state.pushSettingsModalOpen = true;
+    renderApp();
   },
   closePushSettingsModal() {
-    this.closeAccountSettingsModal();
+    state.pushSettingsModalOpen = false;
+    try { localStorage.setItem('as_push_prompt_dismissed_2026', '1'); } catch {}
+    renderApp();
   },
   async toggleWebPushOnThisDevice() {
     const isMuted = (() => {
@@ -1828,9 +1700,8 @@ window.appActions = {
   toggleVipInfoHidden() { state.vipInfoHidden = !state.vipInfoHidden; localStorage.setItem('as_vip_info_hidden', state.vipInfoHidden ? '1' : '0'); renderApp(); },
   async saveMyMemberProfile() {
     const fullName = document.getElementById('prof-fullname')?.value.trim() || '';
-    const curProf = state.memberProfiles?.[state.currentUserId] || {};
     await saveMyProfileToCloud(state.currentUserId, {
-      ...curProf,
+      ...state.memberProfiles[state.currentUserId],
       fullName,
       cccd: document.getElementById('prof-cccd')?.value.trim() || '',
       dob: document.getElementById('prof-dob')?.value.trim() || '',
@@ -4663,248 +4534,16 @@ window.handoverActions = {
   }
 };
 
-/**
- * Modal Cài đặt tài khoản (tách riêng 2 màn: Thông báo & Chỉnh sửa hồ sơ có Năm vào team)
- */
-function renderAccountSettingsModalHtml() {
-  const modal = state.accountSettingsModal;
-  if (!modal) return '';
-
-  const uid = state.currentUserId;
-  const curMem = getMember(uid) || { id: uid, name: 'Thành viên' };
-  const prof = state.memberProfiles?.[uid] || {};
-  const view = modal.view || 'menu';
-
-  const savedJoinYear = (() => {
-    try {
-      const map = JSON.parse(localStorage.getItem('as_member_join_years_2026') || '{}') || {};
-      return map[uid] || '';
-    } catch {
-      return '';
-    }
-  })();
-
-  const fullName = state.officialLegalNames?.[uid] || prof.fullName || curMem.name || '';
-  const joinYear = String(prof.joinYear || curMem.joinYear || savedJoinYear || '').replace(/\D/g, '').slice(0, 4);
-  const currentYear = new Date().getFullYear();
-
-  const pushState = (() => {
-    try {
-      const supported = typeof window !== 'undefined' && 'Notification' in window;
-      const perm = supported ? Notification.permission : 'unsupported';
-      const muted = localStorage.getItem('as_push_muted_2026') === '1';
-      const enabledFlag = localStorage.getItem('as_push_enabled_2026') === '1';
-      return {
-        isOn: perm === 'granted' && !muted && enabledFlag,
-        isBlocked: perm === 'denied'
-      };
-    } catch {
-      return { isOn: false, isBlocked: false };
-    }
-  })();
-
-  const BANKS = [
-    ['970436', 'Vietcombank'],
-    ['970407', 'Techcombank'],
-    ['970422', 'MB Bank'],
-    ['970416', 'ACB'],
-    ['970418', 'BIDV'],
-    ['970415', 'VietinBank'],
-    ['970432', 'VPBank'],
-    ['970423', 'TPBank'],
-    ['970403', 'Sacombank'],
-    ['970405', 'Agribank'],
-    ['970441', 'VIB'],
-    ['970437', 'HDBank'],
-    ['970426', 'MSB'],
-    ['970448', 'OCB'],
-    ['970431', 'Eximbank'],
-    ['970443', 'SHB'],
-    ['970454', 'Timo / BVBank']
-  ];
-  const activeBankBin = String(prof.bankBin || '970436');
-
-  const headerTitle = view === 'notifications'
-    ? 'Thông báo'
-    : view === 'edit_profile'
-      ? 'Chỉnh sửa hồ sơ'
-      : 'Cài đặt';
-
-  return `
-    <div onclick="appActions.closeAccountSettingsModal()" style="font-family: var(--app-font);" class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
-      <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: 0 28px 70px -24px rgba(0,0,0,0.55);" class="as-sheet-slide-up ios-sheet w-full max-w-[390px] max-h-[88dvh] rounded-t-[26px] sm:rounded-[24px] flex flex-col overflow-hidden">
-        <!-- Header -->
-        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-4 py-3.5 border-b flex items-center justify-between gap-2 shrink-0">
-          <div class="flex items-center gap-2 min-w-0">
-            ${view !== 'menu' ? `
-              <button type="button" onclick="appActions.setAccountSettingsView('menu')" style="background-color: var(--bg-surface); color: var(--text-primary);" class="w-7 h-7 rounded-full border-0 text-xs inline-flex items-center justify-center cursor-pointer shrink-0">
-                <i class="fa-solid fa-arrow-left"></i>
-              </button>
-            ` : ''}
-            <div class="font-extrabold text-[14.5px] truncate">${headerTitle}</div>
-          </div>
-          <button type="button" onclick="appActions.closeAccountSettingsModal()" style="background-color: var(--bg-surface); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 text-xs inline-flex items-center justify-center cursor-pointer shrink-0">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-
-        <div class="p-4 overflow-y-auto custom-scroll flex-1 min-h-0" style="padding-bottom: max(16px, env(safe-area-inset-bottom));">
-          ${view === 'menu' ? `
-            <!-- DANH MỤC CÀI ĐẶT TÁCH BIỆT -->
-            <div class="space-y-2.5">
-              <button
-                type="button"
-                onclick="appActions.setAccountSettingsView('notifications')"
-                style="background-color: var(--bg-subtle); color: var(--text-primary); border-color: var(--border-subtle);"
-                class="w-full p-3.5 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer transition hover:opacity-90"
-              >
-                <div class="flex items-center gap-3 min-w-0">
-                  <span style="background: ${pushState.isOn ? 'var(--ok-soft)' : 'var(--accent-soft)'}; color: ${pushState.isOn ? 'var(--ok)' : 'var(--accent)'};" class="w-9 h-9 rounded-[11px] inline-flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid ${pushState.isOn ? 'fa-bell' : 'fa-bell-slash'}"></i>
-                  </span>
-                  <div class="min-w-0">
-                    <div class="font-extrabold text-[13px] leading-tight">Thông báo</div>
-                    <div class="text-[10.5px] font-semibold mt-0.5" style="color: ${pushState.isOn ? 'var(--ok)' : pushState.isBlocked ? 'var(--danger)' : 'var(--text-muted)'};">
-                      ${pushState.isOn ? '● Đang bật trên máy này' : pushState.isBlocked ? 'Đang bị chặn bởi trình duyệt' : 'Đang tắt'}
-                    </div>
-                  </div>
-                </div>
-                <i class="fa-solid fa-chevron-right text-[11px]" style="color: var(--text-muted);"></i>
-              </button>
-
-              <button
-                type="button"
-                onclick="appActions.setAccountSettingsView('edit_profile')"
-                style="background-color: var(--bg-subtle); color: var(--text-primary); border-color: var(--border-subtle);"
-                class="w-full p-3.5 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer transition hover:opacity-90"
-              >
-                <div class="flex items-center gap-3 min-w-0">
-                  <span style="background-color: var(--bg-surface); color: var(--text-primary);" class="w-9 h-9 rounded-[11px] inline-flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid fa-user-pen"></i>
-                  </span>
-                  <div class="min-w-0">
-                    <div class="font-extrabold text-[13px] leading-tight">Chỉnh sửa hồ sơ</div>
-                    <div class="text-[10.5px] mt-0.5 truncate" style="color: var(--text-muted);">
-                      Họ tên, chức danh, năm vào team, VietQR
-                    </div>
-                  </div>
-                </div>
-                <i class="fa-solid fa-chevron-right text-[11px]" style="color: var(--text-muted);"></i>
-              </button>
-            </div>
-          ` : view === 'notifications' ? `
-            <!-- MÀN RIÊNG 1: THÔNG BÁO ĐẨY -->
-            <div class="rounded-[18px] p-3.5 space-y-3 border" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span style="background: ${pushState.isOn ? 'var(--ok-soft)' : 'var(--accent-soft)'}; color: ${pushState.isOn ? 'var(--ok)' : 'var(--accent)'};" class="w-9 h-9 rounded-[11px] inline-flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid ${pushState.isOn ? 'fa-bell' : 'fa-bell-slash'}"></i>
-                  </span>
-                  <div class="min-w-0">
-                    <div class="font-extrabold text-[13px] leading-tight">Thông báo đẩy</div>
-                    <div class="text-[10.5px] font-semibold mt-0.5" style="color: ${pushState.isOn ? 'var(--ok)' : pushState.isBlocked ? 'var(--danger)' : 'var(--text-muted)'};">
-                      ${pushState.isOn ? '● Đang bật trên máy này' : pushState.isBlocked ? 'Đang bị chặn bởi trình duyệt' : 'Đang tắt trên máy này'}
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onclick="appActions.toggleWebPushOnThisDevice()"
-                  aria-label="Bật tắt thông báo"
-                  class="w-12 h-7 rounded-full p-0.5 border-0 cursor-pointer transition-colors shrink-0 flex items-center"
-                  style="background: ${pushState.isOn ? 'var(--ok)' : 'var(--border-default)'}; justify-content: ${pushState.isOn ? 'flex-end' : 'flex-start'};"
-                >
-                  <span class="w-6 h-6 rounded-full bg-white shadow block"></span>
-                </button>
-              </div>
-
-              <div class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
-                Nhận thông báo khi nổ show mới, nhắc giữ lịch sát ngày và điểm danh 07:00 sáng kể cả khi tắt app.
-                ${pushState.isBlocked ? `<div class="mt-1.5 font-bold" style="color: var(--danger);">Trình duyệt đang chặn: hãy mở quyền trong Cài đặt web / iOS rồi gạt bật lại.</div>` : ''}
-              </div>
-
-              ${pushState.isOn ? `
-                <button
-                  type="button"
-                  onclick="appActions.testWebPushSelf()"
-                  style="background-color: var(--bg-surface); color: var(--ok);"
-                  class="w-full h-9 rounded-[10px] border-0 text-[11.5px] font-extrabold cursor-pointer"
-                >Bắn thử thông báo về máy này</button>
-              ` : ''}
-            </div>
-          ` : `
-            <!-- MÀN RIÊNG 2: CHỈNH SỬA HỒ SƠ -->
-            <div class="space-y-3 text-[11.5px]">
-              <div>
-                <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Họ tên đầy đủ (CCCD)</label>
-                <input id="as-set-fullname" type="text" value="${escapeHtml(fullName)}" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-bold text-[12px] uppercase focus:outline-none" />
-              </div>
-
-              <div>
-                <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Chức danh</label>
-                <input id="as-set-title" type="text" value="${escapeHtml(prof.title || '')}" placeholder="VD: Camera & Flycam" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Số điện thoại</label>
-                  <input id="as-set-phone" type="tel" value="${escapeHtml(prof.phone || '')}" placeholder="09xx xxx xxx" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--accent);">Năm vào team</label>
-                  <input id="as-set-joinyear" type="number" min="2015" max="${currentYear + 1}" value="${escapeHtml(joinYear)}" placeholder="VD: 2022" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-extrabold text-[12px] focus:outline-none" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Số CCCD</label>
-                  <input id="as-set-cccd" type="text" value="${escapeHtml(prof.cccd || '')}" placeholder="12 số CCCD" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Ngày sinh</label>
-                  <input id="as-set-dob" type="text" value="${escapeHtml(prof.dob || '')}" placeholder="DD/MM/YYYY" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Ngân hàng (VietQR)</label>
-                  <select id="as-set-bank-bin" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-2.5 rounded-[10px] border-0 font-semibold text-[11.5px] focus:outline-none">
-                    ${BANKS.map(([bin, name]) => `<option value="${bin}" ${activeBankBin === bin ? 'selected' : ''}>${name}</option>`).join('')}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Số tài khoản</label>
-                  <input id="as-set-bank-acc" type="text" value="${escapeHtml(prof.bankAcc || '')}" placeholder="Số tài khoản" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onclick="appActions.saveAccountSettingsProfile()"
-                style="background: var(--accent-grad);"
-                class="w-full h-10 rounded-[12px] border-0 text-white font-extrabold text-[12.5px] cursor-pointer mt-1"
-              >Lưu hồ sơ</button>
-            </div>
-          `}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
 if (!state._homeBootApplied) {
   state._homeBootApplied = true;
   state.activeTab = 'home';
 }
 
-if (typeof applyThemeConfigToDom === 'function') applyThemeConfigToDom();
+applyThemeConfigToDom();
 initPullToRefresh();
 initAuthListener(
   () => {
-    if (typeof applyThemeConfigToDom === 'function') applyThemeConfigToDom();
+    applyThemeConfigToDom();
     attachShowListeners();
     attachFinanceListeners(state.currentUserId);
     // Nếu máy đã từng cấp quyền thông báo thì tự làm mới token ngầm
