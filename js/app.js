@@ -889,6 +889,7 @@ function renderApp() {
     ${renderBusyModalHtml()}
     ${renderHandoverModalHtml()}
     ${renderAccountSettingsModalHtml()}
+    ${renderPushPromptModalHtml()}
     ${renderToastHtml()}
   `;
   if (prevHomeScroll > 0 && state.activeTab === 'home') {
