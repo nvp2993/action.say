@@ -28,9 +28,16 @@ export default async function handler(req, res) {
     const isAdmin = Boolean(callerEmail && !callerEmail.endsWith('@actionsay.local'));
     const callerMemberId = String(callerEmail.split('@')[0] || decoded.uid || '').trim().toLowerCase();
 
-    const { action = 'send', token = '', targetMemberIds = [], title = 'Action × Say', body = '', url = '/' } = req.body || {};
+    const {
+      action = 'send',
+      token = '',
+      targetMemberIds = [],
+      title = 'Action × Say',
+      body = '',
+      url = '/'
+    } = req.body || {};
 
-    // 1. Cho phép mọi nhân sự đã đăng nhập lưu FCM token qua Server (không bị chặn Firestore Rules)
+    // 1. Lưu FCM token qua Server
     if (action === 'register_token') {
       const cleanToken = String(token || '').trim();
       if (!cleanToken) return res.status(400).json({ error: 'Thiếu FCM token.' });
@@ -54,27 +61,49 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2. Nếu không phải Admin, chỉ cho phép action = 'test_self' (tự bắn thử về đúng máy mình)
+    // 2. Phân quyền: Admin được bắn toàn bộ; mọi thành viên đều được tự test và báo ekip liên quan
     const isSelfTest = action === 'test_self';
-    if (!isAdmin && !isSelfTest) {
+    const isCrewNotify = action === 'notify_crew';
+    if (!isAdmin && !isSelfTest && !isCrewNotify) {
       return res.status(403).json({ error: 'Chỉ tài khoản Admin mới có quyền bắn Push toàn ekip.' });
     }
 
     const cleanBody = String(body || '').trim();
     if (!cleanBody) return res.status(400).json({ error: 'Thiếu nội dung thông báo.' });
 
-    const tokensSnap = await db.collection(`artifacts/${APP_ID}/public/data/fcm_tokens`).get();
-    const effectiveTargets = isSelfTest
-      ? [callerMemberId]
-      : (Array.isArray(targetMemberIds) && targetMemberIds.length > 0 ? targetMemberIds.map(String) : null);
+    let effectiveTargets = null;
+    if (isSelfTest) {
+      effectiveTargets = [callerMemberId];
+    } else if (isCrewNotify) {
+      const normalizedTargets = Array.isArray(targetMemberIds)
+        ? targetMemberIds
+            .map(id => String(id || '').trim().toLowerCase())
+            .filter(id => id && id !== callerMemberId)
+        : [];
+      effectiveTargets = [...new Set(normalizedTargets)];
+      if (!effectiveTargets.length) {
+        return res.status(200).json({
+          ok: true,
+          sent: 0,
+          failed: 0,
+          reason: 'Không có nhân sự liên quan khác để gửi thông báo.'
+        });
+      }
+    } else if (Array.isArray(targetMemberIds) && targetMemberIds.length > 0) {
+      effectiveTargets = [...new Set(
+        targetMemberIds.map(id => String(id || '').trim().toLowerCase()).filter(Boolean)
+      )];
+    }
+
     const targetSet = effectiveTargets ? new Set(effectiveTargets) : null;
+    const tokensSnap = await db.collection(`artifacts/${APP_ID}/public/data/fcm_tokens`).get();
 
     const tokens = [];
     const docRefsByToken = new Map();
 
     tokensSnap.forEach(docSnap => {
       const data = docSnap.data() || {};
-      const mid = String(data.memberId || docSnap.id || '');
+      const mid = String(data.memberId || docSnap.id || '').trim().toLowerCase();
       if (targetSet && !targetSet.has(mid)) return;
       const list = Array.isArray(data.tokens) ? data.tokens : (data.token ? [data.token] : []);
       list.forEach(t => {
@@ -101,7 +130,6 @@ export default async function handler(req, res) {
       }
     });
 
-    // Chỉ gỡ đúng token hỏng bằng FieldValue.arrayRemove (không làm mất token thiết bị khác)
     const invalidTokens = [];
     response.responses.forEach((r, idx) => {
       if (!r.success) {
