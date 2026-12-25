@@ -1,6 +1,6 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 
 const APP_ID = process.env.APP_ID || 'actionsay-studio-2026';
@@ -24,12 +24,15 @@ export default async function handler(req, res) {
     if (!idToken) return res.status(401).json({ error: 'Thiếu token xác thực.' });
 
     const decoded = await adminAuth.verifyIdToken(idToken);
-    const { targetMemberIds = [], title = 'Action × Say', body = '', url = '/' } = req.body || {};
+    const callerEmail = String(decoded.email || '').toLowerCase();
+    if (!callerEmail || callerEmail.endsWith('@actionsay.local')) {
+      return res.status(403).json({ error: 'Chỉ tài khoản Admin mới có quyền bắn Push thông báo.' });
+    }
 
+    const { targetMemberIds = [], title = 'Action × Say', body = '', url = '/' } = req.body || {};
     const cleanBody = String(body || '').trim();
     if (!cleanBody) return res.status(400).json({ error: 'Thiếu nội dung thông báo.' });
 
-    // Đọc danh sách FCM token đã lưu theo memberId trên Firestore
     const tokensSnap = await db.collection(`artifacts/${APP_ID}/public/data/fcm_tokens`).get();
     const targetSet = Array.isArray(targetMemberIds) && targetMemberIds.length > 0
       ? new Set(targetMemberIds.map(String))
@@ -67,7 +70,7 @@ export default async function handler(req, res) {
       }
     });
 
-    // Tự động dọn các token hết hạn / không còn hợp lệ
+    // Chỉ gỡ đúng token hỏng bằng FieldValue.arrayRemove (không làm mất token thiết bị khác)
     const invalidTokens = [];
     response.responses.forEach((r, idx) => {
       if (!r.success) {
@@ -82,14 +85,17 @@ export default async function handler(req, res) {
       const ref = docRefsByToken.get(tk);
       if (ref) {
         try {
-          await ref.set({ tokens: [], updatedAt: Date.now() }, { merge: true });
+          await ref.update({
+            tokens: FieldValue.arrayRemove(tk),
+            updatedAt: Date.now()
+          });
         } catch {}
       }
     }
 
     return res.status(200).json({
       ok: true,
-      actor: String(decoded.email || '').toLowerCase(),
+      actor: callerEmail,
       sent: response.successCount,
       failed: response.failureCount,
       cleanedInvalidTokens: invalidTokens.length
