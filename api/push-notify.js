@@ -3,7 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 
-const APP_ID = process.env.APP_ID || 'actionsay-studio-2026';
+const APP_ID = process.env.APP_ID || 'action-say-media-2026';
 
 function initAdmin() {
   if (!getApps().length) {
@@ -25,18 +25,49 @@ export default async function handler(req, res) {
 
     const decoded = await adminAuth.verifyIdToken(idToken);
     const callerEmail = String(decoded.email || '').toLowerCase();
-    if (!callerEmail || callerEmail.endsWith('@actionsay.local')) {
-      return res.status(403).json({ error: 'Chỉ tài khoản Admin mới có quyền bắn Push thông báo.' });
+    const isAdmin = Boolean(callerEmail && !callerEmail.endsWith('@actionsay.local'));
+    const callerMemberId = String(callerEmail.split('@')[0] || decoded.uid || '').trim().toLowerCase();
+
+    const { action = 'send', token = '', targetMemberIds = [], title = 'Action × Say', body = '', url = '/' } = req.body || {};
+
+    // 1. Cho phép mọi nhân sự đã đăng nhập lưu FCM token qua Server (không bị chặn Firestore Rules)
+    if (action === 'register_token') {
+      const cleanToken = String(token || '').trim();
+      if (!cleanToken) return res.status(400).json({ error: 'Thiếu FCM token.' });
+      if (!callerMemberId) return res.status(400).json({ error: 'Không xác định được memberId.' });
+
+      await db
+        .collection(`artifacts/${APP_ID}/public/data/fcm_tokens`)
+        .doc(callerMemberId)
+        .set({
+          memberId: callerMemberId,
+          email: callerEmail,
+          tokens: FieldValue.arrayUnion(cleanToken),
+          updatedAt: Date.now()
+        }, { merge: true });
+
+      return res.status(200).json({
+        ok: true,
+        action: 'register_token',
+        appId: APP_ID,
+        memberId: callerMemberId
+      });
     }
 
-    const { targetMemberIds = [], title = 'Action × Say', body = '', url = '/' } = req.body || {};
+    // 2. Nếu không phải Admin, chỉ cho phép action = 'test_self' (tự bắn thử về đúng máy mình)
+    const isSelfTest = action === 'test_self';
+    if (!isAdmin && !isSelfTest) {
+      return res.status(403).json({ error: 'Chỉ tài khoản Admin mới có quyền bắn Push toàn ekip.' });
+    }
+
     const cleanBody = String(body || '').trim();
     if (!cleanBody) return res.status(400).json({ error: 'Thiếu nội dung thông báo.' });
 
     const tokensSnap = await db.collection(`artifacts/${APP_ID}/public/data/fcm_tokens`).get();
-    const targetSet = Array.isArray(targetMemberIds) && targetMemberIds.length > 0
-      ? new Set(targetMemberIds.map(String))
-      : null;
+    const effectiveTargets = isSelfTest
+      ? [callerMemberId]
+      : (Array.isArray(targetMemberIds) && targetMemberIds.length > 0 ? targetMemberIds.map(String) : null);
+    const targetSet = effectiveTargets ? new Set(effectiveTargets) : null;
 
     const tokens = [];
     const docRefsByToken = new Map();
