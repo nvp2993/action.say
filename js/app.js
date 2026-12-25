@@ -885,12 +885,14 @@ window.state = state;
 window.appActions = {
   toggleAvatarMenu() {
     state.avatarMenuOpen = !state.avatarMenuOpen;
-    renderApp();
+    if (typeof renderApp === 'function') renderApp();
+    else if (typeof window.renderApp === 'function') window.renderApp();
   },
   closeAvatarMenu() {
     if (!state.avatarMenuOpen) return;
     state.avatarMenuOpen = false;
-    renderApp();
+    if (typeof renderApp === 'function') renderApp();
+    else if (typeof window.renderApp === 'function') window.renderApp();
   },
   openAccountSettingsModal(view = 'menu') {
     state.avatarMenuOpen = false;
