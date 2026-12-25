@@ -404,8 +404,13 @@ export function renderDebtTabHtml() {
 
   // Tính công nợ cộng dồn từ các tháng trước trong cùng năm
   const prevCarryByBoss = new Map();
+  const customCtpList = Array.isArray(state.ctpCustomShows) ? state.ctpCustomShows : [];
+  const combinedDebtSource = [
+    ...(Array.isArray(state.shows) ? state.shows : []),
+    ...customCtpList
+  ];
   if (!state.ownerAllMonths && Number(state.ownerMonth) > 1) {
-    (state.shows || []).forEach(sh => {
+    combinedDebtSource.forEach(sh => {
       if (!sh || sh.isCancelled || sh.isPersonalBusy || !sh.startDate) return;
       if (sh.ownerId !== uid && !(sh.memberIds || []).includes(uid)) return;
       const [y, m] = sh.startDate.split('-').map(Number);
@@ -444,8 +449,8 @@ export function renderDebtTabHtml() {
     });
   }
 
-  // Lấy toàn bộ show user tham gia (chủ show hoặc ekip) trong kỳ
-  const allInvolved = (state.shows || []).filter(sh => {
+  // Lấy toàn bộ show user tham gia (chủ show hoặc ekip, gồm cả show ngoài lịch CTP) trong kỳ
+  const allInvolved = combinedDebtSource.filter(sh => {
     if (!sh || sh.isCancelled || sh.isPersonalBusy || !sh.startDate) return false;
     if (sh.ownerId !== uid && !(sh.memberIds || []).includes(uid)) return false;
     const [y, m] = sh.startDate.split('-').map(Number);
