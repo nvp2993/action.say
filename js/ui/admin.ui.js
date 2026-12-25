@@ -1081,11 +1081,14 @@ function renderCrewTabHtml(membersSorted) {
                     </div>
 
                     <div style="border-color: var(--border-subtle);" class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t">
-                      <div class="flex items-center gap-2 flex-wrap">
+                      <div class="flex items-center gap-1.5 flex-wrap">
                         <span style="color: var(--text-muted);" class="inline-flex items-center gap-1 text-[10.5px] font-semibold">
-                          ${ICONS.lock}<span>Reset PIN trực tiếp Firebase Auth</span>
+                          ${ICONS.lock}<span>Firebase Auth</span>
                         </span>
-                        <button type="button" onclick="adminProActions.resetMemberPinReal('${escapeHtml(m.id)}')" style="background-color: var(--warning-soft); color: var(--warning);" class="h-7 px-3 rounded-[8px] border-0 font-bold text-[11px] cursor-pointer transition">Reset PIN về 1234</button>
+                        <button type="button" onclick="adminProActions.resetMemberPinReal('${escapeHtml(m.id)}')" style="background-color: var(--warning-soft); color: var(--warning);" class="h-7 px-2.5 rounded-[8px] border-0 font-bold text-[11px] cursor-pointer transition">Reset PIN 1234</button>
+                        <button type="button" onclick="adminProActions.manageMemberAuth('${escapeHtml(m.id)}', 'create')" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-7 px-2.5 rounded-[8px] border-0 font-bold text-[11px] cursor-pointer transition">Tạo Auth</button>
+                        <button type="button" onclick="adminProActions.manageMemberAuth('${escapeHtml(m.id)}', 'disable')" style="background-color: var(--danger-soft); color: var(--danger);" class="h-7 px-2.5 rounded-[8px] border-0 font-bold text-[11px] cursor-pointer transition">Khóa</button>
+                        <button type="button" onclick="adminProActions.manageMemberAuth('${escapeHtml(m.id)}', 'enable')" style="background-color: var(--ok-soft); color: var(--ok);" class="h-7 px-2.5 rounded-[8px] border-0 font-bold text-[11px] cursor-pointer transition">Mở khóa</button>
                       </div>
                       <button type="button" onclick="window.asSaveMemberWithJoinYear('${escapeHtml(m.id)}')" style="background: var(--accent-grad);" class="h-8 px-4 rounded-[10px] border-0 text-white font-extrabold text-xs cursor-pointer transition">
                         Lưu thay đổi
@@ -1396,17 +1399,27 @@ function renderSystemTabHtml() {
         </div>
 
         <div style="background-color: var(--bg-surface); border-color: var(--border-subtle); box-shadow: var(--shadow-card);" class="rounded-[20px] p-4 sm:p-5 border space-y-3">
-          ${renderSectionHeadingHtml('Thông báo ghim đầu App', `
-            <span style="${bc.enabled ? 'background-color: var(--accent-soft); color: var(--accent);' : 'background-color: var(--bg-subtle); color: var(--text-muted);'}" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">${bc.enabled ? 'ĐANG PHÁT' : 'ĐANG TẮT'}</span>
-          `)}
-          <input id="adm-broadcast-inp" type="text" value="${escapeHtml(bc.text || '')}" placeholder="VD: Chốt bill CTP tháng trước ngày 03..." style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[11px] border-0 font-semibold text-xs focus:outline-none" />
-          <div class="flex gap-2">
-            <button type="button" onclick="adminProActions.publishBroadcast()" style="background: var(--accent-grad);" class="flex-1 h-9 rounded-[11px] border-0 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition">
-              ${ICONS.bell}<span>Lưu &amp; phát ngay</span>
-            </button>
-            ${bc.enabled ? `<button type="button" onclick="adminProActions.disableBroadcast()" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-9 px-3.5 rounded-[11px] border-0 font-bold text-xs cursor-pointer transition">Tắt</button>` : ''}
-          </div>
+        ${renderSectionHeadingHtml('Công cụ Server API (Vercel · firebase-admin)', `
+          <span style="background-color: var(--ok-soft); color: var(--ok);" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold">8 API sẵn sàng</span>
+        `)}
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+          <button type="button" onclick="adminProActions.createSnapshotBackup('manual_system_tab')" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-9 px-3 rounded-[11px] border-0 font-bold text-[11.5px] cursor-pointer transition">Chụp Snapshot</button>
+          <button type="button" onclick="adminProActions.runReconcileFinance()" style="background-color: var(--warning-soft); color: var(--warning);" class="h-9 px-3 rounded-[11px] border-0 font-extrabold text-[11.5px] cursor-pointer transition">Quét lệch dữ liệu</button>
+          <button type="button" onclick="adminProActions.exportServerReport('csv')" style="background-color: var(--ok-soft); color: var(--ok);" class="h-9 px-3 rounded-[11px] border-0 font-extrabold text-[11.5px] cursor-pointer transition">Xuất báo cáo CSV</button>
+          <button type="button" onclick="adminProActions.runArchiveYear(true)" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-9 px-3 rounded-[11px] border-0 font-bold text-[11.5px] cursor-pointer transition">Lưu trữ năm (Xem trước)</button>
+          <button type="button" onclick="adminProActions.testMorningBriefCron()" style="background-color: var(--accent-soft); color: var(--accent);" class="h-9 px-3 rounded-[11px] border-0 font-extrabold text-[11.5px] cursor-pointer transition">Chạy thử Cron 07:00</button>
+          <button type="button" onclick="adminProActions.sendTestPushNotify()" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="h-9 px-3 rounded-[11px] border-0 font-bold text-[11.5px] cursor-pointer transition">Bắn thử Push FCM</button>
+          <button type="button" onclick="adminProActions.logSecurityAudit()" style="background-color: var(--danger-soft); color: var(--danger);" class="h-9 px-3 rounded-[11px] border-0 font-bold text-[11.5px] cursor-pointer transition">Ghi Audit bảo mật</button>
         </div>
+        ${state.adminApiResult ? `
+          <div style="background-color: var(--hero-bg); color: ${state.adminApiResult.isError ? '#fca5a5' : '#86efac'};" class="rounded-[13px] p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-[10.5px] font-bold">
+              <span style="color: #fb923c;">${escapeHtml(state.adminApiResult.title)} · ${escapeHtml(state.adminApiResult.at)}</span>
+              <button type="button" onclick="state.adminApiResult = null; adminProActions.setAdminTab('system');" style="color: #a1a1aa;" class="bg-transparent border-0 text-[10.5px] font-bold cursor-pointer">Đóng</button>
+            </div>
+            <pre class="m-0 text-[10.5px] leading-relaxed font-mono overflow-x-auto max-h-48 custom-scroll whitespace-pre-wrap">${escapeHtml(state.adminApiResult.body)}</pre>
+          </div>
+        ` : ''}
       </div>
 
       <div style="background-color: var(--bg-surface); border-color: var(--border-subtle); box-shadow: var(--shadow-card);" class="rounded-[20px] p-4 sm:p-5 border space-y-2.5">
