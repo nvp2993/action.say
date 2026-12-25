@@ -234,7 +234,7 @@ async function registerWebPushTokenToServer({ silent = false } = {}) {
       return false;
     }
 
-    const [{ app, auth }, msgMod] = await Promise.all([
+    const [{ app, auth, APP_ID }, msgMod] = await Promise.all([
       import('./config/firebase.js'),
       import('https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js')
     ]);
@@ -268,7 +268,7 @@ async function registerWebPushTokenToServer({ silent = false } = {}) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${idToken}`
       },
-      body: JSON.stringify({ action: 'register_token', token })
+      body: JSON.stringify({ action: 'register_token', token, appId: APP_ID })
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
