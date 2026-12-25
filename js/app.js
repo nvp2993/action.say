@@ -48,518 +48,185 @@ import { renderAdminPortalHtml } from './ui/admin.ui.js?v=2026m2';
 const DEFAULT_STUDIO_LOGO = './assets/logo.png';
 const FALLBACK_LOGO_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='22' fill='%23fbbf24'%3EA%C3%97S%3C/text%3E%3C/svg%3E";
 
-/**
- * Định dạng chuỗi ISO YYYY-MM-DD sang DD/MM/YYYY (1 dòng gọn cho ô chọn ngày)
- */
-function formatIsoToDmyStr(isoStr) {
-  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (!m) return '--/--/----';
-  return `${String(m[3]).padStart(2, '0')}/${String(m[2]).padStart(2, '0')}/${m[1]}`;
-}
+// Dán nguyên chuỗi Web Push VAPID Public Key (bắt đầu bằng B...) lấy từ Firebase Console -> Cloud Messaging
+const FCM_VAPID_KEY = 'BCrDlaeYZLgSEZgVpCY1iYlw9WKXrbiF2CvLnaRbc47M-W4cVahAXqp525EYlFufScMM2BVi3cI2OAU76ujd1Ic';
 
 /**
- * Cộng thêm số ngày vào chuỗi ISO YYYY-MM-DD
+ * Đăng ký Service Worker & lưu FCM Token lên Server (/api/push-notify)
  */
-function addDaysToIso(isoStr, daysToAdd = 1) {
-  const m = String(isoStr || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (!m) return String(isoStr || '');
-  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Number(daysToAdd || 0));
-  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-}
-
-/**
- * Định dạng khoảng ngày chạy show (VD: 2/12, 3-5/12, 30/11-2/12) cho Bảng CTP & Công nợ
- */
-function formatBillShowDateRange(sh) {
-  const parseIso = (raw) => {
-    const m = String(raw || '').trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (!m) return null;
-    return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
-  };
-  const start = parseIso(sh?.startDate);
-  if (!start) return formatDayMonth(sh?.startDate);
-  const days = Math.max(1, Number(getShowDays(sh) || 1));
-  let end = parseIso(sh?.endDate);
-  if (!end) {
-    const dt = new Date(start.y, start.m - 1, start.d + days - 1);
-    end = { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
-  }
-  if (days <= 1 || (start.d === end.d && start.m === end.m && start.y === end.y)) {
-    return `${start.d}/${start.m}`;
-  }
-  if (start.m === end.m && start.y === end.y) {
-    return `${start.d}-${end.d}/${start.m}`;
-  }
-  return `${start.d}/${start.m}-${end.d}/${end.m}`;
-}
-
-function getTomorrowISO() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function getTomorrowShowsList() {
-  const tomorrowIso = getTomorrowISO();
-  return (state.shows || []).filter(s =>
-    s && !s.isCancelled && !s.isHold && getShowActiveDates(s).includes(tomorrowIso)
-  );
-}
-
-// Bảng tọa độ địa danh phổ biến của ekip (fallback TP.HCM nếu không khớp)
-const STUDIO_GEO_COORDS = [
-  { keys: ['ho tram', 'hồ tràm', 'xuyen moc', 'xuyên mộc'], name: 'Hồ Tràm', lat: 10.528, lon: 107.486 },
-  { keys: ['da lat', 'đà lạt', 'lien khuong', 'liên khương', 'dalat'], name: 'Đà Lạt', lat: 11.940, lon: 108.458 },
-  { keys: ['mui ne', 'mũi né', 'phan thiet', 'phan thiết'], name: 'Mũi Né', lat: 10.933, lon: 108.287 },
-  { keys: ['nha trang', 'cam ranh'], name: 'Nha Trang', lat: 12.238, lon: 109.196 },
-  { keys: ['da nang', 'đà nẵng'], name: 'Đà Nẵng', lat: 16.054, lon: 108.202 },
-  { keys: ['phu quoc', 'phú quốc'], name: 'Phú Quốc', lat: 10.227, lon: 103.963 },
-  { keys: ['dong thap', 'đồng tháp', 'cao lanh', 'sa dec', 'sa đéc'], name: 'Đồng Tháp', lat: 10.493, lon: 105.633 },
-  { keys: ['long khanh', 'long khánh'], name: 'Long Khánh', lat: 10.931, lon: 107.241 },
-  { keys: ['vung tau', 'vũng tàu', 'ba ria', 'bà rịa'], name: 'Vũng Tàu', lat: 10.411, lon: 107.136 },
-  { keys: ['can tho', 'cần thơ'], name: 'Cần Thơ', lat: 10.045, lon: 105.746 },
-  { keys: ['buon ma thuot', 'buôn ma thuột', 'bmt', 'dak lak', 'đắk lắk'], name: 'Buôn Ma Thuột', lat: 12.666, lon: 108.038 },
-  { keys: ['binh duong', 'bình dương', 'thu dau mot', 'thủ dầu một'], name: 'Bình Dương', lat: 10.980, lon: 106.651 },
-  { keys: ['ben tre', 'bến tre'], name: 'Bến Tre', lat: 10.243, lon: 106.375 },
-  { keys: ['vinh long', 'vĩnh long'], name: 'Vĩnh Long', lat: 10.253, lon: 105.972 },
-  { keys: ['tay ninh', 'tây ninh'], name: 'Tây Ninh', lat: 11.310, lon: 106.098 },
-  { keys: ['phu yen', 'phú yên', 'tuy hoa', 'tuy hòa'], name: 'Phú Yên', lat: 13.088, lon: 109.308 },
-  { keys: ['quy nhon', 'quy nhơn', 'binh dinh', 'bình định'], name: 'Quy Nhơn', lat: 13.783, lon: 109.219 },
-  { keys: ['hue', 'huế'], name: 'Huế', lat: 16.463, lon: 107.590 },
-  { keys: ['ha noi', 'hà nội'], name: 'Hà Nội', lat: 21.028, lon: 105.834 },
-  { keys: ['sg', 'sai gon', 'sài gòn', 'hcm', 'tp.hcm', 'tphcm', 'quan 1', 'quận 1', 'quan 7', 'quận 7', 'tan binh', 'tân bình'], name: 'TP.HCM', lat: 10.823, lon: 106.629 }
-];
-
-const _weatherCache = new Map();
-const _weatherPending = new Set();
-
-function resolveWeatherCoords(locationRaw) {
-  const norm = String(locationRaw || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd');
-  for (const item of STUDIO_GEO_COORDS) {
-    if (item.keys.some(k => norm.includes(k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')))) {
-      return item;
-    }
-  }
-  return null;
-}
-
-function mapWeatherCodeMeta(code) {
-  const c = Number(code);
-  if (c === 0) return { icon: 'fa-sun', text: 'Trời quang' };
-  if (c <= 2) return { icon: 'fa-cloud-sun', text: 'Nắng nhẹ' };
-  if (c === 3) return { icon: 'fa-cloud', text: 'Nhiều mây' };
-  if (c >= 45 && c <= 48) return { icon: 'fa-smog', text: 'Sương mù' };
-  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return { icon: 'fa-cloud-rain', text: 'Có mưa' };
-  if (c >= 95) return { icon: 'fa-bolt', text: 'Dông' };
-  return { icon: 'fa-cloud-sun', text: 'Ổn định' };
-}
-
-function formatHmFromIso(isoStr) {
-  const m = String(isoStr || '').match(/T(\d{2}:\d{2})/);
-  return m ? m[1] : '';
-}
-
-function shiftHmMinutes(hm, deltaMin) {
-  if (!hm || !hm.includes(':')) return '';
-  const [h, min] = hm.split(':').map(Number);
-  const total = ((h * 60 + min + deltaMin) % 1440 + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
-
-function ensureHeroWeatherFetched(locationRaw, dateIso) {
-  if (!locationRaw || !dateIso || typeof fetch === 'undefined') return;
-  const coords = resolveWeatherCoords(locationRaw);
-  if (!coords) return;
-  const cacheKey = `${coords.name}|${dateIso}`;
-  if (_weatherCache.has(cacheKey) || _weatherPending.has(cacheKey)) return;
-
-  _weatherPending.add(cacheKey);
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&daily=weather_code,temperature_2m_max,precipitation_probability_max,sunrise,sunset&timezone=Asia%2FBangkok&start_date=${encodeURIComponent(dateIso)}&end_date=${encodeURIComponent(dateIso)}`;
-
-  fetch(url)
-    .then(r => (r.ok ? r.json() : null))
-    .then(data => {
-      const daily = data?.daily;
-      if (!daily || !Array.isArray(daily.time) || !daily.time.length) return;
-      const meta = mapWeatherCodeMeta(daily.weather_code?.[0]);
-      const temp = daily.temperature_2m_max?.[0];
-      const rain = daily.precipitation_probability_max?.[0];
-      const sr = formatHmFromIso(daily.sunrise?.[0]);
-      const ss = formatHmFromIso(daily.sunset?.[0]);
-      const golden = (sr && ss)
-        ? `Golden Hour ${shiftHmMinutes(sr, -15)}–${shiftHmMinutes(sr, 35)} · ${shiftHmMinutes(ss, -35)}–${shiftHmMinutes(ss, 15)}`
-        : '';
-
-      _weatherCache.set(cacheKey, {
-        place: coords.name,
-        icon: meta.icon,
-        text: `${temp != null ? `${Math.round(temp)}°C · ` : ''}${meta.text}`,
-        rain: rain != null ? `Mưa ${Math.round(rain)}%` : '',
-        golden
-      });
-
-      if (state.activeTab === 'home' && !state.isTypingFinanceInput) {
-        renderApp();
-      }
-    })
-    .catch(() => {})
-    .finally(() => {
-      _weatherPending.delete(cacheKey);
-    });
-}
-
-if (typeof window !== 'undefined') {
-  window.asGetShowWeather = function (locationRaw, dateIso) {
-    const coords = resolveWeatherCoords(locationRaw);
-    if (!coords || !dateIso) return null;
-    const key = `${coords.name}|${dateIso}`;
-    if (_weatherCache.has(key)) return _weatherCache.get(key);
-    ensureHeroWeatherFetched(locationRaw, dateIso);
-    return null;
-  };
-}
-
-/**
- * Chuyển đổi chuỗi nhập tiền linh hoạt (100k, 1.5tr, 2m, 500 -> 500000)
- */
-function parseFlexibleMoneyInput(rawInput) {
-  const cleaned = String(rawInput ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '')
-    .replace(/đ|vnd|vnđ/g, '');
-
-  if (!cleaned) return 0;
-
-  const suffixMatch = cleaned.match(/^([0-9]+(?:[.,][0-9]+)?)(k|tr|m)$/);
-  if (suffixMatch) {
-    const num = parseFloat(suffixMatch[1].replace(',', '.'));
-    if (Number.isNaN(num) || num <= 0) return 0;
-    return Math.round(num * (suffixMatch[2] === 'k' ? 1000 : 1000000));
-  }
-
-  const digitsOnly = cleaned.replace(/[^0-9]/g, '');
-  if (!digitsOnly) return 0;
-  const val = parseInt(digitsOnly, 10) || 0;
-  if (val <= 0) return 0;
-  return val < 1000 ? val * 1000 : val;
-}
-
-function buildZaloTomorrowText() {
-  const tomorrowIso = getTomorrowISO();
-  const activeShows = getTomorrowShowsList();
-
-  const lines = [
-    `📋 ĐIỂM DANH NGÀY MAI (${formatDayMonth(tomorrowIso)})`,
-    '────────────────────'
-  ];
-
-  if (!activeShows.length) {
-    lines.push('Chưa có show chính thức nào cho ngày mai.');
-    return lines.join('\n');
-  }
-
-  activeShows.forEach((sh, idx) => {
-    const partner = getVisiblePartnerText(sh);
-    const owner = getMember(sh.ownerId);
-    const crewText = (sh.memberIds || []).map(mid => {
-      const m = getMember(mid);
-      const roles = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean).join(', ') : '';
-      return roles ? `${m.name} (${roles})` : m.name;
-    });
-    (sh.externalCrew || []).forEach((p, eIdx) => {
-      const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-      const roles = Array.isArray(p?.roles) ? p.roles.filter(Boolean).join(', ') : '';
-      crewText.push(roles ? `CTV ${label} (${roles})` : `CTV ${label}`);
-    });
-
-    lines.push(`${idx + 1}. ${sh.location}${partner ? ` (${partner})` : ''} • Chủ: ${owner.name}`);
-    lines.push(`   • NS: ${crewText.length ? crewText.join(', ') : 'Chưa gán'}`);
-  });
-
-  return lines.join('\n');
-}
-
-function renderZaloTomorrowModalHtml() {
-  if (!state.zaloTomorrowModal) return '';
-  const tomorrowIso = getTomorrowISO();
-  const activeShows = getTomorrowShowsList();
-
-  return `
-    <div
-      onclick="appActions.closeZaloTomorrowModal()"
-      style="font-family: var(--app-font);"
-      class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums"
-    >
-      <div
-        onclick="event.stopPropagation()"
-        style="background-color: var(--bg-elevated); color: var(--text-primary); box-shadow: 0 28px 70px -24px rgba(0, 0, 0, 0.55);"
-        class="as-sheet-slide-up ios-sheet w-full max-w-md rounded-t-[26px] sm:rounded-[22px] flex flex-col max-h-[86dvh] overflow-hidden text-[12px]"
-      >
-        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="as-modal-header-bar flex items-center justify-between gap-2.5 px-5 py-3.5 border-b shrink-0">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span style="background: var(--accent-grad);" class="px-2.5 py-1 rounded-full text-[9.5px] font-extrabold text-white uppercase shrink-0">${escapeHtml(formatDayMonth(tomorrowIso))}</span>
-            <div class="min-w-0">
-              <h3 class="font-extrabold text-[14.5px] leading-tight truncate">Điểm danh ngày mai</h3>
-              <p style="color: var(--text-secondary);" class="text-[11px] font-medium mt-0.5 truncate">${activeShows.length} show chính thức đang chạy</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onclick="appActions.closeZaloTomorrowModal()"
-            aria-label="Đóng"
-            style="background-color: var(--bg-surface); color: var(--text-secondary);"
-            class="w-8 h-8 rounded-full border-0 inline-flex items-center justify-center shrink-0 cursor-pointer transition"
-          >✕</button>
-        </div>
-
-        <div style="-webkit-overflow-scrolling: touch;" class="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scroll p-4 sm:p-5 space-y-2.5">
-          ${activeShows.length === 0 ? `
-            <div style="background-color: var(--bg-subtle);" class="py-10 px-4 text-center rounded-[16px] space-y-1">
-              <div class="font-bold text-[12.5px]">Chưa có show chính thức nào cho ngày mai</div>
-              <div style="color: var(--text-muted);" class="text-[11px]">Các lịch giữ chỗ tạm thời không tính vào điểm danh chính thức</div>
-            </div>
-          ` : activeShows.map((sh, idx) => {
-            const partner = getVisiblePartnerText(sh);
-            const owner = getMember(sh.ownerId);
-            const chipsHtml = [
-              ...(sh.memberIds || []).map(mid => {
-                const m = getMember(mid);
-                const rolesArr = Array.isArray(sh.roles?.[mid]) ? sh.roles[mid].filter(Boolean) : [];
-                return `
-                  <span style="background-color: var(--bg-surface);" class="rounded-[8px] px-2 py-1 inline-flex items-center gap-1.5 text-[10.5px]">
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: ${escapeHtml(m.bg || 'var(--accent)')};"></span>
-                    <span style="color: var(--text-primary);" class="font-bold">${escapeHtml(m.name)}</span>
-                    ${rolesArr.length ? `<span style="color: var(--text-secondary);">${escapeHtml(rolesArr.join(' · '))}</span>` : ''}
-                  </span>
-                `;
-              }),
-              ...(sh.externalCrew || []).map((p, eIdx) => {
-                const label = String(p?.name || '').trim() || `NS ${eIdx + 1}`;
-                const rolesArr = Array.isArray(p?.roles) ? p.roles.filter(Boolean) : [];
-                return `
-                  <span style="background-color: var(--bg-surface);" class="rounded-[8px] px-2 py-1 inline-flex items-center gap-1.5 text-[10.5px]">
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color: var(--warning);"></span>
-                    <span style="color: var(--text-primary);" class="font-bold">${escapeHtml(label)}</span>
-                    ${rolesArr.length ? `<span style="color: var(--text-secondary);">${escapeHtml(rolesArr.join(' · '))}</span>` : ''}
-                  </span>
-                `;
-              })
-            ].join('');
-
-            return `
-              <div style="background-color: var(--bg-subtle);" class="p-3.5 rounded-[16px] space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span style="background: var(--accent-grad);" class="w-5 h-5 rounded-[6px] text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
-                    <span class="font-extrabold text-[13px] truncate">
-                      ${escapeHtml(sh.location)}${partner ? ` <span class="font-normal" style="color: var(--text-muted);">(${escapeHtml(partner)})</span>` : ''}
-                    </span>
-                  </div>
-                  <span style="color: var(--text-secondary);" class="text-[10.5px] shrink-0">Chủ: <b style="color: var(--text-primary);">${escapeHtml(owner.name)}</b></span>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  ${chipsHtml || `<span style="color: var(--text-muted);" class="text-[11px] italic">Chưa phân công nhân sự</span>`}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <div style="padding-bottom: max(12px, env(safe-area-inset-bottom)); background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="as-modal-footer-bar px-4 sm:px-5 pt-3 border-t shrink-0 flex items-center gap-2">
-          <button
-            type="button"
-            onclick="appActions.copyZaloTomorrowText()"
-            style="background: var(--accent-grad);"
-            class="flex-1 h-10 rounded-[12px] border-0 text-white font-extrabold text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
-          >Copy gửi Zalo</button>
-          <button
-            type="button"
-            onclick="appActions.closeZaloTomorrowModal()"
-            style="background-color: var(--bg-surface); color: var(--text-primary);"
-            class="h-10 px-4 rounded-[12px] border-0 font-bold text-[12px] cursor-pointer transition shrink-0"
-          >Đóng</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
-async function getPreviewFonts() {
+async function registerWebPushTokenToServer({ silent = false } = {}) {
   try {
-    if (document.fonts?.load) {
-      await Promise.allSettled([
-        document.fonts.load('400 12px "Be Vietnam Pro"'),
-        document.fonts.load('500 12px "Be Vietnam Pro"'),
-        document.fonts.load('600 12px "Be Vietnam Pro"'),
-        document.fonts.load('700 12px "Be Vietnam Pro"'),
-        document.fonts.load('800 12px "Be Vietnam Pro"')
-      ]);
-    }
-    if (document.fonts?.ready) await document.fonts.ready;
-  } catch {}
-  const baseUi = getComputedStyle(document.body).fontFamily || '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  const ui = baseUi.includes('Be Vietnam Pro') ? baseUi : `'Be Vietnam Pro', ${baseUi}`;
-  return { ui, mono: ui };
-}
-
-function getBankName(bin) {
-  const map = {
-    '970436': 'Vietcombank',
-    '970415': 'VietinBank',
-    '970418': 'BIDV',
-    '970407': 'Techcombank',
-    '970422': 'MB Bank',
-    '970416': 'ACB',
-    '970432': 'VPBank',
-    '970423': 'TPBank',
-    '970403': 'Sacombank',
-    '970441': 'VIB'
-  };
-  return map[String(bin || '').trim()] || (bin ? `BIN ${bin}` : 'Ngân hàng');
-}
-
-function getEffectiveLogoSrc() {
-  const custom =
-    state.customLogoDataUrl ||
-    state.customLogoUrl ||
-    state.studioLogoUrl ||
-    (() => {
+    if (silent) {
       try {
-        return localStorage.getItem('as_custom_logo_2026') || '';
-      } catch {
-        return '';
+        if (localStorage.getItem('as_push_muted_2026') === '1') return false;
+      } catch {}
+    }
+
+    if (!FCM_VAPID_KEY || FCM_VAPID_KEY.includes('DAN_CHUOI_VAPID_KEY')) {
+      if (!silent) showToast('Chưa dán FCM_VAPID_KEY trong js/app.js!', 'error');
+      return false;
+    }
+
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const isStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone === true;
+    if (isIos && !isStandalone) {
+      if (!silent) showToast('Trên iPhone, hãy mở App từ icon ngoài Màn hình chính rồi bấm bật lại nhé!', 'error');
+      return false;
+    }
+
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      if (!silent) showToast('Trình duyệt này chưa hỗ trợ thông báo đẩy.', 'error');
+      return false;
+    }
+
+    if (!silent) {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') {
+        showToast('Bạn chưa cấp quyền thông báo cho ứng dụng.', 'error');
+        return false;
       }
-    })();
-
-  if (
-    custom &&
-    (custom.startsWith('data:image/') ||
-      custom.startsWith('http://') ||
-      custom.startsWith('https://') ||
-      custom.startsWith('./') ||
-      custom.startsWith('/'))
-  ) {
-    return custom;
-  }
-  return DEFAULT_STUDIO_LOGO;
-}
-
-function applyCustomLogoToDom() {
-  const logoSrc = getEffectiveLogoSrc();
-  document.querySelectorAll('img[data-brand-logo="true"], img[alt="Action x Say"], img[src*="logo.png"]').forEach(img => {
-    img.onerror = () => {
-      img.onerror = null;
-      img.src = FALLBACK_LOGO_SVG;
-    };
-    if (img.getAttribute('src') !== logoSrc) {
-      img.src = logoSrc;
+    } else if (Notification.permission !== 'granted') {
+      return false;
     }
-  });
-  const fav = document.getElementById('favicon-link');
-  const appleIcon = document.getElementById('apple-touch-icon-link');
-  if (fav && fav.getAttribute('href') !== logoSrc) fav.href = logoSrc;
-  if (appleIcon && appleIcon.getAttribute('href') !== logoSrc) appleIcon.href = logoSrc;
-}
 
-function applyThemeConfigToDom() {
-  const tc = state.themeConfig || {};
-  const root = document.documentElement;
-  root.style.removeProperty('--accent');
-  root.style.removeProperty('--danger');
-  root.style.removeProperty('--secondary');
+    const [{ app, auth }, msgMod] = await Promise.all([
+      import('./config/firebase.js'),
+      import('https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js')
+    ]);
 
-  if (tc.fontFamily) {
-    const fontStack = tc.fontFamily === 'System UI'
-      ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-      : `'${tc.fontFamily}', -apple-system, BlinkMacSystemFont, sans-serif`;
-    root.style.setProperty('--app-font', fontStack);
-    document.body.style.fontFamily = fontStack;
-  }
-  if (tc.baseFontSize) {
-    root.style.setProperty('--app-font-size', `${Number(tc.baseFontSize) || 13}px`);
-  }
-}
+    const supported = await msgMod.isSupported();
+    if (!supported) {
+      if (!silent) showToast('Thiết bị này chưa hỗ trợ Web Push.', 'error');
+      return false;
+    }
 
-function getBellAlertsCount() {
-  const uid = state.currentUserId;
-  if (!uid) return 0;
-  return (state.shows || []).filter(s =>
-    s && s.isHold && !s.isPersonalBusy && !s.isCancelled &&
-    (s.ownerId === uid || (s.memberIds || []).includes(uid))
-  ).length;
-}
+    const user = auth?.currentUser;
+    if (!user) return false;
 
-async function loadQrBitmapIfAvailable(prof, fullName) {
-  if (!prof?.bankAcc) return null;
-  const bankLabel = getBankName(prof.bankBin);
-  const acc = String(prof.bankAcc).trim();
-  const holder = (fullName || '').toUpperCase();
-  const baseQrUrl = buildVietQrUrl(prof.bankBin, acc);
-  if (!baseQrUrl) return null;
+    const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    await navigator.serviceWorker.ready;
 
-  const candidateUrls = [
-    `https://wsrv.nl/?url=${encodeURIComponent(baseQrUrl)}&output=png`,
-    baseQrUrl
-  ];
+    const messaging = msgMod.getMessaging(app);
+    const token = await msgMod.getToken(messaging, {
+      vapidKey: FCM_VAPID_KEY.trim(),
+      serviceWorkerRegistration: swReg
+    });
+    if (!token) {
+      if (!silent) showToast('Không lấy được FCM token (kiểm tra lại VAPID Key).', 'error');
+      return false;
+    }
 
-  for (const url of candidateUrls) {
-    try {
-      const resp = await fetch(url, { mode: 'cors', cache: 'no-store' });
-      if (!resp.ok) continue;
-      const blob = await resp.blob();
-      const objUrl = URL.createObjectURL(blob);
+    const idToken = await user.getIdToken();
+    const resp = await fetch('/api/push-notify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ action: 'register_token', token })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
 
-      const img = await new Promise((resolve) => {
-        const el = new Image();
-        el.onload = () => {
-          URL.revokeObjectURL(objUrl);
-          resolve(el);
-        };
-        el.onerror = () => {
-          URL.revokeObjectURL(objUrl);
-          resolve(null);
-        };
-        el.src = objUrl;
+    // Nghe thông báo khi app đang mở trực tiếp trên màn hình
+    if (!window.__asFcmForegroundBound && typeof msgMod.onMessage === 'function') {
+      window.__asFcmForegroundBound = true;
+      msgMod.onMessage(messaging, (payload) => {
+        const t = payload?.notification?.title || 'Action × Say';
+        const b = payload?.notification?.body || '';
+        showToast(`🔔 ${t}${b ? ': ' + b : ''}`);
       });
-
-      if (img) return { img, qrUrl: baseQrUrl, bankLabel, acc, holder };
-    } catch {
-      // Thử URL tiếp theo
     }
-  }
 
-  return { img: null, qrUrl: baseQrUrl, bankLabel, acc, holder };
+    try {
+      localStorage.setItem('as_push_enabled_2026', '1');
+      localStorage.setItem('as_fcm_device_token_2026', token);
+      localStorage.removeItem('as_push_muted_2026');
+    } catch {}
+    if (!silent) {
+      showToast('✅ Đã bật thông báo đẩy trên máy này!');
+      renderApp();
+    }
+    return true;
+  } catch (err) {
+    if (!silent) showToast('❌ Không bật được Push: ' + (err?.message || err), 'error');
+    return false;
+  }
 }
 
-function downloadCanvasWithVietQrFallback(canvas, filename) {
+/**
+ * Tắt nhận Push trên thiết bị hiện tại (gỡ token khỏi Server để không bị bắn tin nữa)
+ */
+async function unregisterWebPushTokenFromServer() {
   try {
-    const dataUrl = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.download = filename;
-    a.href = dataUrl;
-    a.click();
+    let savedToken = '';
+    try { savedToken = localStorage.getItem('as_fcm_device_token_2026') || ''; } catch {}
+
+    const { app, auth } = await import('./config/firebase.js');
+    const user = auth?.currentUser;
+
+    if (user && savedToken) {
+      const idToken = await user.getIdToken();
+      await fetch('/api/push-notify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ action: 'unregister_token', token: savedToken })
+      }).catch(() => {});
+    }
+
+    try {
+      const msgMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js');
+      if (await msgMod.isSupported()) {
+        await msgMod.deleteToken(msgMod.getMessaging(app)).catch(() => {});
+      }
+    } catch {}
+
+    try {
+      localStorage.setItem('as_push_muted_2026', '1');
+      localStorage.removeItem('as_push_enabled_2026');
+      localStorage.removeItem('as_fcm_device_token_2026');
+    } catch {}
+
+    showToast('🔕 Đã tắt thông báo đẩy trên máy này.');
+    renderApp();
     return true;
-  } catch {
+  } catch (err) {
+    showToast('❌ Lỗi tắt Push: ' + (err?.message || err), 'error');
     return false;
+  }
+}
+
+/**
+ * Tự bắn thử 1 thông báo về đúng thiết bị hiện tại để kiểm tra
+ */
+async function sendSelfTestWebPush() {
+  try {
+    const { auth } = await import('./config/firebase.js');
+    const user = auth?.currentUser;
+    if (!user) throw new Error('Bạn chưa đăng nhập.');
+    const idToken = await user.getIdToken();
+    const resp = await fetch('/api/push-notify', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({
+        action: 'test_self',
+        title: 'Action × Say · Test thông báo',
+        body: 'Máy của bạn đã nhận được thông báo đẩy thành công!',
+        url: '/'
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+    if (data.sent > 0) showToast('🔔 Đã bắn thông báo thử về máy bạn!');
+    else showToast(data.reason || 'Chưa có token — hãy bật thông báo trước nhé!', 'error');
+  } catch (err) {
+    showToast('❌ ' + (err?.message || err), 'error');
   }
 }
 
@@ -1040,6 +707,7 @@ function renderApp() {
     ${renderDayShowsPickerModalHtml()}
     ${renderBusyModalHtml()}
     ${renderHandoverModalHtml()}
+    ${renderAccountSettingsModalHtml()}
     ${renderToastHtml()}
   `;
   if (prevHomeScroll > 0 && state.activeTab === 'home') {
@@ -1070,6 +738,116 @@ window.renderApp = renderApp;
 window.state = state;
 
 window.appActions = {
+  toggleAvatarMenu() {
+    state.avatarMenuOpen = !state.avatarMenuOpen;
+    renderApp();
+  },
+  closeAvatarMenu() {
+    if (!state.avatarMenuOpen) return;
+    state.avatarMenuOpen = false;
+    renderApp();
+  },
+  openAccountSettingsModal(view = 'menu') {
+    state.avatarMenuOpen = false;
+    state.accountSettingsModal = { view: view || 'menu' };
+    renderApp();
+  },
+  setAccountSettingsView(view = 'menu') {
+    if (!state.accountSettingsModal) state.accountSettingsModal = { view: 'menu' };
+    state.accountSettingsModal.view = view || 'menu';
+    renderApp();
+  },
+  closeAccountSettingsModal() {
+    state.accountSettingsModal = null;
+    renderApp();
+  },
+  async saveAccountSettingsProfile() {
+    const uid = state.currentUserId;
+    if (!uid) return;
+    const fullName = (document.getElementById('as-set-fullname')?.value || '').trim();
+    const title = (document.getElementById('as-set-title')?.value || '').trim();
+    const phone = (document.getElementById('as-set-phone')?.value || '').trim();
+    const joinYear = String(document.getElementById('as-set-joinyear')?.value || '').replace(/\D/g, '').slice(0, 4);
+    const cccd = (document.getElementById('as-set-cccd')?.value || '').trim();
+    const dob = (document.getElementById('as-set-dob')?.value || '').trim();
+    const bankBin = document.getElementById('as-set-bank-bin')?.value || '970436';
+    const bankAcc = (document.getElementById('as-set-bank-acc')?.value || '').replace(/\s+/g, '');
+
+    const curProf = state.memberProfiles?.[uid] || {};
+    await saveMyProfileToCloud(uid, {
+      ...curProf,
+      fullName,
+      title,
+      phone,
+      joinYear,
+      cccd,
+      dob,
+      bankBin,
+      bankAcc
+    });
+
+    // Đồng bộ Năm vào team vào state.members và localStorage để VIP Card hiện ngay MEMBER SINCE
+    const mem = (state.members || []).find(m => m && m.id === uid);
+    if (mem) {
+      if (joinYear) mem.joinYear = joinYear;
+      else delete mem.joinYear;
+    }
+    try {
+      const savedMap = JSON.parse(localStorage.getItem('as_member_join_years_2026') || '{}') || {};
+      if (joinYear) savedMap[uid] = joinYear;
+      else delete savedMap[uid];
+      localStorage.setItem('as_member_join_years_2026', JSON.stringify(savedMap));
+    } catch {}
+
+    if (fullName) {
+      state.officialLegalNames = { ...(state.officialLegalNames || {}), [uid]: fullName.toUpperCase() };
+      await saveOfficialLegalName(uid, fullName.toUpperCase());
+    }
+
+    state.accountSettingsModal = null;
+    renderApp();
+    showToast('✅ Đã lưu hồ sơ lên Cloud!');
+  },
+  openPushSettingsModal() {
+    this.openAccountSettingsModal('notifications');
+  },
+  closePushSettingsModal() {
+    this.closeAccountSettingsModal();
+  },
+  async toggleWebPushOnThisDevice() {
+    const isMuted = (() => {
+      try { return localStorage.getItem('as_push_muted_2026') === '1'; } catch { return false; }
+    })();
+    const permGranted = typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted';
+    const isEnabled = permGranted && !isMuted && (() => {
+      try { return localStorage.getItem('as_push_enabled_2026') === '1'; } catch { return false; }
+    })();
+
+    if (isEnabled) {
+      await unregisterWebPushTokenFromServer();
+    } else {
+      const ok = await registerWebPushTokenToServer({ silent: false });
+      if (ok) {
+        try { localStorage.setItem('as_push_prompt_dismissed_2026', '1'); } catch {}
+      }
+    }
+  },
+  async testWebPushSelf() {
+    await sendSelfTestWebPush();
+  },
+  async enableWebPushOneTap() {
+    const ok = await registerWebPushTokenToServer({ silent: false });
+    if (ok) {
+      state.pushSettingsModalOpen = false;
+      try { localStorage.setItem('as_push_prompt_dismissed_2026', '1'); } catch {}
+      renderApp();
+    }
+  },
+  dismissPushPrompt() {
+    state.pushSettingsModalOpen = false;
+    try { localStorage.setItem('as_push_prompt_dismissed_2026', '1'); } catch {}
+    renderApp();
+  },
   checkMaintenanceStatus() {
     if (!state.readonlyMaintenanceMode) {
       renderApp();
@@ -1990,8 +1768,9 @@ window.appActions = {
   toggleVipInfoHidden() { state.vipInfoHidden = !state.vipInfoHidden; localStorage.setItem('as_vip_info_hidden', state.vipInfoHidden ? '1' : '0'); renderApp(); },
   async saveMyMemberProfile() {
     const fullName = document.getElementById('prof-fullname')?.value.trim() || '';
+    const curProf = state.memberProfiles?.[state.currentUserId] || {};
     await saveMyProfileToCloud(state.currentUserId, {
-      ...state.memberProfiles[state.currentUserId],
+      ...curProf,
       fullName,
       cccd: document.getElementById('prof-cccd')?.value.trim() || '',
       dob: document.getElementById('prof-dob')?.value.trim() || '',
@@ -4824,6 +4603,238 @@ window.handoverActions = {
   }
 };
 
+/**
+ * Modal Cài đặt tài khoản (tách riêng 2 màn: Thông báo & Chỉnh sửa hồ sơ có Năm vào team)
+ */
+function renderAccountSettingsModalHtml() {
+  const modal = state.accountSettingsModal;
+  if (!modal) return '';
+
+  const uid = state.currentUserId;
+  const curMem = getMember(uid) || { id: uid, name: 'Thành viên' };
+  const prof = state.memberProfiles?.[uid] || {};
+  const view = modal.view || 'menu';
+
+  const savedJoinYear = (() => {
+    try {
+      const map = JSON.parse(localStorage.getItem('as_member_join_years_2026') || '{}') || {};
+      return map[uid] || '';
+    } catch {
+      return '';
+    }
+  })();
+
+  const fullName = state.officialLegalNames?.[uid] || prof.fullName || curMem.name || '';
+  const joinYear = String(prof.joinYear || curMem.joinYear || savedJoinYear || '').replace(/\D/g, '').slice(0, 4);
+  const currentYear = new Date().getFullYear();
+
+  const pushState = (() => {
+    try {
+      const supported = typeof window !== 'undefined' && 'Notification' in window;
+      const perm = supported ? Notification.permission : 'unsupported';
+      const muted = localStorage.getItem('as_push_muted_2026') === '1';
+      const enabledFlag = localStorage.getItem('as_push_enabled_2026') === '1';
+      return {
+        isOn: perm === 'granted' && !muted && enabledFlag,
+        isBlocked: perm === 'denied'
+      };
+    } catch {
+      return { isOn: false, isBlocked: false };
+    }
+  })();
+
+  const BANKS = [
+    ['970436', 'Vietcombank'],
+    ['970407', 'Techcombank'],
+    ['970422', 'MB Bank'],
+    ['970416', 'ACB'],
+    ['970418', 'BIDV'],
+    ['970415', 'VietinBank'],
+    ['970432', 'VPBank'],
+    ['970423', 'TPBank'],
+    ['970403', 'Sacombank'],
+    ['970405', 'Agribank'],
+    ['970441', 'VIB'],
+    ['970437', 'HDBank'],
+    ['970426', 'MSB'],
+    ['970448', 'OCB'],
+    ['970431', 'Eximbank'],
+    ['970443', 'SHB'],
+    ['970454', 'Timo / BVBank']
+  ];
+  const activeBankBin = String(prof.bankBin || '970436');
+
+  const headerTitle = view === 'notifications'
+    ? 'Thông báo'
+    : view === 'edit_profile'
+      ? 'Chỉnh sửa hồ sơ'
+      : 'Cài đặt';
+
+  return `
+    <div onclick="appActions.closeAccountSettingsModal()" style="font-family: var(--app-font);" class="as-backdrop-anim as-modal-backdrop-wrap fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 tabular-nums">
+      <div onclick="event.stopPropagation()" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: 0 28px 70px -24px rgba(0,0,0,0.55);" class="as-sheet-slide-up ios-sheet w-full max-w-[390px] max-h-[88dvh] rounded-t-[26px] sm:rounded-[24px] flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div style="background-color: var(--bg-subtle); border-color: var(--border-subtle);" class="px-4 py-3.5 border-b flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            ${view !== 'menu' ? `
+              <button type="button" onclick="appActions.setAccountSettingsView('menu')" style="background-color: var(--bg-surface); color: var(--text-primary);" class="w-7 h-7 rounded-full border-0 text-xs inline-flex items-center justify-center cursor-pointer shrink-0">
+                <i class="fa-solid fa-arrow-left"></i>
+              </button>
+            ` : ''}
+            <div class="font-extrabold text-[14.5px] truncate">${headerTitle}</div>
+          </div>
+          <button type="button" onclick="appActions.closeAccountSettingsModal()" style="background-color: var(--bg-surface); color: var(--text-secondary);" class="w-7 h-7 rounded-full border-0 text-xs inline-flex items-center justify-center cursor-pointer shrink-0">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-4 overflow-y-auto custom-scroll flex-1 min-h-0" style="padding-bottom: max(16px, env(safe-area-inset-bottom));">
+          ${view === 'menu' ? `
+            <!-- DANH MỤC CÀI ĐẶT TÁCH BIỆT -->
+            <div class="space-y-2.5">
+              <button
+                type="button"
+                onclick="appActions.setAccountSettingsView('notifications')"
+                style="background-color: var(--bg-subtle); color: var(--text-primary); border-color: var(--border-subtle);"
+                class="w-full p-3.5 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer transition hover:opacity-90"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span style="background: ${pushState.isOn ? 'var(--ok-soft)' : 'var(--accent-soft)'}; color: ${pushState.isOn ? 'var(--ok)' : 'var(--accent)'};" class="w-9 h-9 rounded-[11px] inline-flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid ${pushState.isOn ? 'fa-bell' : 'fa-bell-slash'}"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-[13px] leading-tight">Thông báo</div>
+                    <div class="text-[10.5px] font-semibold mt-0.5" style="color: ${pushState.isOn ? 'var(--ok)' : pushState.isBlocked ? 'var(--danger)' : 'var(--text-muted)'};">
+                      ${pushState.isOn ? '● Đang bật trên máy này' : pushState.isBlocked ? 'Đang bị chặn bởi trình duyệt' : 'Đang tắt'}
+                    </div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-[11px]" style="color: var(--text-muted);"></i>
+              </button>
+
+              <button
+                type="button"
+                onclick="appActions.setAccountSettingsView('edit_profile')"
+                style="background-color: var(--bg-subtle); color: var(--text-primary); border-color: var(--border-subtle);"
+                class="w-full p-3.5 rounded-[16px] border text-left flex items-center justify-between gap-3 cursor-pointer transition hover:opacity-90"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span style="background-color: var(--bg-surface); color: var(--text-primary);" class="w-9 h-9 rounded-[11px] inline-flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid fa-user-pen"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-[13px] leading-tight">Chỉnh sửa hồ sơ</div>
+                    <div class="text-[10.5px] mt-0.5 truncate" style="color: var(--text-muted);">
+                      Họ tên, chức danh, năm vào team, VietQR
+                    </div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-[11px]" style="color: var(--text-muted);"></i>
+              </button>
+            </div>
+          ` : view === 'notifications' ? `
+            <!-- MÀN RIÊNG 1: THÔNG BÁO ĐẨY -->
+            <div class="rounded-[18px] p-3.5 space-y-3 border" style="background-color: var(--bg-subtle); border-color: var(--border-subtle);">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span style="background: ${pushState.isOn ? 'var(--ok-soft)' : 'var(--accent-soft)'}; color: ${pushState.isOn ? 'var(--ok)' : 'var(--accent)'};" class="w-9 h-9 rounded-[11px] inline-flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid ${pushState.isOn ? 'fa-bell' : 'fa-bell-slash'}"></i>
+                  </span>
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-[13px] leading-tight">Thông báo đẩy</div>
+                    <div class="text-[10.5px] font-semibold mt-0.5" style="color: ${pushState.isOn ? 'var(--ok)' : pushState.isBlocked ? 'var(--danger)' : 'var(--text-muted)'};">
+                      ${pushState.isOn ? '● Đang bật trên máy này' : pushState.isBlocked ? 'Đang bị chặn bởi trình duyệt' : 'Đang tắt trên máy này'}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="appActions.toggleWebPushOnThisDevice()"
+                  aria-label="Bật tắt thông báo"
+                  class="w-12 h-7 rounded-full p-0.5 border-0 cursor-pointer transition-colors shrink-0 flex items-center"
+                  style="background: ${pushState.isOn ? 'var(--ok)' : 'var(--border-default)'}; justify-content: ${pushState.isOn ? 'flex-end' : 'flex-start'};"
+                >
+                  <span class="w-6 h-6 rounded-full bg-white shadow block"></span>
+                </button>
+              </div>
+
+              <div class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
+                Nhận thông báo khi nổ show mới, nhắc giữ lịch sát ngày và điểm danh 07:00 sáng kể cả khi tắt app.
+                ${pushState.isBlocked ? `<div class="mt-1.5 font-bold" style="color: var(--danger);">Trình duyệt đang chặn: hãy mở quyền trong Cài đặt web / iOS rồi gạt bật lại.</div>` : ''}
+              </div>
+
+              ${pushState.isOn ? `
+                <button
+                  type="button"
+                  onclick="appActions.testWebPushSelf()"
+                  style="background-color: var(--bg-surface); color: var(--ok);"
+                  class="w-full h-9 rounded-[10px] border-0 text-[11.5px] font-extrabold cursor-pointer"
+                >Bắn thử thông báo về máy này</button>
+              ` : ''}
+            </div>
+          ` : `
+            <!-- MÀN RIÊNG 2: CHỈNH SỬA HỒ SƠ -->
+            <div class="space-y-3 text-[11.5px]">
+              <div>
+                <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Họ tên đầy đủ (CCCD)</label>
+                <input id="as-set-fullname" type="text" value="${escapeHtml(fullName)}" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-bold text-[12px] uppercase focus:outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Chức danh</label>
+                <input id="as-set-title" type="text" value="${escapeHtml(prof.title || '')}" placeholder="VD: Camera & Flycam" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Số điện thoại</label>
+                  <input id="as-set-phone" type="tel" value="${escapeHtml(prof.phone || '')}" placeholder="09xx xxx xxx" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--accent);">Năm vào team</label>
+                  <input id="as-set-joinyear" type="number" min="2015" max="${currentYear + 1}" value="${escapeHtml(joinYear)}" placeholder="VD: 2022" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-extrabold text-[12px] focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Số CCCD</label>
+                  <input id="as-set-cccd" type="text" value="${escapeHtml(prof.cccd || '')}" placeholder="12 số CCCD" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Ngày sinh</label>
+                  <input id="as-set-dob" type="text" value="${escapeHtml(prof.dob || '')}" placeholder="DD/MM/YYYY" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Ngân hàng (VietQR)</label>
+                  <select id="as-set-bank-bin" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-2.5 rounded-[10px] border-0 font-semibold text-[11.5px] focus:outline-none">
+                    ${BANKS.map(([bin, name]) => `<option value="${bin}" ${activeBankBin === bin ? 'selected' : ''}>${name}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold uppercase mb-1" style="color: var(--text-muted);">Số tài khoản</label>
+                  <input id="as-set-bank-acc" type="text" value="${escapeHtml(prof.bankAcc || '')}" placeholder="Số tài khoản" style="background-color: var(--bg-subtle); color: var(--text-primary);" class="w-full h-9 px-3 rounded-[10px] border-0 font-semibold text-[12px] focus:outline-none" />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="appActions.saveAccountSettingsProfile()"
+                style="background: var(--accent-grad);"
+                class="w-full h-10 rounded-[12px] border-0 text-white font-extrabold text-[12.5px] cursor-pointer mt-1"
+              >Lưu hồ sơ</button>
+            </div>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 if (!state._homeBootApplied) {
   state._homeBootApplied = true;
   state.activeTab = 'home';
@@ -4836,6 +4847,8 @@ initAuthListener(
     applyThemeConfigToDom();
     attachShowListeners();
     attachFinanceListeners(state.currentUserId);
+    // Nếu máy đã từng cấp quyền thông báo thì tự làm mới token ngầm
+    registerWebPushTokenToServer({ silent: true });
   },
   () => {
     detachShowListeners();
