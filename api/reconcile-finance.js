@@ -28,8 +28,15 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'Chỉ Admin mới có quyền chạy đối soát.' });
     }
 
-    const masterSnap = await db.doc(`artifacts/${APP_ID}/public/data/app_single_doc/shows_master`).get();
+    // Đọc song song 1 lượt để không bị N+1 timeout trên Vercel
+    const [masterSnap, finColSnap] = await Promise.all([
+      db.doc(`artifacts/${APP_ID}/public/data/app_single_doc/shows_master`).get(),
+      db.collection(`artifacts/${APP_ID}/public/data/show_finance`).get()
+    ]);
+
     const shows = Array.isArray(masterSnap.data()?.shows) ? masterSnap.data().shows : [];
+    const finMap = new Map();
+    finColSnap.forEach(d => finMap.set(d.id, d.data() || {}));
 
     const issues = [];
     for (const sh of shows) {
@@ -41,8 +48,7 @@ export default async function handler(req, res) {
         issues.push({ type: 'missing_owner', showId: sh.id, location: sh.location || '', date: sh.startDate || '' });
       }
 
-      const finSnap = await db.doc(`artifacts/${APP_ID}/public/data/show_finance/${sh.id}`).get();
-      const fin = finSnap.exists ? finSnap.data() : null;
+      const fin = finMap.get(sh.id) || null;
       const crewCosts = fin?.crewCosts && typeof fin.crewCosts === 'object' ? fin.crewCosts : {};
 
       for (const [mid, cost] of Object.entries(crewCosts)) {
