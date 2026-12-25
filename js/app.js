@@ -3874,6 +3874,32 @@ window.adminProActions = {
     navigator.clipboard?.writeText(passStr);
     showToast(`📋 Đã copy mật khẩu Auth: ${passStr}`);
   },
+  async resetMemberPinReal(mid) {
+    const m = getMember(mid);
+    if (!m || !confirm(`Đặt lại mật khẩu đăng nhập thật của "${m.name}" về PIN 1234?`)) return;
+    try {
+      const { auth } = await import('./config/firebase.js');
+      const user = auth?.currentUser;
+      if (!user) throw new Error('Bạn chưa đăng nhập tài khoản Admin Firebase.');
+      const idToken = await user.getIdToken();
+
+      const resp = await fetch('/api/reset-pin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ memberId: mid, newPin: '1234' })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+
+      await logStudioActivity(`Reset PIN thật trên Firebase Auth về 1234 cho ${m.name}`);
+      showToast(`✅ Đã reset PIN của ${m.name} về 1234!`);
+    } catch (err) {
+      showToast('❌ Reset PIN thất bại: ' + (err?.message || err), 'error');
+    }
+  },
   triggerRestoreJsonFile() {
     document.getElementById('adm-restore-json-input')?.click();
   },
