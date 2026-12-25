@@ -46,9 +46,8 @@
   </div>
 
   <script type="module">
-    import { app, db, auth, APP_ID } from './js/config/firebase.js';
+    import { app, auth, APP_ID } from './js/config/firebase.js';
     import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { doc, setDoc, arrayUnion } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
     import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-messaging.js';
 
     const authEl = document.getElementById('auth-status');
@@ -104,20 +103,23 @@
         const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: swReg });
         if (!token) throw new Error('Không lấy được FCM token (kiểm tra lại VAPID Key).');
 
-        const memberId = String(currentUser.email || currentUser.uid).split('@')[0].toLowerCase();
-        const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', 'fcm_tokens', memberId);
-        await setDoc(ref, {
-          memberId,
-          email: currentUser.email || '',
-          tokens: arrayUnion(token),
-          updatedAt: Date.now()
-        }, { merge: true });
+        writeLog('Đang lưu FCM Token lên Server...');
+        const idToken = await currentUser.getIdToken();
+        const regResp = await fetch('/api/push-notify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ action: 'register_token', token })
+        });
+        const regData = await regResp.json().catch(() => ({}));
+        if (!regResp.ok) throw new Error(regData.error || `HTTP ${regResp.status}`);
 
         writeLog({
           ok: true,
-          message: 'Đã lưu FCM Token thành công! Giờ bạn có thể bấm nút 2 để test.',
-          appId: APP_ID,
-          memberId,
+          message: 'Đã lưu FCM Token thành công! Giờ bạn bấm nút 2 để test nổ thông báo.',
+          ...regData,
           tokenPreview: token.slice(0, 28) + '...'
         });
       } catch (err) {
@@ -127,8 +129,9 @@
 
     btnTest.addEventListener('click', async () => {
       try {
-        if (!currentUser) throw new Error('Bạn chưa đăng nhập Admin.');
+        if (!currentUser) throw new Error('Bạn chưa đăng nhập trên App.');
         const idToken = await currentUser.getIdToken();
+        const isAdmin = !String(currentUser.email || '').toLowerCase().endsWith('@actionsay.local');
         writeLog('Đang gọi /api/push-notify...');
         const resp = await fetch('/api/push-notify', {
           method: 'POST',
@@ -137,6 +140,7 @@
             'Authorization': `Bearer ${idToken}`
           },
           body: JSON.stringify({
+            action: isAdmin ? 'send' : 'test_self',
             title: 'Action × Say · Test thành công!',
             body: 'Thông báo đẩy từ Vercel đã kết nối tới thiết bị của bạn.',
             url: '/'
